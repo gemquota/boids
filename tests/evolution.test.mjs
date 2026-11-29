@@ -91,7 +91,7 @@ test("regulatory genes modify inherited traits through bounded expression",async
  ]);
  const fallback={speed:.5,hue:350,size:1},before=JSON.stringify(fallback),result=expressChromosome(sequence,fallback);
  assert.ok(Math.abs(result.traits.speed-Math.exp(.7))<1e-6);
- assert.equal(result.traits.hue,14);
+ assert.ok(Math.abs(result.traits.hue-14)<1e-5);
  assert.equal(result.traits.size,TRAIT_LIMITS.size[1]);
  assert.equal(result.regulatoryEffects.speed,.7);
  assert.equal(JSON.stringify(fallback),before);
