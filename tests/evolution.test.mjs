@@ -115,7 +115,7 @@ test("environmental signals modulate regulatory expression without mutating geno
   {type:"trait",locus:0,name:"speed",value:1},
   {type:"trait",locus:1,name:"aggression",value:1},
   {type:"regulator",locus:20,target:0,value:.4},
-  {type:"regulator",locus:21,target:9,value:.5}
+  {type:"regulator",locus:21,target:8,value:.5}
  ]);
  const before=genome,program=compileChromosome(genome),programBefore=JSON.stringify(program);
  const neutral=expressProgram(program),warm=expressProgram(program,{}, {temperature:1}),cold=expressProgram(program,{}, {temperature:-1,stress:1});
@@ -131,7 +131,7 @@ test("environmental signals modulate regulatory expression without mutating geno
 
 test("compiled regulatory programs can be reused across developmental contexts",async()=>{
  const{compileChromosome,expressProgram}=await import("../organisms/genetics.js");
- const genome=encodeChromosome([{type:"trait",locus:0,name:"segmentGrowth",value:1},{type:"regulator",locus:1,target:26,value:.6}]);
+ const genome=encodeChromosome([{type:"trait",locus:0,name:"segmentGrowth",value:1},{type:"regulator",locus:1,target:7,value:.6}]);
  const program=compileChromosome(genome);
  const dry=expressProgram(program,{}, {moisture:-1,development:-.5});
  const wet=expressProgram(program,{}, {moisture:1,development:.5});
