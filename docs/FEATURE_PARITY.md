@@ -23,7 +23,7 @@ Scoring: **0 absent**, **0.5 partial**, **1 implemented and verified**. Implemen
 | G04 | Neural network evolution | Genetics | 0.5 | Inherited neural networks influence steering; topology mutation, crossover and innovation homology are tested |
 | G05 | Speciation and innovation protection | Genetics | 0.5 | Default phenotype-aware speciation and a species-adjusted fitness primitive exist; fitness sharing is not yet applied to parent selection |
 | G06 | Regulatory inheritance and gene expression | Genetics | 0 | Not implemented |
-| G07 | Pedigree, kinship and inbreeding | Genetics | 0 | Not implemented |
+| G07 | Pedigree, kinship and inbreeding | Genetics | 0.5 | Pedigree-derived Wright kinship coefficients, first-cousin-and-closer mate exclusion, offspring inbreeding coefficients and DNA-panel telemetry; long-horizon pedigree validation remains |
 | G08 | Population allele/diversity telemetry | Analysis | 0.5 | Trait distributions/variance, neural complexity and lineage summaries; allele-frequency analysis pending |
 | G09 | Selection models | Genetics | 0.5 | Natural, environmental and neutral models are selectable in Field controls and affect parent choice; other models remain experiment primitives |
 | U01 | Field, DNA and Observatory panels | UI | 0.5 | Panels exist; deeper views pending |
@@ -36,6 +36,6 @@ Scoring: **0 absent**, **0.5 partial**, **1 implemented and verified**. Implemen
 | L04 | Experiment comparison and research exports | Labs | 0.5 | Read-only population, lineage and snapshot comparison APIs; no experiment runner yet |
 | L05 | Trait history and lineage exploration | Labs | 0.5 | Bounded fauna/flora phenotype history, periodic averages and trend series; interactive lineage exploration remains |
 
-**Current weighted snapshot:** 25 partial rows at 0.5 credit, 4 absent rows, 29 total: `(25 × 0.5) / 29 = 43.1%`. This is implementation-credit arithmetic, not a claim that 36.2% of the old application has been visually reproduced. No row currently receives full 1.0 credit; automated integration, sustained-runtime and manual UI verification remain outstanding.
+**Current weighted snapshot:** 26 partial rows at 0.5 credit, 3 absent rows, 29 total: `(26 × 0.5) / 29 = 44.8%`. This is implementation-credit arithmetic, not a claim that 36.2% of the old application has been visually reproduced. No row currently receives full 1.0 credit; automated integration, sustained-runtime and manual UI verification remain outstanding. The kinship module has focused unit/integration coverage, but the UI and long-horizon population behaviour still require runtime inspection.
 
 **Scoring policy:** report the sum of row scores divided by the fixed row count, alongside implementation/verification caveats. Do not translate source-code volume, planned work, or unverified UI claims into parity.
