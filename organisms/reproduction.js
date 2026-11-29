@@ -1,11 +1,12 @@
 // Behaviour-driven sexual reproduction: mate choice, courtship, gestation and parental care.
 import { createKinshipIndex } from "./kinship.js";
+import { speciesSharedFitness } from "./selection.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const living=(a)=>a&&!a.dead;
 const adult=(a)=>living(a)&&a.age>=(a.traits?.maturity??1)*900&&a.age<18000&&a.energy>1.02&&(a.health??1)>.4;
 const clearPair=(a,b)=>{if(a){a.matePartner=null;a.courtshipProgress=0;a.reproductiveTarget=null;a.reproductiveState=null}if(b?.matePartner===a?.id){b.matePartner=null;b.courtshipProgress=0;b.reproductiveTarget=null;b.reproductiveState=null}};
-export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=48,broodSize=1,random=Math.random,inheritTraits=(a)=>({...a}),inheritOrganism=()=>({}),environmentAt=null,findBirthSite=null,maxKinship=0.0625,enabled=true}={}){
+export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=48,broodSize=1,random=Math.random,inheritTraits=(a)=>({...a}),inheritOrganism=()=>({}),environmentAt=null,findBirthSite=null,maxKinship=0.0625,selectionScore=null,enabled=true}={}){
  if(!enabled)return{births:0,pregnancies:0,courting:0};
  const agents=world.agents.filter(living),byId=new Map(agents.map(a=>[a.id,a])),kinship=createKinshipIndex(world.agents);
  let births=0;
@@ -53,7 +54,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    if(kinship.coefficient(a,b)>=maxKinship){world.kinshipRejections=(world.kinshipRejections||0)+1;continue;}
    const d=distance(a,b);if(d>260)continue;
    const climateA=environmentAt?.(a),climateB=environmentAt?.(b);if((a.traits?.seasonality??0)>.5&&(climateA?.temperature??1)<.38)continue;if((b.traits?.seasonality??0)>.5&&(climateB?.temperature??1)<.38)continue;const attraction=(a.traits?.sexDrive??1)*(b.traits?.sexDrive??1)*(b.traits?.fertility??1);
-   const score=attraction/(1+d/70)+(random()-.5)*.04;
+   const sharedFitness=selectionScore?Math.max(0,Number(selectionScore(b))||0):speciesSharedFitness(b,world.speciesState,{models:["natural"]});const score=attraction*sharedFitness/(1+d/70)+(random()-.5)*.04;
    if(score>bestScore){best=b;bestScore=score}
   }
   if(best){a.matePartner=best.id;best.matePartner=a.id;a.courtshipProgress=0;best.courtshipProgress=0;a.reproductiveState="seeking";best.reproductiveState="seeking"}
