@@ -58,8 +58,8 @@ test("reproductive system rejects first-cousin pairings", () => {
   ];
   const world = {width:400,height:300,agents:records,nextId:12,births:0};
   updateReproduction(world,1,{random:()=>0.25});
-  assert.equal(world.agents.find(a=>a.id===5).matePartner,null);
-  assert.equal(world.agents.find(a=>a.id===6).matePartner,null);
+  assert.equal(world.agents.find(a=>a.id===5).matePartner??null,null);
+  assert.equal(world.agents.find(a=>a.id===6).matePartner??null,null);
 });
 test("offspring records their expected inbreeding coefficient", () => {
   const world = {width:400,height:300,nextId:5,births:0,agents:[
