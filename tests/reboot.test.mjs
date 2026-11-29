@@ -60,3 +60,14 @@ test("restored worlds continue deterministically through reproduction",()=>{
  assert.deepEqual(snapshotWorld(first),snapshotWorld(second));
  assert.ok(first.births>0);
 });
+
+
+test("reproductive mate choice applies species-shared fitness scores",async()=>{
+ const{updateReproduction}=await import("../organisms/reproduction.js");
+ const w=createWorld(500,400,3,33),[female,largeSpeciesMate,smallSpeciesMate]=w.agents;
+ for(const a of w.agents){a.age=1500;a.energy=2;a.sex="male"}female.sex="female";
+ female.x=100;female.y=100;largeSpeciesMate.x=102;largeSpeciesMate.y=100;smallSpeciesMate.x=104;smallSpeciesMate.y=100;
+ w.speciesState={species:[{id:1,members:[female.id,largeSpeciesMate.id,3,4],size:4},{id:2,members:[smallSpeciesMate.id],size:1}]};
+ updateReproduction(w,1,{random:()=>.5,selectionScore:a=>a.id===largeSpeciesMate.id?.25:1});
+ assert.equal(female.matePartner,smallSpeciesMate.id);
+});
