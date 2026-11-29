@@ -77,3 +77,32 @@ test("species fitness sharing reduces per-capita selection pressure in larger sp
  const result=selectParents([large,small],{models:["natural"],speciesState:state,random:()=>.99});
  assert.equal(result.first.id,5);
 });
+
+
+test("regulatory genes modify inherited traits through bounded expression",async()=>{
+ const{expressChromosome,TRAIT_LIMITS}=await import("../organisms/genetics.js");
+ const sequence=encodeChromosome([
+  {type:"trait",locus:0,name:"speed",value:1},
+  {type:"trait",locus:1,name:"hue",value:350},
+  {type:"regulator",locus:20,target:0,value:.4},
+  {type:"regulator",locus:21,target:0,value:.3},
+  {type:"regulator",locus:22,target:4,value:.8}
+ ]);
+ const fallback={speed:.5,hue:350,size:1},before=JSON.stringify(fallback),result=expressChromosome(sequence,fallback);
+ assert.ok(Math.abs(result.traits.speed-Math.exp(.7))<1e-6);
+ assert.equal(result.traits.hue,14);
+ assert.equal(result.traits.size,TRAIT_LIMITS.size[1]);
+ assert.equal(result.regulatoryEffects.speed,.7);
+ assert.equal(JSON.stringify(fallback),before);
+});
+
+test("regulatory alleles survive recombination and are expressed by offspring",async()=>{
+ const{createEvolutionAdapter}=await import("../organisms/evolution.js");
+ const{expressChromosome}=await import("../organisms/genetics.js");
+ const genes=[{type:"trait",locus:0,name:"speed",value:1},{type:"regulator",locus:20,target:0,value:.5}];
+ const parent={id:1,energy:1,genome:encodeChromosome(genes)};
+ const child=createEvolutionAdapter({random:()=>.4,mutationRate:0}).inherit(parent,parent);
+ const decoded=decodeChromosome(child.genome);
+ assert.ok(decoded.some(g=>g.type==="regulator"&&g.target===0));
+ assert.ok(expressChromosome(child.genome).traits.speed>1);
+});
