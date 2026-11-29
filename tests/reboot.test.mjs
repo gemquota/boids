@@ -71,3 +71,14 @@ test("reproductive mate choice applies species-shared fitness scores",async()=>{
  updateReproduction(w,1,{random:()=>.5,selectionScore:a=>a.id===largeSpeciesMate.id ? .25 : 1});
  assert.equal(female.matePartner,smallSpeciesMate.id);
 });
+
+
+test("birth expression receives normalized site environment and newborn stage",async()=>{
+ const{updateReproduction}=await import("../organisms/reproduction.js");
+ const world={width:300,height:200,nextId:3,births:0,agents:[
+  {id:1,age:100,energy:1,sex:"female",x:100,y:100,traits:{},pregnancy:{fatherId:2,remaining:0,clutchSize:1},parents:[]},
+  {id:2,age:100,energy:1,sex:"male",x:110,y:100,traits:{},parents:[]}
+ ]};let seen;
+ updateReproduction(world,1,{random:()=>0,environmentAt:()=>({temperature:.75,daylight:.5,moisture:.25,nutrients:.8}),expressTraits:(genome,traits,context)=>{seen=context;return{...traits,contextual:true}}});
+ const child=world.agents.find(a=>a.id===3);assert.ok(child);assert.equal(child.traits.contextual,true);assert.equal(seen.temperature,.5);assert.equal(seen.light,0);assert.equal(seen.moisture,-.5);assert.equal(seen.nutrients,.6000000000000001);assert.equal(seen.development,-1);
+});
