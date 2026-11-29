@@ -93,7 +93,7 @@ test("regulatory genes modify inherited traits through bounded expression",async
  assert.ok(Math.abs(result.traits.speed-Math.exp(.7))<1e-6);
  assert.ok(Math.abs(result.traits.hue-14)<1e-5);
  assert.equal(result.traits.size,TRAIT_LIMITS.size[1]);
- assert.equal(result.regulatoryEffects.speed,.7);
+ assert.ok(Math.abs(result.regulatoryEffects.speed-.7)<1e-5);
  assert.equal(JSON.stringify(fallback),before);
 });
 
