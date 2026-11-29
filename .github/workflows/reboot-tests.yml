@@ -3,7 +3,7 @@ on:
   push:
     branches: ['reboot/**']
   pull_request:
-    branches: [main]
+    branches: [main, reboot/parity-25]
 jobs:
   test:
     runs-on: ubuntu-latest
