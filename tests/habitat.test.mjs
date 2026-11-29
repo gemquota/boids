@@ -15,8 +15,8 @@ test("water channels split otherwise suitable habitat into distinct refugia",()=
  const env={cols:5,rows:3,fields:Array.from({length:15},(_,i)=>({water:i%5===2,temperature:.58,moisture:.52,nutrients:.7}))};
  const summary=updateHabitatRefugia(env);
  assert.equal(summary.patchCount,2);
- assert.equal(env.fields[0].refugeId,env.fields[4].refugeId);
- assert.notEqual(env.fields[0].refugeId,env.fields[14].refugeId);
+ assert.equal(env.fields[0].refugeId,env.fields[1].refugeId);
+ assert.notEqual(env.fields[0].refugeId,env.fields[4].refugeId);
  assert.ok(summary.fragmentation>0);
 });
 test("poor climate and nutrient conditions reduce suitability below refuge threshold",()=>{
