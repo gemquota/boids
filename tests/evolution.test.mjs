@@ -66,3 +66,14 @@ test("neural crossover preserves fitter topology and valid integer references",(
  assert.ok(child.connections.every(c=>nodeIds.has(c.source)&&nodeIds.has(c.destination)));
  assert.ok(compatibilityDistance(child,b)>=0);
 });
+
+
+test("species fitness sharing reduces per-capita selection pressure in larger species",async()=>{
+ const{speciesSharedFitness,selectParents}=await import("../organisms/selection.js");
+ const state={species:[{id:1,members:[1,2,3,4],size:4},{id:2,members:[5],size:1}]};
+ const large={id:1,fitness:.8},small={id:5,fitness:.4};
+ assert.equal(speciesSharedFitness(large,state),.2);
+ assert.equal(speciesSharedFitness(small,state),.4);
+ const result=selectParents([large,small],{models:["natural"],speciesState:state,random:()=>.99});
+ assert.equal(result.first.id,5);
+});
