@@ -29,18 +29,45 @@ export function phenotype(traits={}){
 export function describeGenome(traits={}){return TRAIT_KEYS.map(key=>({key,value:Number(traits[key]??TRAIT_DEFAULTS[key])}))}
 
 
-// Express inherited alleles first, then apply the combined effect of regulatory genes.
-export function expressChromosome(sequence,fallbackTraits={}){
- const genes=decodeChromosome(sequence||""),traits={...TRAIT_DEFAULTS,...fallbackTraits},effects=new Map();
+// Express inherited alleles first, then apply regulatory genes and context signals.
+export function expressChromosome(sequence,fallbackTraits={},context={}){
+ return expressProgram(compileChromosome(sequence),fallbackTraits,context);
+}
+
+
+// Environmental signals are explicit inputs, never hidden global state.
+// Values are normalised to [-1, 1]. Missing or invalid signals are neutral.
+const SIGNAL_FOR_TRAIT=Object.freeze({
+ speed:"temperature",metabolism:"temperature",size:"development",mass:"development",
+ aggression:"stress",attack:"stress",damage:"stress",defense:"stress",flee:"stress",
+ perception:"light",visionRange:"light",visionArc:"light",fertility:"nutrients",
+ clutchSize:"nutrients",parentalCare:"nutrients",segmentGrowth:"moisture"
+});
+const signalValue=(context,key)=>{
+ const value=Number(context?.[key]);
+ return Number.isFinite(value)?Math.max(-1,Math.min(1,value)):0;
+};
+export function compileChromosome(sequence){
+ const genes=decodeChromosome(sequence||"");
+ const alleles=Object.create(null),effects=Object.create(null);
  for(const gene of genes){
-  if(gene.type==="trait"&&Object.hasOwn(TRAIT_DEFAULTS,gene.name))traits[gene.name]=gene.value;
-  else if(gene.type==="regulator")effects.set(gene.target,(effects.get(gene.target)||0)+gene.value);
+  if(gene.type==="trait"&&Object.hasOwn(TRAIT_DEFAULTS,gene.name))alleles[gene.name]=gene.value;
+  else if(gene.type==="regulator"){
+   const key=TRAIT_KEYS[gene.target];if(key)effects[key]=(effects[key]||0)+gene.value;
+  }
  }
- const expressed={};
- for(const [target,effect] of effects){
-  const key=TRAIT_KEYS[target];if(!key)continue;
-  const [lo,hi]=TRAIT_LIMITS[key],base=traits[key]??TRAIT_DEFAULTS[key],value=key==="hue"?base+effect*30:base*Math.exp(Math.max(-1,Math.min(1,effect)));
-  traits[key]=key==="hue"?((value%360)+360)%360:Math.max(lo,Math.min(hi,value));expressed[key]=effect;
+ return Object.freeze({alleles:Object.freeze(alleles),effects:Object.freeze(effects)});
+}
+export function expressProgram(program,fallbackTraits={},context={}){
+ const traits={...TRAIT_DEFAULTS,...fallbackTraits,...program?.alleles},expressed={};
+ for(const [key,baseEffect] of Object.entries(program?.effects||{})){
+  const signal=SIGNAL_FOR_TRAIT[key],environment=signal?signalValue(context,signal):0;
+  // Environmental state gates inherited regulatory strength without changing the genome.
+  const effect=baseEffect*(1+environment*.75);
+  const [lo,hi]=TRAIT_LIMITS[key],base=traits[key]??TRAIT_DEFAULTS[key];
+  const value=key==="hue"?base+effect*30:base*Math.exp(Math.max(-1,Math.min(1,effect)));
+  traits[key]=key==="hue"?((value%360)+360)%360:Math.max(lo,Math.min(hi,value));
+  expressed[key]=effect;
  }
  return{traits,regulatoryEffects:expressed};
 }
