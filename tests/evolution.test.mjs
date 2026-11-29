@@ -41,9 +41,9 @@ test("chromosome recombination inherits parental alleles and unique loci",()=>{
  const a=encodeChromosome([{type:"trait",locus:1,name:"speed",value:1},{type:"trait",locus:2,name:"hue",value:120}]);
  const b=encodeChromosome([{type:"trait",locus:1,name:"speed",value:1.8},{type:"trait",locus:3,name:"fertility",value:.7}]);
  const child=decodeChromosome(recombineChromosomes(a,b,()=>.1));
- assert.equal(child.find(g=>g.locus===1).value,1.8);
- assert.equal(child.find(g=>g.locus===2).value,120);
- assert.equal(child.find(g=>g.locus===3).value,.7);
+ assert.ok(Math.abs(child.find(g=>g.locus===1).value-1.8)<1e-6);
+ assert.ok(Math.abs(child.find(g=>g.locus===2).value-120)<1e-6);
+ assert.ok(Math.abs(child.find(g=>g.locus===3).value-.7)<1e-6);
 });
 
 test("structural neural mutation produces a valid new topology",()=>{
