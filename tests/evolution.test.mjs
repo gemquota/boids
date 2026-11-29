@@ -107,3 +107,34 @@ test("regulatory alleles survive recombination and are expressed by offspring",a
  assert.ok(decoded.some(g=>g.type==="regulator"&&g.target===0));
  assert.ok(expressChromosome(child.genome).traits.speed>1);
 });
+
+
+test("environmental signals modulate regulatory expression without mutating genome or cached program",async()=>{
+ const{compileChromosome,expressProgram}=await import("../organisms/genetics.js");
+ const genome=encodeChromosome([
+  {type:"trait",locus:0,name:"speed",value:1},
+  {type:"trait",locus:1,name:"aggression",value:1},
+  {type:"regulator",locus:20,target:0,value:.4},
+  {type:"regulator",locus:21,target:9,value:.5}
+ ]);
+ const before=genome,program=compileChromosome(genome),programBefore=JSON.stringify(program);
+ const neutral=expressProgram(program),warm=expressProgram(program,{}, {temperature:1}),cold=expressProgram(program,{}, {temperature:-1,stress:1});
+ assert.ok(warm.traits.speed>neutral.traits.speed);
+ assert.ok(cold.traits.speed<neutral.traits.speed);
+ assert.ok(cold.traits.aggression>neutral.traits.aggression);
+ assert.deepEqual(expressProgram(program,{}, {temperature:1}),expressProgram(program,{}, {temperature:1}));
+ assert.deepEqual(expressProgram(program,{}, {temperature:99}),warm);
+ assert.deepEqual(expressProgram(program,{}, {temperature:"invalid"}),neutral);
+ assert.equal(genome,before);
+ assert.equal(JSON.stringify(program),programBefore);
+});
+
+test("compiled regulatory programs can be reused across developmental contexts",async()=>{
+ const{compileChromosome,expressProgram}=await import("../organisms/genetics.js");
+ const genome=encodeChromosome([{type:"trait",locus:0,name:"segmentGrowth",value:1},{type:"regulator",locus:1,target:26,value:.6}]);
+ const program=compileChromosome(genome);
+ const dry=expressProgram(program,{}, {moisture:-1,development:-.5});
+ const wet=expressProgram(program,{}, {moisture:1,development:.5});
+ assert.ok(wet.traits.segmentGrowth>dry.traits.segmentGrowth);
+ assert.notEqual(wet.traits.segmentGrowth,dry.traits.segmentGrowth);
+});
