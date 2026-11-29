@@ -20,3 +20,49 @@ test("species distance includes inherited phenotype and adjusted fitness protect
 
 
 test("evolution adapter keeps expressed neural topology inside the hex chromosome",async()=>{const{createEvolutionAdapter}=await import("../organisms/evolution.js");const{createNetworkGenome}=await import("../organisms/neural.js");const{encodeChromosome,decodeChromosome}=await import("../organisms/genome.js");const neural=createNetworkGenome({inputs:2,outputs:1,random:rng}),genes=[{type:"trait",locus:0,name:"speed",value:1},...neural.nodes.map(n=>({type:"node",locus:n.id,id:n.id,kind:n.kind,bias:n.bias})),...neural.connections.map(c=>({type:"connection",locus:c.innovation,source:c.source,destination:c.destination,weight:c.weight,enabled:c.enabled,innovation:c.innovation}))],parent={id:1,energy:1,genome:encodeChromosome(genes),neural},adapter=createEvolutionAdapter({random:rng,mutationRate:0}),child=adapter.inherit(parent,parent),decoded=decodeChromosome(child.genome);assert.equal(decoded.filter(g=>g.type==="node").length,child.neural.nodes.length);assert.equal(decoded.filter(g=>g.type==="connection").length,child.neural.connections.length);assert.equal(decoded.find(g=>g.type==="connection").source,child.neural.connections[0].source)});
+
+
+test("chromosome mutation changes numeric genes without corrupting typed records",()=>{
+ const genes=[
+  {type:"trait",locus:1,name:"speed",value:1},
+  {type:"node",locus:2,id:3,kind:"hidden",bias:.2},
+  {type:"connection",locus:4,source:1,destination:3,weight:.4,innovation:7},
+  {type:"regulator",locus:5,target:1,value:.7}
+ ];
+ const mutated=decodeChromosome(mutateChromosome(encodeChromosome(genes),{rate:1,scale:.2,random:()=>.25}));
+ assert.deepEqual(mutated.map(g=>g.type),genes.map(g=>g.type));
+ assert.notEqual(mutated[0].value,genes[0].value);
+ assert.notEqual(mutated[1].bias,genes[1].bias);
+ assert.notEqual(mutated[2].weight,genes[2].weight);
+ assert.notEqual(mutated[3].value,genes[3].value);
+});
+
+test("chromosome recombination inherits parental alleles and unique loci",()=>{
+ const a=encodeChromosome([{type:"trait",locus:1,name:"speed",value:1},{type:"trait",locus:2,name:"hue",value:120}]);
+ const b=encodeChromosome([{type:"trait",locus:1,name:"speed",value:1.8},{type:"trait",locus:3,name:"fertility",value:.7}]);
+ const child=decodeChromosome(recombineChromosomes(a,b,()=>.1));
+ assert.equal(child.find(g=>g.locus===1).value,1.8);
+ assert.equal(child.find(g=>g.locus===2).value,120);
+ assert.equal(child.find(g=>g.locus===3).value,.7);
+});
+
+test("structural neural mutation produces a valid new topology",()=>{
+ const parent=createNetworkGenome({inputs:3,outputs:2,random:()=>.5});
+ const child=mutateNetworkGenome(parent,{random:()=>0,weightRate:1,addConnectionRate:1,addNodeRate:1});
+ assert.ok(child.nodes.length>parent.nodes.length);
+ assert.ok(child.connections.length>parent.connections.length);
+ assert.ok(child.connections.some(c=>!parent.connections.some(p=>p.innovation===c.innovation)));
+ assert.ok(child.connections.some(c=>parent.connections.some(p=>p.innovation===c.innovation)&&c.weight!==parent.connections.find(p=>p.innovation===c.innovation).weight));
+ assert.doesNotThrow(()=>evaluateNetwork(child,[.1,.5,.9]));
+});
+
+test("neural crossover preserves fitter topology and valid integer references",()=>{
+ const a=createNetworkGenome({inputs:2,outputs:1,random:()=>.3});
+ const b=mutateNetworkGenome(a,{random:()=>0,weightRate:0,addConnectionRate:0,addNodeRate:1});
+ const child=crossoverNetworkGenomes(a,b,{random:()=>.1,fitnessA:.1,fitnessB:1});
+ const childInnovations=new Set(child.connections.map(c=>c.innovation));
+ for(const gene of b.connections)assert.ok(childInnovations.has(gene.innovation));
+ const nodeIds=new Set(child.nodes.map(n=>n.id));
+ assert.ok(child.connections.every(c=>nodeIds.has(c.source)&&nodeIds.has(c.destination)));
+ assert.ok(compatibilityDistance(child,b)>=0);
+});
