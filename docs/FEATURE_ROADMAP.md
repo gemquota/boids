@@ -1,24 +1,27 @@
 # Boids Feature Roadmap
 
-Strategic sequencing lives here. The fixed legacy comparison lives in [FEATURE_PARITY.md](./FEATURE_PARITY.md). The roadmap may evolve; the parity denominator must not change during a milestone.
+This document is the strategic plan for the reboot. It is intentionally separate from [FEATURE_PARITY.md](./FEATURE_PARITY.md), which is the fixed, evidence-based inventory of capabilities from the archived application.
 
-## Architecture
+## Product architecture
 
-- **Boids Core:** small, stable, independently runnable simulation runtime. Owns time-stepping, spatial interactions, world state, population lifecycle and serialisable snapshots.
-- **Organism Systems:** optional, versioned genetics, morphology, neural control, lineage, plant and ecology systems. Core must remain usable when these systems are absent or fail.
-- **Laboratories:** isolated experimental clients consuming versioned organism definitions and snapshots. They must not mutate the live Core runtime or introduce reverse dependencies into Core.
+Boids is organised around three independently useful areas:
 
-The broader Organoids direction is a research trajectory, not a reason to overcomplicate the current simulator.
+1. **Boids Core** — deterministic, independently runnable simulation runtime. It owns time-stepping, spatial interactions, world state, population lifecycle and serialisable snapshots.
+2. **Organism Systems** — optional, versioned systems for genetics, morphology, neural control, lineage, plants and ecology. Core must remain usable if these systems are absent or fail.
+3. **Laboratories** — isolated experimental clients that consume versioned organism definitions and snapshots. Labs must not mutate the live core runtime or introduce dependencies from Core back into optional systems.
 
-## Delivery rules
+The longer-term Organoids direction explores increasingly fundamental emergent organisation. It is not a reason to prematurely complicate the current simulator.
 
-1. Preserve a stable, independently runnable Core.
-2. Connect optional systems through explicit serialisable contracts/adapters.
-3. Keep seeded experiments reproducible.
-4. Require behavioural tests for simulation features and visual inspection for UI/rendering features.
-5. Report implementation, automated verification, visual verification and deployment separately.
-6. Never count planned work, source-code volume or a successful deployment as proof that a feature works.
-7. Keep `.old/` immutable; new implementation belongs in the rebooted source tree.
+## Delivery principles
+
+- Preserve a small, stable, independently runnable Core.
+- Use explicit serialisable contracts between Core, Organism Systems and Labs.
+- Treat optional systems as adapters or consumers, never hidden prerequisites.
+- Keep deterministic seeds and reproducible experiment inputs.
+- Every capability needs behavioural tests; visual capabilities also need visual inspection.
+- Distinguish implemented, tested, visually inspected and deployed states.
+- Avoid replacing working behaviour with speculative architecture.
+- Keep the legacy archive immutable; new work belongs in the rebooted source tree.
 
 ## Roadmap
 
@@ -26,61 +29,61 @@ The broader Organoids direction is a research trajectory, not a reason to overco
 - [x] Archive the legacy repository under `.old/`.
 - [x] Establish Core / Organism Systems / Labs boundaries.
 - [x] Create a standalone browser simulation.
-- [x] Establish deterministic seeding and serialisable snapshots.
-- [x] Add a regression suite and preview deployment.
+- [x] Establish deterministic seeding and serialisable world snapshots.
+- [x] Add a basic regression suite and preview deployment.
 
 ### R1 — Stable functional ecosystem
-- [ ] Establish reliable start, pause, resume, reset and reseed lifecycle.
+- [ ] Establish reliable simulation lifecycle: start, pause, resume, reset and reseed.
 - [ ] Validate population bounds, births, deaths and resource feedback over long runs.
-- [ ] Verify every live parameter control changes the intended simulation state.
-- [ ] Verify pan, zoom, selection and overlays on desktop and touch devices.
-- [ ] Improve organism inspection and population/ecosystem telemetry.
-- [ ] Add snapshot import, schema validation and round-trip tests.
-- [ ] Establish performance baselines at representative population sizes.
-- [ ] Visually inspect the deployed application.
+- [ ] Validate every live parameter control and its effect on simulation state.
+- [ ] Validate pan, zoom, selection and overlays on desktop and touch screens.
+- [ ] Add robust organism inspection and useful telemetry.
+- [ ] Establish reproducible snapshot import/export and compatibility checks.
+- [ ] Add performance baselines at representative population sizes.
+- [ ] Obtain visual verification of the deployed application.
 
-### R2 — 50% legacy parity
-- [ ] Reach at least 50% weighted implementation credit in `FEATURE_PARITY.md`.
-- [ ] Restore high-value organism, ecology, plant and interaction capabilities.
-- [ ] Attach evidence to every full-credit row.
-- [ ] Require automated or reproducible behavioural tests; visual inspection for UI claims.
-- [ ] Keep the parity denominator fixed until this milestone is completed.
+### R2 — Legacy parity milestone: 50%
+- [ ] Complete the fixed parity inventory in `FEATURE_PARITY.md` to at least 50% weighted completion.
+- [ ] Restore the most important organism, ecology, plant and interaction capabilities.
+- [ ] Add evidence for every item counted as implemented.
+- [ ] Require tests for simulation behaviour and visual inspection for UI/rendering behaviour.
+- [ ] Do not change the inventory denominator during the milestone.
 
 ### R3 — Organism individuality and evolution
 - [ ] Expand inherited phenotype: size, speed, turning, perception, metabolism and morphology.
-- [ ] Implement robust mutation, recombination and expression.
-- [ ] Track lineage, pedigree, relatedness, inbreeding and genetic diversity.
+- [ ] Implement robust mutation and recombination with bounded, testable inheritance.
+- [ ] Track lineage, pedigree, relatedness and population genetic diversity.
 - [ ] Implement selection, fitness evaluation and population-level evolutionary telemetry.
-- [ ] Add regulatory inheritance and gene expression.
-- [ ] Extend NEAT-style variable topology, recurrent networks and structural mutation.
-- [ ] Complete innovation tracking, speciation, fitness sharing, champion preservation and elitism.
-- [ ] Keep genetic and neural systems optional and independently testable.
+- [ ] Add regulatory genetics and gene expression.
+- [ ] Add NEAT-style variable topology, recurrent networks, innovation tracking and structural mutation.
+- [ ] Add speciation, fitness sharing, champion preservation and elitism.
+- [ ] Make neural and genetic systems independently testable and optional.
 
 ### R4 — Ecology and landscape
-- [ ] Develop coherent temperature, moisture, nutrient and habitat fields.
-- [ ] Implement depletion, regeneration, carrying capacity and environmental stress.
-- [ ] Add fragmentation, refugia, disturbance and succession.
-- [ ] Develop elevation, rainfall, watersheds, groundwater and floodplains.
+- [ ] Build coherent temperature, moisture, nutrient and habitat fields.
+- [ ] Implement resource depletion, regeneration, carrying capacity and environmental stress.
+- [ ] Add fragmentation, refugia, disturbance and habitat succession.
+- [ ] Develop terrain elevation, rainfall, watersheds, groundwater and floodplains.
 - [ ] Generate river networks, tributaries, seasonal waterways and coastal/tidal zones.
-- [ ] Model salinity, latitude and environmental effects on organisms and plants.
+- [ ] Model salinity, latitude and other environmental influences on organisms and plants.
 - [ ] Add ecosystem-level population and resource telemetry.
 
 ### R5 — Plant systems
-- [ ] Implement spore/seed, seedling, growth, reproduction and senescence lifecycle.
-- [ ] Support inherited morphology and environmental plasticity.
-- [ ] Implement riparian, standard and long-connector forms.
+- [ ] Establish spore, seedling, growth, reproduction and senescence lifecycle.
+- [ ] Support inherited plant morphology and environmental plasticity.
+- [ ] Implement riparian, standard and long-connector growth strategies.
 - [ ] Model node size, branching, growth rate, resource uptake and consumption damage.
 - [ ] Add salt-related defences, coastal adaptations and mangrove forms.
-- [ ] Deliver a stable Plant Lab backed by versioned plant definitions and snapshots.
+- [ ] Provide a stable Plant Lab backed by versioned plant definitions and snapshots.
 
 ### R6 — Laboratories
-- [ ] Evolution Lab: genetics, selection, mutation and speciation experiments.
-- [ ] Neural Lab: topology, activation, sensory input and behaviour inspection.
+- [ ] Evolution Lab: controlled genetics, selection, mutation and speciation experiments.
+- [ ] Neural Lab: network topology, activation, sensory input and behaviour inspection.
 - [ ] Vision Lab: raycasting, field of view, sensory costs and perception experiments.
 - [ ] Plant Lab: morphogenesis, growth, inheritance and environmental response.
 - [ ] Ecology Lab: habitat, resource, disturbance and population experiments.
 - [ ] Observatory: population history, diversity, lineage, traits and ecosystem trends.
-- [ ] Enforce snapshot/definition contracts; labs cannot mutate a running Core instance.
+- [ ] Labs exchange versioned data and cannot directly mutate a running Core instance.
 
 ### R7 — Experimental infrastructure
 - [ ] Independent simulation instances and reproducible replicates.
@@ -88,10 +91,10 @@ The broader Organoids direction is a research trajectory, not a reason to overco
 - [ ] Checkpointing, replay and time-series recording.
 - [ ] Side-by-side experiment comparison and statistical summaries.
 - [ ] Batch/headless execution and machine-readable export.
-- [ ] Persistent experiment catalogue and explicit schema migrations.
+- [ ] Persistent experiment catalogue with explicit schema migrations.
 
 ### R8 — Organoids research direction
-Research direction, not a prerequisite for the preceding milestones:
+This is a research direction, not a prerequisite for the preceding milestones.
 
 - [ ] Particle-level interactions and physical properties.
 - [ ] Charge, thermal behaviour and molecular interaction rules.
@@ -102,10 +105,15 @@ Research direction, not a prerequisite for the preceding milestones:
 - [ ] Emergent cellular, colonial and multicellular organisation.
 - [ ] Multiple competing pathways to persistent self-organisation.
 
-The objective is emergence from local rules, not a hard-coded generator that labels prebuilt structures as life.
+The objective is emergent organisation from local rules, not a hard-coded generator that labels prebuilt structures as life.
 
 ## Milestone acceptance
 
-A milestone is complete only when its capabilities are implemented in the intended architectural layer, relevant tests pass, user-facing behaviour is inspected, and the deployed build is tied to the claimed commit. Record limitations explicitly.
+A milestone is complete only when:
+1. Its capabilities are implemented in the intended architectural layer.
+2. Automated tests cover relevant deterministic and state-transition behaviour.
+3. User-facing controls and displays are manually inspected where applicable.
+4. The deployed build corresponds to the claimed commit.
+5. Known limitations are recorded rather than hidden behind a percentage.
 
-The parity ledger is authoritative for legacy parity. This document is authoritative for sequencing and future direction.
+The parity ledger is authoritative for legacy parity. This roadmap is authoritative for sequencing and future direction.
