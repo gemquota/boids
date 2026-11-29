@@ -42,7 +42,7 @@ export function createKinshipIndex(records = [], { maxDepth = 64 } = {}) {
           + (parentsB[1] == null ? 0 : coefficient(a, parentsB[1], depth + 1, path))) * 0.5;
       }
     }
-    value = Math.max(0, Math.min(0.5, value));
+    value = Math.max(0, Math.min(1, value));
     memo.set(key, value);
     return value;
   }
