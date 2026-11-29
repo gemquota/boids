@@ -54,7 +54,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    if(kinship.coefficient(a,b)>=maxKinship){world.kinshipRejections=(world.kinshipRejections||0)+1;continue;}
    const d=distance(a,b);if(d>260)continue;
    const climateA=environmentAt?.(a),climateB=environmentAt?.(b);if((a.traits?.seasonality??0)>.5&&(climateA?.temperature??1)<.38)continue;if((b.traits?.seasonality??0)>.5&&(climateB?.temperature??1)<.38)continue;const attraction=(a.traits?.sexDrive??1)*(b.traits?.sexDrive??1)*(b.traits?.fertility??1);
-   const sharedFitness=selectionScore?Math.max(0,Number(selectionScore(b))||0):speciesSharedFitness(b,world.speciesState,{models:["natural"]});const score=attraction*sharedFitness/(1+d/70)+(random()-.5)*.04;
+   const sharedFitness=selectionScore?Math.max(0,Number(selectionScore(b))||0):(world.speciesState?speciesSharedFitness(b,world.speciesState,{models:["natural"]}):1);const score=attraction*sharedFitness/(1+d/70)+(random()-.5)*.04;
    if(score>bestScore){best=b;bestScore=score}
   }
   if(best){a.matePartner=best.id;best.matePartner=a.id;a.courtshipProgress=0;best.courtshipProgress=0;a.reproductiveState="seeking";best.reproductiveState="seeking"}
