@@ -1,12 +1,13 @@
 // Behaviour-driven sexual reproduction: mate choice, courtship, gestation and parental care.
+import { createKinshipIndex } from "./kinship.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const living=(a)=>a&&!a.dead;
 const adult=(a)=>living(a)&&a.age>=(a.traits?.maturity??1)*900&&a.age<18000&&a.energy>1.02&&(a.health??1)>.4;
 const clearPair=(a,b)=>{if(a){a.matePartner=null;a.courtshipProgress=0;a.reproductiveTarget=null;a.reproductiveState=null}if(b?.matePartner===a?.id){b.matePartner=null;b.courtshipProgress=0;b.reproductiveTarget=null;b.reproductiveState=null}};
-export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=48,broodSize=1,random=Math.random,inheritTraits=(a)=>({...a}),inheritOrganism=()=>({}),environmentAt=null,findBirthSite=null,enabled=true}={}){
+export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=48,broodSize=1,random=Math.random,inheritTraits=(a)=>({...a}),inheritOrganism=()=>({}),environmentAt=null,findBirthSite=null,maxKinship=0.0625,enabled=true}={}){
  if(!enabled)return{births:0,pregnancies:0,courting:0};
- const agents=world.agents.filter(living),byId=new Map(agents.map(a=>[a.id,a]));
+ const agents=world.agents.filter(living),byId=new Map(agents.map(a=>[a.id,a])),kinship=createKinshipIndex(world.agents);
  let births=0;
  // Gestation progresses independently of the mating search. Developing offspring cost energy.
  for(const mother of agents){
@@ -21,7 +22,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   const count=Math.max(1,Math.min(12,pregnancy.clutchSize||1));let litter=0;
   for(let i=0;i<count&&world.agents.filter(living).length<maxPopulation;i++){
    const angle=random()*Math.PI*2,r=5+random()*8,traits=inheritTraits(mother.traits||{},father?.traits||mother.traits||{}),inherited=inheritOrganism(mother,father||mother)||{},site=findBirthSite?.(mother,random)||mother;
-   const child={...mother,...inherited,id:world.nextId++,x:clamp(site.x+Math.cos(angle)*r,0,world.width),y:clamp(site.y+Math.sin(angle)*r,0,world.height),vx:mother.vx*.35+Math.cos(angle)*.12,vy:mother.vy*.35+Math.sin(angle)*.12,energy:.62,age:0,traits,parents:[mother.id,father?.id??mother.id],motherId:mother.id,fatherId:father?.id??mother.id,sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"juvenile",reproductiveCooldown:0,careUntil:1100,juvenileScale:.4,massScale:.4,bornInitialized:false,activity:null,activityTarget:null,activityNodeTarget:null};
+   const child={...mother,...inherited,id:world.nextId++,x:clamp(site.x+Math.cos(angle)*r,0,world.width),y:clamp(site.y+Math.sin(angle)*r,0,world.height),vx:mother.vx*.35+Math.cos(angle)*.12,vy:mother.vy*.35+Math.sin(angle)*.12,energy:.62,age:0,traits,parents:[mother.id,father?.id??mother.id],motherId:mother.id,fatherId:father?.id??mother.id,inbreedingCoefficient:kinship.coefficient(mother,father||mother),sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"juvenile",reproductiveCooldown:0,careUntil:1100,juvenileScale:.4,massScale:.4,bornInitialized:false,activity:null,activityTarget:null,activityNodeTarget:null};
    world.agents.push(child);births++;litter++;
   }
   mother.energy=Math.max(0,mother.energy-.12);
@@ -49,6 +50,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   for(const b of current){
    if(b===a||b.matePartner!=null||b.pregnancy||b.sex===a.sex||!adult(b)||b.reproductiveCooldown>0)continue;
    if(a.parents?.includes(b.id)||b.parents?.includes(a.id)||(a.parents||[]).some(id=>(b.parents||[]).includes(id)))continue;
+   if(kinship.coefficient(a,b)>=maxKinship)continue;
    const d=distance(a,b);if(d>260)continue;
    const climateA=environmentAt?.(a),climateB=environmentAt?.(b);if((a.traits?.seasonality??0)>.5&&(climateA?.temperature??1)<.38)continue;if((b.traits?.seasonality??0)>.5&&(climateB?.temperature??1)<.38)continue;const attraction=(a.traits?.sexDrive??1)*(b.traits?.sexDrive??1)*(b.traits?.fertility??1);
    const score=attraction/(1+d/70)+(random()-.5)*.04;
