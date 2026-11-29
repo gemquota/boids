@@ -1,9 +1,9 @@
 name: Reboot regression
 on:
   push:
-    branches: [reboot/parity-25, reboot/ecosystem-evolution]
+    branches: ['reboot/**']
   pull_request:
-    branches: [main]
+    branches: [main, reboot/parity-25]
 jobs:
   test:
     runs-on: ubuntu-latest
