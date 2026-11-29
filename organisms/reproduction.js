@@ -50,7 +50,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   for(const b of current){
    if(b===a||b.matePartner!=null||b.pregnancy||b.sex===a.sex||!adult(b)||b.reproductiveCooldown>0)continue;
    if(a.parents?.includes(b.id)||b.parents?.includes(a.id)||(a.parents||[]).some(id=>(b.parents||[]).includes(id)))continue;
-   if(kinship.coefficient(a,b)>=maxKinship)continue;
+   if(kinship.coefficient(a,b)>=maxKinship){world.kinshipRejections=(world.kinshipRejections||0)+1;continue;}
    const d=distance(a,b);if(d>260)continue;
    const climateA=environmentAt?.(a),climateB=environmentAt?.(b);if((a.traits?.seasonality??0)>.5&&(climateA?.temperature??1)<.38)continue;if((b.traits?.seasonality??0)>.5&&(climateB?.temperature??1)<.38)continue;const attraction=(a.traits?.sexDrive??1)*(b.traits?.sexDrive??1)*(b.traits?.fertility??1);
    const score=attraction/(1+d/70)+(random()-.5)*.04;
