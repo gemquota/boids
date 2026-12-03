@@ -2,6 +2,20 @@
 
 This programme is deliberately staged. Each relationship type remains biologically distinct even when it reuses attachment identity, spatial anchors and lifecycle bookkeeping.
 
+## Delivery priority
+
+This order overrides the plan numbering below. Do not advance a lower-priority feature while a higher-priority stage is incomplete.
+
+1. **Mating and reproduction:** complete mate eligibility and choice, kinship avoidance, courtship, mating competition, gestation, inherited offspring, birth-site selection, parental care and reproductive costs/cooldowns.
+2. **Fusion 1A — Parallel:** side-by-side integration.
+3. **Fusion 1B — Shared trunk:** multiple original heads connected through one integrated trunk. This is not a standalone multi-headed organism.
+4. **Fusion 2C — Hierarchical:** successive branching/composite accretion.
+5. **Fusion 4C — Serial accretion:** repeatable head-to-tail integration; 4A is a joining mechanism within this topology, not an additional topology.
+6. **Fusion 7C — Modular colonies:** persistent modules with explicit join, leave and replacement operations.
+7. **Parasitic ecology and manes:** deferred until the five fusion topologies above are fully implemented and verified.
+
+Standalone multi-headed organisms are excluded. Segment replacement (7A) remains a repair/graft pathway, not a substitute for one of the five fusion topologies.
+
 ## Plan 1 — Shared attachment foundation
 Status: implemented as an isolated module; not yet connected to the simulation loop.
 
