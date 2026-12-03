@@ -310,6 +310,224 @@ export function updateParallelFusion(world, dt = 1, {
   };
 }
 
+function formSharedTrunkFusion(world, first, second, contact) {
+  world.fusions ??= [];
+  world.nextFusionId ??= 1;
+  const leader = first.id < second.id ? first : second;
+  const follower = leader === first ? second : first;
+  const side = ((leader.id + follower.id) % 2) ? 1 : -1;
+  const segmentCount = Math.max(2, Math.min(64, Math.round(((leader.segments || 1) + (follower.segments || 1)) * 0.5)));
+  const trunkNodeId = "trunk:" + world.nextFusionId;
+  const fusion = {
+    id: world.nextFusionId++,
+    topology: "1B-shared-trunk",
+    members: [leader.id, follower.id],
+    leaderId: leader.id,
+    followerId: follower.id,
+    side,
+    state: "active",
+    formedAt: Number(world.tick) || 0,
+    age: 0,
+    contactTicks: contact.ticks,
+    strain: 0,
+    anatomy: {
+      nodes: [
+        { id: leader.id, organismId: leader.id, role: "original-head" },
+        { id: follower.id, organismId: follower.id, role: "original-head" },
+        { id: trunkNodeId, role: "shared-trunk", segmentOwnerIds: [leader.id, follower.id] }
+      ],
+      edges: [
+        { from: leader.id, to: trunkNodeId, type: "head-to-shared-trunk" },
+        { from: follower.id, to: trunkNodeId, type: "head-to-shared-trunk" }
+      ]
+    },
+    resourceMode: "independent",
+    segmentOwnership: "single-owner-per-shared-segment",
+    sharedTrunk: {
+      nodeId: trunkNodeId,
+      ownerId: leader.id,
+      segmentCount,
+      points: [],
+      segmentOwners: Array.from({ length: segmentCount - 1 }, (_, index) => index % 2 ? follower.id : leader.id)
+    }
+  };
+  world.fusions.push(fusion);
+  leader.fusionId = follower.fusionId = fusion.id;
+  leader.fusionPartner = follower.id;
+  follower.fusionPartner = leader.id;
+  leader.fusionTopology = follower.fusionTopology = fusion.topology;
+  leader.fusionRole = "trunk-owner";
+  follower.fusionRole = "secondary-head";
+  leader.fusionRenderSegments = segmentCount;
+  follower.fusionRenderSegments = 1;
+  recordEvent(world, {
+    type: "formed", fusionId: fusion.id, topology: fusion.topology,
+    members: [...fusion.members]
+  });
+  return fusion;
+}
+
+// 1B keeps both original heads but resolves the posterior anatomy into one shared,
+// single-owner trunk. The trunk's segment provenance alternates between the members.
+export function updateSharedTrunkFusion(world, dt = 1, {
+  contactTicks = 180,
+  contactDistance = 16,
+  maxHeadingDifference = 0.52,
+  maxSpeedRatio = 1.8,
+  maxActiveFusions = 120
+} = {}) {
+  const step = Math.max(0, Number(dt) || 0);
+  world.fusions ??= [];
+  world.fusionContacts1B ??= {};
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  let formed = 0, detached = 0, coordinated = 0;
+
+  for (const fusion of [...world.fusions]) {
+    if (fusion.topology !== "1B-shared-trunk" || fusion.state !== "active") continue;
+    const leader = byId.get(fusion.leaderId), follower = byId.get(fusion.followerId);
+    if (!living(leader) || !living(follower)) {
+      detachSharedTrunkFusion(world, fusion.id, "member-unavailable");
+      detached++;
+      continue;
+    }
+    if (leader.energy < 0.22 || follower.energy < 0.22
+      || leader.health < 0.22 || follower.health < 0.22) {
+      detachSharedTrunkFusion(world, fusion.id, "member-condition");
+      detached++;
+      continue;
+    }
+
+    fusion.age += step;
+    const heading = Math.atan2(leader.vy || 0, leader.vx || 1);
+    const sideX = -Math.sin(heading), sideY = Math.cos(heading);
+    const centerX = (leader.x + follower.x) * 0.5;
+    const centerY = (leader.y + follower.y) * 0.5;
+    const gap = (radiusOf(leader) + radiusOf(follower)) * 0.68 + 1.2;
+    const margin = Math.max(radiusOf(leader), radiusOf(follower)) * 1.5;
+    const targets = [
+      { agent: leader, x: centerX + sideX * gap * 0.5 * fusion.side, y: centerY + sideY * gap * 0.5 * fusion.side },
+      { agent: follower, x: centerX - sideX * gap * 0.5 * fusion.side, y: centerY - sideY * gap * 0.5 * fusion.side }
+    ];
+    for (const target of targets) {
+      const x = Number.isFinite(world.width) ? clamp(target.x, margin, Math.max(margin, world.width - margin)) : target.x;
+      const y = Number.isFinite(world.height) ? clamp(target.y, margin, Math.max(margin, world.height - margin)) : target.y;
+      const dx = x - target.agent.x, dy = y - target.agent.y;
+      translateBody(target.agent, dx, dy);
+      target.agent.x = x;
+      target.agent.y = y;
+      target.agent.vx = leader.vx;
+      target.agent.vy = leader.vy;
+    }
+    const cost = 0.000024 * step / Math.max(0.35, coordinationOf(leader) + coordinationOf(follower));
+    leader.energy = Math.max(0, leader.energy - cost);
+    follower.energy = Math.max(0, follower.energy - cost);
+    leader.fusionRenderSegments = fusion.sharedTrunk.segmentCount;
+    follower.fusionRenderSegments = 1;
+    coordinated++;
+  }
+
+  const activeMembers = new Set();
+  for (const fusion of world.fusions) {
+    if (fusion.state === "active") for (const id of fusion.members || []) activeMembers.add(id);
+  }
+  const activeCount = world.fusions.filter(fusion => fusion.topology === "1B-shared-trunk" && fusion.state === "active").length;
+  if (activeCount >= maxActiveFusions) return { active: activeCount, formed, detached, coordinated };
+
+  const cellSize = Math.max(24, contactDistance * 2), grid = new Map(), order = new Map();
+  const livingAgents = (world.agents || []).filter(agent => living(agent) && !activeMembers.has(agent.id));
+  for (let index = 0; index < livingAgents.length; index++) {
+    const agent = livingAgents[index], key = Math.floor(agent.x / cellSize) + ":" + Math.floor(agent.y / cellSize);
+    order.set(agent.id, index);
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(agent);
+  }
+
+  const seen = new Set();
+  for (const first of livingAgents) {
+    const gx = Math.floor(first.x / cellSize), gy = Math.floor(first.y / cellSize), nearby = [];
+    for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
+      for (const candidate of grid.get(x + ":" + y) || []) nearby.push(candidate);
+    }
+    nearby.sort((a, b) => order.get(a.id) - order.get(b.id));
+    for (const second of nearby) {
+      if (second.id <= first.id || activeMembers.has(second.id)) continue;
+      if (!canSharedTrunkFuse(first, second, world).ok) continue;
+      const distance = Math.hypot(second.x - first.x, second.y - first.y);
+      const reach = Math.max(contactDistance, radiusOf(first) + radiusOf(second) + 7);
+      if (distance > reach) continue;
+      const headingA = Math.atan2(first.vy || 0, first.vx || 1);
+      const headingB = Math.atan2(second.vy || 0, second.vx || 1);
+      const headingDifference = Math.abs(Math.atan2(Math.sin(headingA - headingB), Math.cos(headingA - headingB)));
+      if (headingDifference > maxHeadingDifference) continue;
+      const speedA = Math.max(0.08, Math.hypot(first.vx || 0, first.vy || 0));
+      const speedB = Math.max(0.08, Math.hypot(second.vx || 0, second.vy || 0));
+      if (Math.max(speedA, speedB) / Math.min(speedA, speedB) > maxSpeedRatio) continue;
+
+      const key = pairKey(first.id, second.id);
+      seen.add(key);
+      const contact = world.fusionContacts1B[key] || (world.fusionContacts1B[key] = {
+        firstId: first.id, secondId: second.id, ticks: 0
+      });
+      contact.ticks += step;
+      const affinity = (affinityOf(first) + affinityOf(second)) * 0.5;
+      const required = Math.max(60, contactTicks / Math.max(0.25, affinity));
+      if (contact.ticks >= required) {
+        formSharedTrunkFusion(world, first, second, contact);
+        activeMembers.add(first.id);
+        activeMembers.add(second.id);
+        delete world.fusionContacts1B[key];
+        formed++;
+        if (formed + activeCount >= maxActiveFusions) break;
+      }
+    }
+    if (formed + activeCount >= maxActiveFusions) break;
+  }
+
+  for (const [key, contact] of Object.entries(world.fusionContacts1B)) {
+    if (seen.has(key)) continue;
+    contact.ticks = Math.max(0, contact.ticks - step * 2);
+    if (contact.ticks <= 0) delete world.fusionContacts1B[key];
+  }
+
+  return {
+    active: world.fusions.filter(fusion => fusion.topology === "1B-shared-trunk" && fusion.state === "active").length,
+    formed, detached, coordinated
+  };
+}
+
+export function updateSharedTrunkGeometry(world) {
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  let updated = 0;
+  for (const fusion of world.fusions || []) {
+    if (fusion.topology !== "1B-shared-trunk" || fusion.state !== "active") continue;
+    const leader = byId.get(fusion.leaderId), follower = byId.get(fusion.followerId);
+    if (!living(leader) || !living(follower)) continue;
+    const count = Math.max(2, Math.min(64, Math.round(((leader.segments || 1) + (follower.segments || 1)) * 0.5)));
+    const spacing = Math.max(2, ((radiusOf(leader) + radiusOf(follower)) * 0.5) * 0.56);
+    const heading = Math.atan2(leader.vy || 0, leader.vx || 1);
+    const points = [{ x: leader.x, y: leader.y, angle: heading, ownerId: leader.id }];
+    for (let index = 1; index < count; index++) {
+      const a = sampleCentipedeTrail(leader.segmentTrail?.length ? leader.segmentTrail : [{ x: leader.x, y: leader.y }], index * spacing);
+      const b = sampleCentipedeTrail(follower.segmentTrail?.length ? follower.segmentTrail : [{ x: follower.x, y: follower.y }], index * spacing);
+      const x = (a.x + b.x) * 0.5, y = (a.y + b.y) * 0.5;
+      const previous = points[points.length - 1];
+      points.push({
+        x, y, angle: Math.atan2(y - previous.y, x - previous.x),
+        ownerId: index % 2 ? leader.id : follower.id
+      });
+    }
+    fusion.sharedTrunk.segmentCount = points.length;
+    fusion.sharedTrunk.points = points.slice(1);
+    fusion.sharedTrunk.segmentOwners = points.slice(1).map(point => point.ownerId);
+    leader.bodySegments = points;
+    follower.bodySegments = [{ x: follower.x, y: follower.y, angle: heading }];
+    leader.fusionRenderSegments = points.length;
+    follower.fusionRenderSegments = 1;
+    updated++;
+  }
+  return { updated };
+}
+
 export function drawParallelFusionLinks(context, world) {
   const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
   for (const fusion of world.fusions || []) {
