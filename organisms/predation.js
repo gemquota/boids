@@ -1,4 +1,5 @@
-// Physical predator/prey encounters. Operates as an optional organism system after Core movement.
+// Physical combat and predator/prey resolution. Conflict intent validation is shared across motives.
+import { getCombatIntent, clearCombatIntent, canEngageCombat } from "./combat.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
@@ -27,8 +28,11 @@ export function updateCombat(world,dt=1,{random=Math.random,collisionRestitution
    if(rel<0){const impulse=-(1+collisionRestitution)*rel/(1/ma+1/mb);a.vx-=impulse*nx/ma;a.vy-=impulse*ny/ma;b.vx+=impulse*nx/mb;b.vy+=impulse*ny/mb}
    const ta=a.traits||{},tb=b.traits||{},aTarget=(a.senses||[]).some(s=>s.visible&&s.targetId===b.id),bTarget=(b.senses||[]).some(s=>s.visible&&s.targetId===a.id);
    const aAgg=ta.aggression||0,bAgg=tb.aggression||0;
-   if((aTarget||aBodyContact)&&a.attackCooldown<=0&&!b.dead&&(ta.carnivory||0)>.18){strike(a,b,random,1,world.tick,world);const severed=damageBody(b,a,b.lastDamage||0,world);if(severed)markSevered(world,b,severed,world.tick);a.attackCooldown=1/Math.max(.2,ta.attackSpeed||1);hits++}
-   if((bTarget||bBodyContact)&&b.attackCooldown<=0&&!a.dead&&(tb.carnivory||0)>.18){strike(b,a,random,1,world.tick,world);const severed=damageBody(a,b,a.lastDamage||0,world);if(severed)markSevered(world,a,severed,world.tick);b.attackCooldown=1/Math.max(.2,tb.attackSpeed||1);hits++}
+   const aIntent=getCombatIntent(a,b,world.tick),bIntent=getCombatIntent(b,a,world.tick);
+   const aPredation=(aTarget||aBodyContact)&&(ta.carnivory||0)>.18;
+   const bPredation=(bTarget||bBodyContact)&&(tb.carnivory||0)>.18;
+   if((aPredation||canEngageCombat(a,b,aIntent,world.tick))&&a.attackCooldown<=0&&!b.dead){strike(a,b,random,1,world.tick,world,aIntent?.motive||"predation");const severed=damageBody(b,a,b.lastDamage||0,world);if(severed)markSevered(world,b,severed,world.tick);a.attackCooldown=1/Math.max(.2,ta.attackSpeed||1);if(aIntent)clearCombatIntent(a,b.id);hits++}
+   if((bPredation||canEngageCombat(b,a,bIntent,world.tick))&&b.attackCooldown<=0&&!a.dead){strike(b,a,random,1,world.tick,world,bIntent?.motive||"predation");const severed=damageBody(a,b,a.lastDamage||0,world);if(severed)markSevered(world,a,severed,world.tick);b.attackCooldown=1/Math.max(.2,tb.attackSpeed||1);if(bIntent)clearCombatIntent(b,a.id);hits++}
    // Head-on defensive clashes: both commit to the contact; the better attack/defence balance wins probabilistically.
    if((ta.carnivory||0)>.18&&(tb.carnivory||0)>.18&&aAgg>.55&&bAgg>.55&&((a.vx*nx+a.vy*ny)/(Math.hypot(a.vx,a.vy)||1)>.5)&&((b.vx*-nx+b.vy*-ny)/(Math.hypot(b.vx,b.vy)||1)>.5)&&randOf(random)<.22){
     const sa=(ta.attack||1)*(0.5+randOf(random))-(tb.defense||1)*.35,sb=(tb.attack||1)*(0.5+randOf(random))-(ta.defense||1)*.35;
@@ -43,7 +47,7 @@ export function updateCombat(world,dt=1,{random=Math.random,collisionRestitution
  for(let i=events.length-1;i>=0;i--)if(world.tick-events[i].tick>24)events.splice(i,1);if(events.length>500)events.splice(0,events.length-500);
  return world.combat;
 }
-function strike(attacker,prey,random,multiplier=1,tick=0,world=null){
+function strike(attacker,prey,random,multiplier=1,tick=0,world=null,motive="predation"){
  const at=attacker.traits||{},pt=prey.traits||{},damage=Math.max(.012,(at.damage||.4)*(at.attack||1)*multiplier*.82/(1+(pt.defense||1)*.55));
  prey.health=Math.max(0,(prey.health??1)-damage);prey.injury=Math.min(1,(prey.injury||0)+damage*.8);prey.lastDamage=damage;prey.lastAttacker=attacker.id;
  // A strike is a real momentum exchange: the target is knocked away, the attacker
@@ -55,15 +59,15 @@ function strike(attacker,prey,random,multiplier=1,tick=0,world=null){
  attacker.vx=(attacker.vx||0)-nx*impulse/attackerMass;attacker.vy=(attacker.vy||0)-ny*impulse/attackerMass;
  const contact=(prey.bodySegments||[]).slice(1).reduce((best,part)=>{const d=Math.hypot(part.x-attacker.x,part.y-attacker.y);return !best||d<best.d?{part,d}:best},null)?.part;
  if(contact){const armX=contact.x-prey.x,armY=contact.y-prey.y,inertia=Math.max(.05,preyMass*Math.max(4,(prey.segments||1)*Math.pow(prey.radius||3,2))/12);prey.spin=(prey.spin||0)+(armX*(ny*impulse)-armY*(nx*impulse))/inertia}const heading=Math.atan2(prey.vy||0,prey.vx||1),side=Math.sin(Math.atan2(ny,nx)-heading);prey.spin=(prey.spin||0)+side*damage*(contact?.12:.055);
- if(world)recordImpact(world,attacker,prey,damage,tick);
+ if(world)recordImpact(world,attacker,prey,damage,tick,motive);
  const flee=Math.max(0,(pt.flee||1)*(pt.speed||1)-at.tracking*.2);
  if(random()<clamp(.18+flee*.13,0,.78)){prey.fleeing=true;prey.vx+=(prey.x-attacker.x)*.012;prey.vy+=(prey.y-attacker.y)*.012}
  attacker.energy=Math.max(0,attacker.energy-.00035*(at.attackCost||1));attacker.lastAttack=prey.id;attacker.lastAttackTick=tick;
 }
 
-function recordImpact(world,attacker,prey,damage,tick){
+function recordImpact(world,attacker,prey,damage,tick,motive="predation"){
  const parts=prey.bodySegments||[];let point=null,best=Infinity;for(let i=1;i<parts.length;i++){const d=Math.hypot(parts[i].x-attacker.x,parts[i].y-attacker.y);if(d<best){best=d;point=parts[i]}}
- const x=point?.x??(attacker.x+prey.x)*.5,y=point?.y??(attacker.y+prey.y)*.5;world.combatEvents??=[];world.combatEvents.push({x,y,tick,attackerId:attacker.id,targetId:prey.id,damage,radius:Math.max(4,(prey.radius||3)*.9),angle:Math.atan2(prey.y-attacker.y,prey.x-attacker.x),severed:false});
+ const x=point?.x??(attacker.x+prey.x)*.5,y=point?.y??(attacker.y+prey.y)*.5;world.combatEvents??=[];world.combatEvents.push({x,y,tick,motive,attackerId:attacker.id,targetId:prey.id,damage,radius:Math.max(4,(prey.radius||3)*.9),angle:Math.atan2(prey.y-attacker.y,prey.x-attacker.x),severed:false});
 }
 function markSevered(world,prey,count,tick){const event=[...(world.combatEvents||[])].reverse().find(e=>e.targetId===prey.id&&e.tick===tick);if(event){event.severed=true;event.segments=count;event.radius*=1.45}}
 function assimilateHead(killer,prey){
