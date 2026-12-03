@@ -1,7 +1,7 @@
 // Anatomical fusion topologies. The first topology keeps both organisms distinct
 // while coordinating their bodies into reversible parallel (1A) or shared-trunk (1B) composites.
 import { sampleCentipedeTrail } from "./centipedes.js";
-export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel", "1B-shared-trunk", "2C-hierarchical"]);
+export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel", "1B-shared-trunk", "2C-hierarchical", "4C-serial"]);
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const living = organism => Boolean(organism && !organism.dead);
@@ -81,7 +81,35 @@ export function canHierarchicalFuse(first, second, world, options = {}) {
   const eligibility = validateFusionPair(first, second, world, options);
   if (!eligibility.ok) return eligibility;
   const architecture = (architectureOf(first) + architectureOf(second)) * 0.5;
-  return architecture >= 0.67
+  return architecture >= 0.67 && architecture < 0.86
+    ? { ok: true, reason: null }
+    : { ok: false, reason: "different-fusion-architecture" };
+}
+
+export function canSerialFuse(first, second, world, options = {}) {
+  const eligibility = validateFusionPair(first, second, world, options);
+  if (!eligibility.ok) return eligibility;
+  const architecture = (architectureOf(first) + architectureOf(second)) * 0.5;
+  return architecture >= 0.86 && architecture < 0.94
+    ? { ok: true, reason: null }
+    : { ok: false, reason: "different-fusion-architecture" };
+}
+
+function canAccreteSerial(parent, candidate, fusion, world, options = {}) {
+  if (!fusion?.members?.includes(parent?.id)
+    || fusion.members[fusion.members.length - 1] !== parent.id
+    || candidate?.fusionId != null) {
+    return { ok: false, reason: "invalid-serial-accretion" };
+  }
+  const eligibility = validateFusionPair(
+    { ...parent, fusionId: null },
+    { ...candidate, fusionId: null },
+    { ...world, fusions: [] },
+    options
+  );
+  if (!eligibility.ok) return eligibility;
+  const architecture = (architectureOf(parent) + architectureOf(candidate)) * 0.5;
+  return architecture >= 0.86 && architecture < 0.94
     ? { ok: true, reason: null }
     : { ok: false, reason: "different-fusion-architecture" };
 }
@@ -926,6 +954,264 @@ export function updateHierarchicalFusion(world, dt = 1, {
 
   return {
     active: world.fusions.filter(fusion => fusion.topology === "2C-hierarchical" && fusion.state === "active").length,
+    formed, accreted, detached, coordinated
+  };
+}
+
+function rebuildSerialAnatomy(fusion) {
+  fusion.links = fusion.members.slice(1).map((id, index) => ({
+    parentId: fusion.members[index],
+    childId: id,
+    order: index + 1,
+    type: "serial-head-to-tail"
+  }));
+  fusion.anatomy = {
+    nodes: fusion.members.map((id, index) => ({
+      id, organismId: id, role: index === 0 ? "lead" : index === fusion.members.length - 1 ? "terminal" : "transit",
+      order: index
+    })),
+    edges: fusion.links.map(link => ({
+      from: link.parentId, to: link.childId, type: link.type, order: link.order
+    }))
+  };
+}
+
+export function detachSerialMember(world, fusionId, memberId, reason = "detached") {
+  const index = (world.fusions || []).findIndex(item => item.id === fusionId && item.topology === "4C-serial");
+  if (index < 0) return false;
+  const fusion = world.fusions[index];
+  const memberIndex = fusion.members.indexOf(memberId);
+  if (memberIndex < 0) return false;
+  const member = (world.agents || []).find(agent => agent.id === memberId);
+  fusion.members.splice(memberIndex, 1);
+  if (member?.fusionId === fusion.id) {
+    member.fusionId = null;
+    member.fusionPartner = null;
+    member.fusionTopology = null;
+    member.fusionRole = null;
+  }
+  if (fusion.members.length < 2) {
+    for (const id of fusion.members) {
+      const survivor = (world.agents || []).find(agent => agent.id === id);
+      if (survivor?.fusionId === fusion.id) {
+        survivor.fusionId = null; survivor.fusionPartner = null;
+        survivor.fusionTopology = null; survivor.fusionRole = null;
+      }
+    }
+    world.fusions.splice(index, 1);
+    recordEvent(world, { type: "group-dissolved", fusionId, topology: fusion.topology, members: [memberId], reason });
+    return true;
+  }
+  fusion.rootId = fusion.members[0];
+  rebuildSerialAnatomy(fusion);
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  fusion.members.forEach((id, order) => {
+    const organism = byId.get(id);
+    if (!organism) return;
+    organism.fusionId = fusion.id;
+    organism.fusionTopology = fusion.topology;
+    organism.fusionRole = order === 0 ? "lead" : order === fusion.members.length - 1 ? "terminal" : "transit";
+    organism.fusionPartner = order ? fusion.members[order - 1] : null;
+  });
+  recordEvent(world, {
+    type: "member-detached", fusionId, topology: fusion.topology,
+    memberId, members: [...fusion.members], newRootId: fusion.rootId, reason
+  });
+  return true;
+}
+
+function formSerialFusion(world, first, second, contact) {
+  world.fusions ??= [];
+  world.nextFusionId ??= 1;
+  const ordered = first.id < second.id ? [first, second] : [second, first];
+  const fusion = {
+    id: world.nextFusionId++,
+    topology: "4C-serial",
+    rootId: ordered[0].id,
+    members: ordered.map(agent => agent.id),
+    links: [],
+    anatomy: { nodes: [], edges: [] },
+    state: "active",
+    formedAt: Number(world.tick) || 0,
+    age: 0,
+    contactTicks: contact.ticks,
+    resourceMode: "independent",
+    segmentOwnership: "per-member",
+    strain: 0
+  };
+  rebuildSerialAnatomy(fusion);
+  world.fusions.push(fusion);
+  ordered.forEach((agent, index) => {
+    agent.fusionId = fusion.id;
+    agent.fusionTopology = fusion.topology;
+    agent.fusionRole = index === 0 ? "lead" : "terminal";
+    agent.fusionPartner = index ? ordered[index - 1].id : null;
+  });
+  recordEvent(world, { type: "formed", fusionId: fusion.id, topology: fusion.topology, members: [...fusion.members] });
+  return fusion;
+}
+
+function appendSerialMember(world, fusion, parent, candidate, contact) {
+  fusion.members.push(candidate.id);
+  rebuildSerialAnatomy(fusion);
+  candidate.fusionId = fusion.id;
+  candidate.fusionTopology = fusion.topology;
+  candidate.fusionRole = "terminal";
+  candidate.fusionPartner = parent.id;
+  parent.fusionRole = "transit";
+  recordEvent(world, {
+    type: "member-added", fusionId: fusion.id, topology: fusion.topology,
+    parentId: parent.id, memberId: candidate.id, order: fusion.members.length - 1,
+    contactTicks: contact.ticks
+  });
+}
+
+export function updateSerialFusion(world, dt = 1, {
+  contactTicks = 210,
+  minContactTicks = 70,
+  contactDistance = 17,
+  maxHeadingDifference = 0.5,
+  maxSpeedRatio = 1.8,
+  maxMembers = 8,
+  maxActiveFusions = 80
+} = {}) {
+  const step = Math.max(0, Number(dt) || 0);
+  world.fusions ??= [];
+  world.fusionContacts4C ??= {};
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  let formed = 0, accreted = 0, detached = 0, coordinated = 0;
+
+  for (const fusion of [...world.fusions]) {
+    if (fusion.topology !== "4C-serial" || fusion.state !== "active") continue;
+    for (const memberId of [...fusion.members].slice(1).concat(fusion.members[0])) {
+      const member = byId.get(memberId);
+      if (!living(member) || member.energy < 0.22 || member.health < 0.22) {
+        if (detachSerialMember(world, fusion.id, memberId, !living(member) ? "member-unavailable" : "member-condition")) detached++;
+      }
+    }
+    if (!world.fusions.includes(fusion)) continue;
+    fusion.age += step;
+    for (let index = 1; index < fusion.members.length; index++) {
+      const parent = byId.get(fusion.members[index - 1]), child = byId.get(fusion.members[index]);
+      if (!living(parent) || !living(child)) continue;
+      const spacing = Math.max(2, radiusOf(parent) * 0.56);
+      const trail = parent.segmentTrail?.length ? parent.segmentTrail : [{ x: parent.x, y: parent.y }];
+      const tail = sampleCentipedeTrail(trail, Math.max(1, Number(parent.segments) || 1) * spacing);
+      const heading = Math.atan2(parent.vy || 0, parent.vx || 1);
+      const gap = radiusOf(parent) + radiusOf(child) + 1.5;
+      const targetX = tail.x - Math.cos(heading) * gap;
+      const targetY = tail.y - Math.sin(heading) * gap;
+      const margin = radiusOf(child) * 1.5;
+      const x = Number.isFinite(world.width) ? clamp(targetX, margin, Math.max(margin, world.width - margin)) : targetX;
+      const y = Number.isFinite(world.height) ? clamp(targetY, margin, Math.max(margin, world.height - margin)) : targetY;
+      translateBody(child, x - child.x, y - child.y);
+      child.x = x; child.y = y;
+      child.vx = parent.vx; child.vy = parent.vy;
+      child.fusionPartner = parent.id;
+    }
+    for (let index = 0; index < fusion.members.length; index++) {
+      const member = byId.get(fusion.members[index]);
+      if (!living(member)) continue;
+      member.fusionId = fusion.id;
+      member.fusionTopology = fusion.topology;
+      member.fusionRole = index === 0 ? "lead" : index === fusion.members.length - 1 ? "terminal" : "transit";
+      const cost = 0.00003 * step / Math.max(0.35, coordinationOf(member) * fusion.members.length);
+      member.energy = Math.max(0, member.energy - cost);
+      coordinated++;
+    }
+  }
+
+  const cellSize = Math.max(24, contactDistance * 2), grid = new Map(), order = new Map();
+  const livingAgents = (world.agents || []).filter(living);
+  livingAgents.forEach((agent, index) => {
+    order.set(agent.id, index);
+    const key = Math.floor(agent.x / cellSize) + ":" + Math.floor(agent.y / cellSize);
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(agent);
+  });
+  const nearby = agent => {
+    const gx = Math.floor(agent.x / cellSize), gy = Math.floor(agent.y / cellSize), found = [];
+    for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
+      for (const candidate of grid.get(x + ":" + y) || []) found.push(candidate);
+    }
+    found.sort((a, b) => order.get(a.id) - order.get(b.id));
+    return found;
+  };
+  const contactReady = (first, second) => {
+    const distance = Math.hypot(second.x - first.x, second.y - first.y);
+    if (distance > Math.max(contactDistance, radiusOf(first) + radiusOf(second) + 7)) return false;
+    const headingA = Math.atan2(first.vy || 0, first.vx || 1);
+    const headingB = Math.atan2(second.vy || 0, second.vx || 1);
+    const difference = Math.abs(Math.atan2(Math.sin(headingA - headingB), Math.cos(headingA - headingB)));
+    if (difference > maxHeadingDifference) return false;
+    const speedA = Math.max(0.08, Math.hypot(first.vx || 0, first.vy || 0));
+    const speedB = Math.max(0.08, Math.hypot(second.vx || 0, second.vy || 0));
+    return Math.max(speedA, speedB) / Math.min(speedA, speedB) <= maxSpeedRatio;
+  };
+  const requiredTicks = (a, b) => Math.max(minContactTicks, contactTicks / Math.max(0.25, (affinityOf(a) + affinityOf(b)) * 0.5));
+  const seen = new Set();
+  let activeCount = world.fusions.filter(fusion => fusion.topology === "4C-serial" && fusion.state === "active").length;
+
+  for (const first of livingAgents) {
+    if (activeCount >= maxActiveFusions) break;
+    if (first.fusionId != null) continue;
+    for (const second of nearby(first)) {
+      if (second.id <= first.id || second.fusionId != null) continue;
+      if (!canSerialFuse(first, second, world).ok || !contactReady(first, second)) continue;
+      const key = "pair:" + pairKey(first.id, second.id);
+      seen.add(key);
+      const contact = world.fusionContacts4C[key] || (world.fusionContacts4C[key] = {
+        kind: "pair", firstId: first.id, secondId: second.id, ticks: 0
+      });
+      contact.ticks += step;
+      if (contact.ticks >= requiredTicks(first, second)) {
+        formSerialFusion(world, first, second, contact);
+        delete world.fusionContacts4C[key];
+        formed++; activeCount++;
+        break;
+      }
+    }
+  }
+
+  const activeGroups = world.fusions.filter(fusion => fusion.topology === "4C-serial" && fusion.state === "active");
+  const groupByMember = new Map();
+  for (const fusion of activeGroups) for (const id of fusion.members) groupByMember.set(id, fusion);
+  for (const candidate of livingAgents) {
+    if (candidate.fusionId != null) continue;
+    let best = null;
+    for (const parent of nearby(candidate)) {
+      if (parent.id === candidate.id || parent.fusionId == null || parent.fusionTopology !== "4C-serial") continue;
+      const fusion = groupByMember.get(parent.id);
+      if (!fusion || fusion.members.length >= maxMembers || fusion.members[fusion.members.length - 1] !== parent.id) continue;
+      if (!canAccreteSerial(parent, candidate, fusion, world).ok || !contactReady(parent, candidate)) continue;
+      const distance = Math.hypot(candidate.x - parent.x, candidate.y - parent.y);
+      if (!best || distance < best.distance) best = { parent, fusion, distance };
+    }
+    if (!best) continue;
+    const key = "group:" + best.fusion.id + ":" + candidate.id;
+    seen.add(key);
+    const contact = world.fusionContacts4C[key] || (world.fusionContacts4C[key] = {
+      kind: "serial-accretion", fusionId: best.fusion.id,
+      parentId: best.parent.id, candidateId: candidate.id, ticks: 0
+    });
+    if (contact.parentId !== best.parent.id) {
+      contact.parentId = best.parent.id; contact.ticks = 0;
+    }
+    contact.ticks += step;
+    if (contact.ticks >= requiredTicks(best.parent, candidate)) {
+      appendSerialMember(world, best.fusion, best.parent, candidate, contact);
+      delete world.fusionContacts4C[key];
+      accreted++;
+    }
+  }
+
+  for (const [key, contact] of Object.entries(world.fusionContacts4C)) {
+    if (seen.has(key)) continue;
+    contact.ticks = Math.max(0, contact.ticks - step * 2);
+    if (contact.ticks <= 0) delete world.fusionContacts4C[key];
+  }
+  return {
+    active: world.fusions.filter(fusion => fusion.topology === "4C-serial" && fusion.state === "active").length,
     formed, accreted, detached, coordinated
   };
 }
