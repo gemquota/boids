@@ -359,7 +359,8 @@ function formSharedTrunkFusion(world, first, second, contact) {
     segmentOwnership: "single-owner-per-shared-segment",
     sharedTrunk: {
       nodeId: trunkNodeId,
-      ownerId: leader.id,
+      ownerId: trunkNodeId,
+      ownerType: "fusion-component",
       segmentCount,
       points: [],
       segmentOwners: Array.from({ length: segmentCount - 1 }, (_, index) => index % 2 ? follower.id : leader.id)
