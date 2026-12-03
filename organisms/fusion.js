@@ -1578,6 +1578,22 @@ export function drawParallelFusionLinks(context, world) {
       context.restore();
       continue;
     }
+    if (fusion.topology === "7C-modular") {
+      context.save(); context.strokeStyle = "rgba(192, 160, 255, 0.7)";
+      context.fillStyle = "rgba(192, 160, 255, 0.18)"; context.lineWidth = 1.25;
+      for (const edge of fusion.edges || []) {
+        const a = byId.get(edge.from), b = byId.get(edge.to);
+        if (!living(a) || !living(b)) continue;
+        context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
+      }
+      for (const module of fusion.modules || []) {
+        const organism = byId.get(module.id);
+        if (!living(organism)) continue;
+        context.beginPath(); context.arc(organism.x, organism.y, Math.max(2, radiusOf(organism) * 1.2), 0, Math.PI * 2); context.fill();
+      }
+      context.restore();
+      continue;
+    }
     if (fusion.topology === "4C-serial") {
       context.save(); context.strokeStyle = "rgba(255, 190, 112, 0.72)"; context.lineWidth = 1.7;
       for (const link of fusion.links || []) {
