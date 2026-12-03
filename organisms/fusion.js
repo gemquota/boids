@@ -1,7 +1,7 @@
 // Anatomical fusion topologies. The first topology keeps both organisms distinct
 // while coordinating their bodies into reversible parallel (1A) or shared-trunk (1B) composites.
 import { sampleCentipedeTrail } from "./centipedes.js";
-export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel", "1B-shared-trunk", "2C-hierarchical", "4C-serial"]);
+export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel", "1B-shared-trunk", "2C-hierarchical", "4C-serial", "7C-modular"]);
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const living = organism => Boolean(organism && !organism.dead);
@@ -82,6 +82,32 @@ export function canHierarchicalFuse(first, second, world, options = {}) {
   if (!eligibility.ok) return eligibility;
   const architecture = (architectureOf(first) + architectureOf(second)) * 0.5;
   return architecture >= 0.67 && architecture < 0.86
+    ? { ok: true, reason: null }
+    : { ok: false, reason: "different-fusion-architecture" };
+}
+
+export function canModularFuse(first, second, world, options = {}) {
+  const eligibility = validateFusionPair(first, second, world, options);
+  if (!eligibility.ok) return eligibility;
+  const architecture = (architectureOf(first) + architectureOf(second)) * 0.5;
+  return architecture >= 0.94
+    ? { ok: true, reason: null }
+    : { ok: false, reason: "different-fusion-architecture" };
+}
+
+function canAccreteModular(parent, candidate, fusion, world, options = {}) {
+  if (!fusion?.modules?.some(module => module.id === parent?.id) || candidate?.fusionId != null) {
+    return { ok: false, reason: "invalid-modular-membership" };
+  }
+  const eligibility = validateFusionPair(
+    { ...parent, fusionId: null },
+    { ...candidate, fusionId: null },
+    { ...world, fusions: [] },
+    options
+  );
+  if (!eligibility.ok) return eligibility;
+  const architecture = (architectureOf(parent) + architectureOf(candidate)) * 0.5;
+  return architecture >= 0.94
     ? { ok: true, reason: null }
     : { ok: false, reason: "different-fusion-architecture" };
 }
@@ -1178,6 +1204,348 @@ export function updateSerialFusion(world, dt = 1, {
   return {
     active: world.fusions.filter(fusion => fusion.topology === "4C-serial" && fusion.state === "active").length,
     formed, accreted, detached, coordinated
+  };
+}
+
+const HEX_NEIGHBOURS = Object.freeze([
+  [1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]
+]);
+const axialKey = (q, r) => q + ":" + r;
+const axialDistance = (a, b) => Math.max(
+  Math.abs(a.q - b.q), Math.abs(a.r - b.r),
+  Math.abs((a.q + a.r) - (b.q + b.r))
+);
+
+function rebuildModularAnatomy(fusion) {
+  fusion.members = fusion.modules.map(module => module.id);
+  const edges = [];
+  for (let i = 0; i < fusion.modules.length; i++) {
+    for (let j = i + 1; j < fusion.modules.length; j++) {
+      const a = fusion.modules[i], b = fusion.modules[j];
+      if (axialDistance(a, b) === 1) {
+        edges.push({ from: a.id, to: b.id, type: "hex-neighbour", length: 1 });
+      }
+    }
+  }
+  // A removed module must not leave an isolated sub-colony. Add the shortest
+  // deterministic flexible bridge between disconnected components.
+  const connected = new Set([fusion.rootId]);
+  while (connected.size < fusion.modules.length) {
+    let best = null;
+    for (const a of fusion.modules) {
+      if (!connected.has(a.id)) continue;
+      for (const b of fusion.modules) {
+        if (connected.has(b.id)) continue;
+        const distance = axialDistance(a, b);
+        if (!best || distance < best.distance
+          || (distance === best.distance && (a.id < best.a.id || (a.id === best.a.id && b.id < best.b.id)))) {
+          best = { a, b, distance };
+        }
+      }
+    }
+    if (!best) break;
+    edges.push({ from: best.a.id, to: best.b.id, type: "flexible-bridge", length: best.distance });
+    connected.add(best.b.id);
+  }
+  fusion.edges = edges;
+  fusion.anatomy = {
+    nodes: fusion.modules.map(module => ({
+      id: module.id, organismId: module.id, role: module.id === fusion.rootId ? "anchor" : "module",
+      q: module.q, r: module.r, order: module.order
+    })),
+    edges: edges.map(edge => ({ ...edge }))
+  };
+}
+
+function modularWorldPosition(fusion, module, root, spacing) {
+  const heading = Math.atan2(root.vy || 0, root.vx || 1);
+  const localX = spacing * (module.q + module.r * 0.5);
+  const localY = spacing * (Math.sqrt(3) * 0.5 * module.r);
+  const cos = Math.cos(heading), sin = Math.sin(heading);
+  return {
+    x: root.x + localX * cos - localY * sin,
+    y: root.y + localX * sin + localY * cos
+  };
+}
+
+function nextModularSlot(fusion) {
+  const occupied = new Set(fusion.modules.map(module => axialKey(module.q, module.r)));
+  const candidates = [];
+  for (const module of fusion.modules) {
+    for (const [dq, dr] of HEX_NEIGHBOURS) {
+      const q = module.q + dq, r = module.r + dr, key = axialKey(q, r);
+      if (occupied.has(key)) continue;
+      if (fusion.vacancies?.some(vacancy => axialKey(vacancy.q, vacancy.r) === key)) continue;
+      candidates.push({ q, r, parentId: module.id });
+    }
+  }
+  candidates.sort((a, b) => a.q - b.q || a.r - b.r || a.parentId - b.parentId);
+  return candidates[0] || null;
+}
+
+function addModularMember(world, fusion, candidate, q, r, parentId, contact) {
+  const order = Math.max(0, ...fusion.modules.map(module => module.order)) + 1;
+  fusion.modules.push({ id: candidate.id, q, r, order, joinedAt: Number(world.tick) || 0, parentId });
+  candidate.fusionId = fusion.id;
+  candidate.fusionTopology = fusion.topology;
+  candidate.fusionRole = "module";
+  candidate.fusionPartner = parentId;
+  rebuildModularAnatomy(fusion);
+  recordEvent(world, {
+    type: "module-added", fusionId: fusion.id, topology: fusion.topology,
+    memberId: candidate.id, parentId, q, r, order, contactTicks: contact?.ticks ?? 0
+  });
+}
+
+export function replaceModularMember(world, fusionId, formerMemberId, candidate) {
+  const fusion = (world.fusions || []).find(item => item.id === fusionId && item.topology === "7C-modular" && item.state === "active");
+  const vacancyIndex = fusion?.vacancies?.findIndex(vacancy => vacancy.formerMemberId === formerMemberId) ?? -1;
+  if (!fusion || vacancyIndex < 0 || !living(candidate) || candidate.fusionId != null) return false;
+  const vacancy = fusion.vacancies[vacancyIndex];
+  const parent = fusion.modules
+    .filter(module => axialDistance(module, vacancy) === 1)
+    .map(module => (world.agents || []).find(agent => agent.id === module.id))
+    .filter(Boolean)
+    .sort((a, b) => a.id - b.id)[0];
+  if (!parent || !canAccreteModular(parent, candidate, fusion, world).ok) return false;
+  fusion.vacancies.splice(vacancyIndex, 1);
+  addModularMember(world, fusion, candidate, vacancy.q, vacancy.r, parent.id, null);
+  return true;
+}
+
+export function detachModularMember(world, fusionId, memberId, reason = "detached") {
+  const index = (world.fusions || []).findIndex(item => item.id === fusionId && item.topology === "7C-modular");
+  if (index < 0) return false;
+  const fusion = world.fusions[index];
+  const moduleIndex = fusion.modules.findIndex(module => module.id === memberId);
+  if (moduleIndex < 0) return false;
+  const [module] = fusion.modules.splice(moduleIndex, 1);
+  const member = (world.agents || []).find(agent => agent.id === memberId);
+  if (member?.fusionId === fusion.id) {
+    member.fusionId = null; member.fusionPartner = null;
+    member.fusionTopology = null; member.fusionRole = null;
+  }
+  if (fusion.modules.length < 2) {
+    for (const remaining of fusion.modules) {
+      const survivor = (world.agents || []).find(agent => agent.id === remaining.id);
+      if (survivor?.fusionId === fusion.id) {
+        survivor.fusionId = null; survivor.fusionPartner = null;
+        survivor.fusionTopology = null; survivor.fusionRole = null;
+      }
+    }
+    world.fusions.splice(index, 1);
+    recordEvent(world, { type: "colony-dissolved", fusionId, topology: fusion.topology, memberId, reason });
+    return true;
+  }
+  fusion.vacancies ??= [];
+  fusion.vacancies.push({ q: module.q, r: module.r, formerMemberId: memberId, age: 0 });
+  if (memberId === fusion.rootId) {
+    const nextRoot = [...fusion.modules].sort((a, b) => a.order - b.order || a.id - b.id)[0];
+    const dq = nextRoot.q, dr = nextRoot.r;
+    fusion.rootId = nextRoot.id;
+    for (const item of fusion.modules) { item.q -= dq; item.r -= dr; }
+    for (const vacancy of fusion.vacancies) { vacancy.q -= dq; vacancy.r -= dr; }
+    nextRoot.q = 0; nextRoot.r = 0;
+  }
+  rebuildModularAnatomy(fusion);
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  for (const item of fusion.modules) {
+    const organism = byId.get(item.id);
+    if (!organism) continue;
+    organism.fusionId = fusion.id; organism.fusionTopology = fusion.topology;
+    organism.fusionRole = item.id === fusion.rootId ? "anchor" : "module";
+    organism.fusionPartner = item.parentId ?? fusion.rootId;
+  }
+  recordEvent(world, {
+    type: "module-detached", fusionId, topology: fusion.topology, memberId,
+    rootId: fusion.rootId, members: [...fusion.members], vacancy: { q: module.q, r: module.r }, reason
+  });
+  return true;
+}
+
+function formModularFusion(world, first, second, contact) {
+  world.fusions ??= [];
+  world.nextFusionId ??= 1;
+  const root = first.id < second.id ? first : second;
+  const child = root === first ? second : first;
+  const fusion = {
+    id: world.nextFusionId++, topology: "7C-modular", rootId: root.id,
+    members: [root.id, child.id],
+    modules: [
+      { id: root.id, q: 0, r: 0, order: 0, joinedAt: Number(world.tick) || 0 },
+      { id: child.id, q: 1, r: 0, order: 1, joinedAt: Number(world.tick) || 0, parentId: root.id }
+    ],
+    edges: [], vacancies: [], state: "active", formedAt: Number(world.tick) || 0,
+    age: 0, contactTicks: contact.ticks, resourceMode: "independent",
+    segmentOwnership: "per-module", strain: 0
+  };
+  rebuildModularAnatomy(fusion);
+  world.fusions.push(fusion);
+  for (const [index, organism] of [root, child].entries()) {
+    organism.fusionId = fusion.id; organism.fusionTopology = fusion.topology;
+    organism.fusionRole = index === 0 ? "anchor" : "module";
+    organism.fusionPartner = index ? root.id : null;
+  }
+  recordEvent(world, { type: "formed", fusionId: fusion.id, topology: fusion.topology, members: [...fusion.members] });
+  return fusion;
+}
+
+export function updateModularFusion(world, dt = 1, {
+  contactTicks = 240, minContactTicks = 80, contactDistance = 22,
+  maxHeadingDifference = 0.72, maxSpeedRatio = 2.2,
+  maxMembers = 19, maxActiveFusions = 48, vacancyLifetime = 1800
+} = {}) {
+  const step = Math.max(0, Number(dt) || 0);
+  world.fusions ??= [];
+  world.fusionContacts7C ??= {};
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  let formed = 0, joined = 0, replaced = 0, detached = 0, coordinated = 0;
+
+  for (const fusion of [...world.fusions]) {
+    if (fusion.topology !== "7C-modular" || fusion.state !== "active") continue;
+    for (const moduleId of fusion.modules.map(module => module.id).filter(id => id !== fusion.rootId).concat(fusion.rootId)) {
+      const organism = byId.get(moduleId);
+      if (!living(organism) || organism.energy < 0.22 || organism.health < 0.22) {
+        if (detachModularMember(world, fusion.id, moduleId, !living(organism) ? "module-unavailable" : "module-condition")) detached++;
+      }
+    }
+    if (!world.fusions.includes(fusion)) continue;
+    fusion.age += step;
+    for (const vacancy of fusion.vacancies || []) vacancy.age += step;
+    fusion.vacancies = (fusion.vacancies || []).filter(vacancy => vacancy.age <= vacancyLifetime);
+    const root = byId.get(fusion.rootId);
+    if (!living(root)) continue;
+    const spacing = Math.max(4, radiusOf(root) * 3.2);
+    for (const module of fusion.modules) {
+      const organism = byId.get(module.id);
+      if (!living(organism) || module.id === fusion.rootId) continue;
+      const target = modularWorldPosition(fusion, module, root, spacing);
+      const margin = radiusOf(organism) * 1.5;
+      const x = Number.isFinite(world.width) ? clamp(target.x, margin, Math.max(margin, world.width - margin)) : target.x;
+      const y = Number.isFinite(world.height) ? clamp(target.y, margin, Math.max(margin, world.height - margin)) : target.y;
+      translateBody(organism, x - organism.x, y - organism.y);
+      organism.x = x; organism.y = y; organism.vx = root.vx; organism.vy = root.vy;
+      organism.fusionPartner = module.parentId ?? fusion.rootId;
+    }
+    for (const module of fusion.modules) {
+      const organism = byId.get(module.id);
+      if (!living(organism)) continue;
+      organism.fusionId = fusion.id; organism.fusionTopology = fusion.topology;
+      organism.fusionRole = module.id === fusion.rootId ? "anchor" : "module";
+      organism.energy = Math.max(0, organism.energy - 0.000034 * step / Math.max(0.35, coordinationOf(organism) * fusion.modules.length));
+      coordinated++;
+    }
+  }
+
+  const cellSize = Math.max(28, contactDistance * 2), grid = new Map(), order = new Map();
+  const livingAgents = (world.agents || []).filter(living);
+  livingAgents.forEach((agent, index) => {
+    order.set(agent.id, index);
+    const key = Math.floor(agent.x / cellSize) + ":" + Math.floor(agent.y / cellSize);
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(agent);
+  });
+  const nearby = agent => {
+    const gx = Math.floor(agent.x / cellSize), gy = Math.floor(agent.y / cellSize), found = [];
+    for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
+      for (const candidate of grid.get(x + ":" + y) || []) found.push(candidate);
+    }
+    found.sort((a, b) => order.get(a.id) - order.get(b.id));
+    return found;
+  };
+  const contactReady = (a, b) => {
+    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+    if (distance > Math.max(contactDistance, radiusOf(a) + radiusOf(b) + 8)) return false;
+    const ha = Math.atan2(a.vy || 0, a.vx || 1), hb = Math.atan2(b.vy || 0, b.vx || 1);
+    const delta = Math.abs(Math.atan2(Math.sin(ha - hb), Math.cos(ha - hb)));
+    if (delta > maxHeadingDifference) return false;
+    const sa = Math.max(0.08, Math.hypot(a.vx || 0, a.vy || 0));
+    const sb = Math.max(0.08, Math.hypot(b.vx || 0, b.vy || 0));
+    return Math.max(sa, sb) / Math.min(sa, sb) <= maxSpeedRatio;
+  };
+  const requiredTicks = (a, b) => Math.max(minContactTicks, contactTicks / Math.max(0.25, (affinityOf(a) + affinityOf(b)) * 0.5));
+  const seen = new Set();
+  let activeCount = world.fusions.filter(fusion => fusion.topology === "7C-modular" && fusion.state === "active").length;
+
+  for (const first of livingAgents) {
+    if (activeCount >= maxActiveFusions) break;
+    if (first.fusionId != null) continue;
+    for (const second of nearby(first)) {
+      if (second.id <= first.id || second.fusionId != null) continue;
+      if (!canModularFuse(first, second, world).ok || !contactReady(first, second)) continue;
+      const key = "pair:" + pairKey(first.id, second.id);
+      seen.add(key);
+      const contact = world.fusionContacts7C[key] || (world.fusionContacts7C[key] = { kind: "pair", firstId: first.id, secondId: second.id, ticks: 0 });
+      contact.ticks += step;
+      if (contact.ticks >= requiredTicks(first, second)) {
+        formModularFusion(world, first, second, contact);
+        delete world.fusionContacts7C[key];
+        formed++; activeCount++;
+        break;
+      }
+    }
+  }
+
+  const activeGroups = world.fusions.filter(fusion => fusion.topology === "7C-modular" && fusion.state === "active");
+  for (const candidate of livingAgents) {
+    if (candidate.fusionId != null) continue;
+    let best = null;
+    for (const fusion of activeGroups) {
+      if (fusion.modules.length >= maxMembers) continue;
+      const root = byId.get(fusion.rootId);
+      if (!living(root)) continue;
+      const spacing = Math.max(4, radiusOf(root) * 3.2);
+      const occupied = new Set(fusion.modules.map(module => axialKey(module.q, module.r)));
+      const slots = [];
+      for (const module of fusion.modules) {
+        for (const [dq, dr] of HEX_NEIGHBOURS) {
+          const q = module.q + dq, r = module.r + dr, key = axialKey(q, r);
+          if (occupied.has(key)) continue;
+          const vacancy = fusion.vacancies.find(item => axialKey(item.q, item.r) === key);
+          if (vacancy && vacancy.age > vacancyLifetime) continue;
+          const slot = { q, r, parentId: module.id, vacancy };
+          const projected = modularWorldPosition(fusion, slot, root, spacing);
+          const parent = byId.get(module.id);
+          if (!living(parent) || !canAccreteModular(parent, candidate, fusion, world).ok || !contactReady(parent, candidate)) continue;
+          const distance = Math.hypot(candidate.x - projected.x, candidate.y - projected.y);
+          if (distance > contactDistance * 1.4) continue;
+          if (!best || distance < best.distance || (distance === best.distance && fusion.id < best.fusion.id)) {
+            best = { fusion, slot, parent, distance };
+          }
+        }
+      }
+    }
+    if (!best) continue;
+    const key = "group:" + best.fusion.id + ":" + candidate.id;
+    seen.add(key);
+    const contact = world.fusionContacts7C[key] || (world.fusionContacts7C[key] = {
+      kind: "module-accretion", fusionId: best.fusion.id, parentId: best.parent.id,
+      candidateId: candidate.id, q: best.slot.q, r: best.slot.r, ticks: 0
+    });
+    if (contact.parentId !== best.parent.id || contact.q !== best.slot.q || contact.r !== best.slot.r) {
+      contact.parentId = best.parent.id; contact.q = best.slot.q; contact.r = best.slot.r; contact.ticks = 0;
+    }
+    contact.ticks += step;
+    if (contact.ticks >= requiredTicks(best.parent, candidate)) {
+      if (best.slot.vacancy) {
+        const vacancyIndex = best.fusion.vacancies.findIndex(item => item.formerMemberId === best.slot.vacancy.formerMemberId);
+        if (vacancyIndex >= 0) best.fusion.vacancies.splice(vacancyIndex, 1);
+      }
+      addModularMember(world, best.fusion, candidate, best.slot.q, best.slot.r, best.parent.id, contact);
+      joined++;
+      if (best.slot.vacancy) replaced++;
+      delete world.fusionContacts7C[key];
+    }
+  }
+
+  for (const [key, contact] of Object.entries(world.fusionContacts7C)) {
+    if (seen.has(key)) continue;
+    contact.ticks = Math.max(0, contact.ticks - step * 2);
+    if (contact.ticks <= 0) delete world.fusionContacts7C[key];
+  }
+  return {
+    active: world.fusions.filter(fusion => fusion.topology === "7C-modular" && fusion.state === "active").length,
+    formed, joined, replaced, detached, coordinated
   };
 }
 
