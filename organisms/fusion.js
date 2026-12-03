@@ -1268,21 +1268,6 @@ function modularWorldPosition(fusion, module, root, spacing) {
   };
 }
 
-function nextModularSlot(fusion) {
-  const occupied = new Set(fusion.modules.map(module => axialKey(module.q, module.r)));
-  const candidates = [];
-  for (const module of fusion.modules) {
-    for (const [dq, dr] of HEX_NEIGHBOURS) {
-      const q = module.q + dq, r = module.r + dr, key = axialKey(q, r);
-      if (occupied.has(key)) continue;
-      if (fusion.vacancies?.some(vacancy => axialKey(vacancy.q, vacancy.r) === key)) continue;
-      candidates.push({ q, r, parentId: module.id });
-    }
-  }
-  candidates.sort((a, b) => a.q - b.q || a.r - b.r || a.parentId - b.parentId);
-  return candidates[0] || null;
-}
-
 function addModularMember(world, fusion, candidate, q, r, parentId, contact) {
   const order = Math.max(0, ...fusion.modules.map(module => module.order)) + 1;
   fusion.modules.push({ id: candidate.id, q, r, order, joinedAt: Number(world.tick) || 0, parentId });
