@@ -118,3 +118,18 @@ test("parallel fusion gives each member a bounded mutual-defence benefit", () =>
 
   assert.ok(damageTaken(true) < damageTaken(false));
 });
+
+test("parallel positioning keeps the follower inside world bounds", () => {
+  const first = agent(1, { x: 2, y: 2 });
+  const second = agent(2, { x: 6, y: 2 });
+  const simulation = world([first, second]);
+  simulation.width = 100;
+  simulation.height = 100;
+
+  for (let tick = 0; tick < 361; tick++) updateParallelFusion(simulation, 1);
+
+  assert.ok(second.x >= second.radius * 1.5);
+  assert.ok(second.y >= second.radius * 1.5);
+  assert.ok(second.x <= simulation.width - second.radius * 1.5);
+  assert.ok(second.y <= simulation.height - second.radius * 1.5);
+});
