@@ -8,7 +8,8 @@ const living = organism => Boolean(organism && !organism.dead);
 const massOf = organism => Math.max(0.001, Number(organism?.mass ?? organism?.baseMass ?? 1));
 const radiusOf = organism => Math.max(1, Number(organism?.radius ?? organism?.phenotype?.radius ?? 2));
 const affinityOf = organism => clamp(Number(organism?.traits?.fusionAffinity ?? 0.5), 0, 2);
-const coordinationOf = organism => clamp(Number(organism?.traits?.coordination ?? 0.7), 0, 2);\nconst architectureOf = organism => clamp(Number(organism?.traits?.fusionArchitecture ?? 0.15), 0, 1);
+const coordinationOf = organism => clamp(Number(organism?.traits?.coordination ?? 0.7), 0, 2);
+const architectureOf = organism => clamp(Number(organism?.traits?.fusionArchitecture ?? 0.15), 0, 1);
 const pairKey = (a, b) => a < b ? a + ":" + b : b + ":" + a;
 
 function recordEvent(world, event) {
