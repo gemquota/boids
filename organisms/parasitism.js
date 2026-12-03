@@ -17,7 +17,7 @@ function shiftBody(agent,dx,dy){
 
 // Parasites remain independent organisms. They retain their own genomes, energy,
 // neural state and identity while temporarily riding a host's cephalic mane.
-export function updateParasitism(world,dt=1,{random=Math.random,contactTicks=72,maxGuests=6}={}){
+export function updateParasitism(world,dt=1,{random=Math.random,contactTicks=18,maxGuests=6}={}){
   const agents=world.agents||[],byId=new Map(agents.map(agent=>[agent.id,agent]));
   const safeDt=Math.max(0,Number(dt)||0);
   world.attachments??=[];
@@ -56,14 +56,22 @@ export function updateParasitism(world,dt=1,{random=Math.random,contactTicks=72,
       if(host===guest||!living(host))continue;
       const ratio=massOf(guest)/massOf(host);
       if(ratio>.24||massOf(host)<massOf(guest)*3.8)continue;
-      const distance=Math.hypot(host.x-guest.x,host.y-guest.y);
+      const dx=guest.x-host.x,dy=guest.y-host.y;
+      const distance=Math.hypot(dx,dy);
       const reach=radiusOf(host)+radiusOf(guest)+5;
       if(distance>reach)continue;
+      // Acquisition is restricted to the head's rear blind zone, not arbitrary body contact.
+      const speed=Math.hypot(host.vx||0,host.vy||0);
+      const forwardX=speed>.05?(host.vx||0)/speed:1;
+      const forwardY=speed>.05?(host.vy||0)/speed:0;
+      const rearProjection=dx*forwardX+dy*forwardY;
+      const lateralProjection=-dx*forwardY+dy*forwardX;
+      if(rearProjection>radiusOf(host)*.65||Math.abs(lateralProjection)>radiusOf(host)*1.7)continue;
       const tolerance=clamp(Number(host.traits?.tolerance)||0,0,1);
       const score=massOf(host)/massOf(guest)*(1.15-tolerance*.28)-distance*.025;
       if(!best||score>best.score)best={host,score};
     }
-    if(!best){guest.parasiteContactTicks=0;guest.parasiteTargetId=null;continue}
+    if(!best){guest.parasiteContactTicks=Math.max(0,(guest.parasiteContactTicks||0)-safeDt*.35);if(guest.parasiteContactTicks===0)guest.parasiteTargetId=null;continue}
     if(guest.parasiteTargetId!==best.host.id){guest.parasiteTargetId=best.host.id;guest.parasiteContactTicks=0}
     guest.parasiteContactTicks=(guest.parasiteContactTicks||0)+safeDt;
     if(guest.parasiteContactTicks>=contactTicks){
