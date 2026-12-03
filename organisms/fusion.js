@@ -194,6 +194,20 @@ export function updateParallelFusion(world, dt = 1, {
 
   // Maintain existing composites before considering new contacts.
   for (const fusion of [...world.fusions]) {
+    if (fusion.topology === "1B-shared-trunk" && fusion.state === "active") {
+      const leader = byId.get(fusion.leaderId), follower = byId.get(fusion.followerId);
+      const junction = leader?.bodySegments?.[1];
+      if (!living(leader) || !living(follower) || !junction) continue;
+      context.save();
+      context.strokeStyle = "rgba(113, 231, 196, 0.68)";
+      context.lineWidth = 1.8;
+      context.beginPath();
+      context.moveTo(follower.x, follower.y);
+      context.lineTo(junction.x, junction.y);
+      context.stroke();
+      context.restore();
+      continue;
+    }
     if (fusion.topology !== "1A-parallel" || fusion.state !== "active") continue;
     const leader = byId.get(fusion.leaderId), follower = byId.get(fusion.followerId);
     if (!living(leader) || !living(follower)) {
