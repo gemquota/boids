@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  canParallelFuse,
+  detachParallelFusion,
+  parallelFusionSummary,
+  updateParallelFusion
+} from "../organisms/fusion.js";
+
+function agent(id, overrides = {}) {
+  return {
+    id, x: 100 + id * 2, y: 100, vx: 1, vy: 0,
+    age: 1200, energy: 1.5, health: 1, mass: 1, radius: 2,
+    traits: { maturity: 1, fusionAffinity: 0.5, coordination: 0.7 },
+    segments: 4,
+    segmentTrail: [{ x: 100 + id * 2, y: 100 }, { x: 92 + id * 2, y: 100 }],
+    bodySegments: [{ x: 100 + id * 2, y: 100 }, { x: 96 + id * 2, y: 100 }],
+    genome: "genome-" + id,
+    ...overrides
+  };
+}
+
+function world(agents) {
+  return { agents, tick: 0, fusions: [], nextFusionId: 1 };
+}
+
+test("parallel fusion requires mature, healthy, compatible independent organisms", () => {
+  const first = agent(1);
+  const second = agent(2, { x: 106 });
+  assert.equal(canParallelFuse(first, second, world([first, second])).ok, true);
+
+  second.age = 100;
+  assert.equal(canParallelFuse(first, second, world([first, second])).reason, "organism-not-mature");
+  second.age = 1200;
+  second.mass = 5;
+  assert.equal(canParallelFuse(first, second, world([first, second])).reason, "mass-mismatch");
+});
+
+test("1A forms after sustained aligned contact and preserves both organism identities", () => {
+  const first = agent(1);
+  const second = agent(2, { x: 106 });
+  const simulation = world([first, second]);
+  const originalEnergy = [first.energy, second.energy];
+  const originalGenomes = [first.genome, second.genome];
+
+  for (let tick = 0; tick < 361; tick++) {
+    simulation.tick = tick;
+    updateParallelFusion(simulation, 1);
+  }
+
+  assert.equal(simulation.fusions.length, 1);
+  const fusion = simulation.fusions[0];
+  assert.equal(fusion.topology, "1A-parallel");
+  assert.deepEqual(fusion.members, [1, 2]);
+  assert.equal(first.fusionRole, "leader");
+  assert.equal(second.fusionRole, "follower");
+  assert.equal(first.genome, originalGenomes[0]);
+  assert.equal(second.genome, originalGenomes[1]);
+  assert.notEqual(first.energy, originalEnergy[0]);
+  assert.notEqual(second.energy, originalEnergy[1]);
+  assert.ok(Math.hypot(first.x - second.x, first.y - second.y) < 10);
+  assert.equal(parallelFusionSummary(simulation).members, 2);
+});
+
+test("parallel fusion rejects misaligned contact", () => {
+  const first = agent(1);
+  const second = agent(2, { x: 106, vx: -1, vy: 0 });
+  const simulation = world([first, second]);
+
+  for (let tick = 0; tick < 500; tick++) {
+    simulation.tick = tick;
+    updateParallelFusion(simulation, 1);
+  }
+
+  assert.equal(simulation.fusions.length, 0);
+});
+
+test("fusion detaches cleanly when a member dies", () => {
+  const first = agent(1);
+  const second = agent(2, { x: 106 });
+  const simulation = world([first, second]);
+
+  for (let tick = 0; tick < 361; tick++) updateParallelFusion(simulation, 1);
+  const fusionId = simulation.fusions[0].id;
+  second.dead = true;
+  const result = updateParallelFusion(simulation, 1);
+
+  assert.equal(result.detached, 1);
+  assert.equal(simulation.fusions.length, 0);
+  assert.equal(first.fusionId ?? null, null);
+  assert.equal(detachParallelFusion(simulation, fusionId), false);
+  assert.equal(simulation.fusionEvents.at(-1).reason, "member-unavailable");
+});
