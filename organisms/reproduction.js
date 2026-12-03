@@ -9,8 +9,8 @@ const living=(a)=>a&&!a.dead;
 // or his live state changes before birth. Neural genomes are immutable in the runtime.
 const snapshotParent=(a)=>({id:a.id,traits:{...(a.traits||{})},genome:a.genome||"",neural:a.neural||null,fitness:a.fitness,energy:a.energy,parents:[...(a.parents||[])],morphology:a.morphology??null});
 const adult=(a)=>living(a)&&a.age>=(a.traits?.maturity??1)*900&&a.age<18000&&a.energy>1.02&&(a.health??1)>.4;
-const clearPair=(a,b)=>{if(a){a.matePartner=null;a.courtshipProgress=0;a.reproductiveTarget=null;a.reproductiveState=null}if(b?.matePartner===a?.id){b.matePartner=null;b.courtshipProgress=0;b.reproductiveTarget=null;b.reproductiveState=null}};
-export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=48,broodSize=1,random=Math.random,inheritTraits=(a)=>({...a}),inheritOrganism=()=>({}),environmentAt=null,findBirthSite=null,maxKinship=0.0625,selectionScore=null,expressTraits=null,enabled=true}={}){
+const clearPair=(a,b)=>{if(a){a.matePartner=null;a.courtshipProgress=0;a.matePairTicks=0;a.reproductiveTarget=null;a.reproductiveState=null}if(b?.matePartner===a?.id){b.matePartner=null;b.courtshipProgress=0;b.matePairTicks=0;b.reproductiveTarget=null;b.reproductiveState=null}};
+export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=48,broodSize=1,random=Math.random,inheritTraits=(a)=>({...a}),inheritOrganism=()=>({}),environmentAt=null,findBirthSite=null,maxKinship=0.0625,selectionScore=null,expressTraits=null,pairingTimeout=1800,mateSearchRadius=260,enabled=true}={}){
  if(!enabled)return{births:0,pregnancies:0,courting:0};
  const agents=world.agents.filter(living),byId=new Map(agents.map(a=>[a.id,a])),kinship=createKinshipIndex(world.agents);
  let births=0;
@@ -37,6 +37,18 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   world.births=(world.births||0)+litter;
  }
  const current=world.agents.filter(living),currentById=new Map(current.map(a=>[a.id,a]));
+ // Mate discovery is spatially bounded. Preserve world-array order within each query so
+ // seeded tie-breaking remains reproducible when the index is enabled.
+ const mateCellSize=Math.max(32,Number(mateSearchRadius)||260),mateGrid=new Map(),mateOrder=new Map();
+ for(let i=0;i<current.length;i++){
+  const agent=current[i],gx=Math.floor(agent.x/mateCellSize),gy=Math.floor(agent.y/mateCellSize),key=gx+":"+gy;
+  mateOrder.set(agent.id,i);if(!mateGrid.has(key))mateGrid.set(key,[]);mateGrid.get(key).push(agent);
+ }
+ const mateCandidates=(agent)=>{
+  const gx=Math.floor(agent.x/mateCellSize),gy=Math.floor(agent.y/mateCellSize),found=[];
+  for(let y=gy-1;y<=gy+1;y++)for(let x=gx-1;x<=gx+1;x++)for(const candidate of mateGrid.get(x+":"+y)||[])found.push(candidate);
+  found.sort((a,b)=>mateOrder.get(a.id)-mateOrder.get(b.id));return found;
+ };
  for(const agent of current)agent.matingConflictCooldown=Math.max(0,(agent.matingConflictCooldown||0)-dt);
  // Young organisms receive a small, explicit energy subsidy from nearby parents.
  for(const child of current){
@@ -54,7 +66,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   if(partner&&(!adult(partner)||partner.sex===a.sex||partner.pregnancy||partner.matePartner!==a.id)){clearPair(a,partner)}
   if(a.matePartner!=null)continue;
   let best=null,bestScore=-Infinity;
-  for(const b of current){
+  for(const b of mateCandidates(a)){
    if(b===a||b.matePartner!=null||b.pregnancy||b.sex===a.sex||!adult(b)||b.reproductiveCooldown>0)continue;
    if(a.parents?.includes(b.id)||b.parents?.includes(a.id)||(a.parents||[]).some(id=>(b.parents||[]).includes(id)))continue;
    if(kinship.coefficient(a,b)>=maxKinship){world.kinshipRejections=(world.kinshipRejections||0)+1;continue;}
@@ -63,13 +75,15 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    const sharedFitness=selectionScore?Math.max(0,Number(selectionScore(b))||0):(world.speciesState?speciesSharedFitness(b,world.speciesState,{models:["natural"]}):1);const score=attraction*sharedFitness/(1+d/70)+(random()-.5)*.04;
    if(score>bestScore){best=b;bestScore=score}
   }
-  if(best){a.matePartner=best.id;best.matePartner=a.id;a.courtshipProgress=0;best.courtshipProgress=0;a.reproductiveState="seeking";best.reproductiveState="seeking"}
+  if(best){a.matePartner=best.id;best.matePartner=a.id;a.courtshipProgress=0;best.courtshipProgress=0;a.matePairTicks=0;best.matePairTicks=0;a.reproductiveState="seeking";best.reproductiveState="seeking"}
  }
  // Partners approach and court. Mating requires sustained close contact, not a timer that births organisms.
  for(const a of current){
   if(a.matePartner==null||a.pregnancy||a.id>a.matePartner)continue;
   const b=currentById.get(a.matePartner);if(!b||b.matePartner!==a.id)continue;
   const d=distance(a,b);
+  a.matePairTicks=(a.matePairTicks||0)+dt;b.matePairTicks=a.matePairTicks;
+  if(a.matePairTicks>pairingTimeout){clearPair(a,b);continue}
   // A nearby same-sex rival can contest access to an actively courting partner.
   // Conflict is explicit and time-bounded; it does not change mate eligibility or imply predation.
   if(d<=42&&a.matingConflictCooldown<=0){
@@ -94,7 +108,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   mother.pregnancy={fatherId:father.id,fatherSnapshot:snapshotParent(father),inbreedingCoefficient:kinship.coefficient(mother,father),remaining:Math.max(240,900*gestationScale/Math.max(.65,fertility*.5+.5)),clutchSize};
   mother.reproductiveState="gestating";father.reproductiveState="mated";
   mother.matePartner=null;father.matePartner=null;mother.reproductiveTarget=null;father.reproductiveTarget=null;
-  mother.courtshipProgress=0;father.courtshipProgress=0;const breedingRate=Math.max(.35,(Number(mother.traits?.fertility??1)+Number(father.traits?.fertility??1))*.5);mother.reproductiveCooldown=(birthInterval*37.5)/breedingRate;father.reproductiveCooldown=(birthInterval*37.5)/breedingRate;
+  mother.courtshipProgress=0;father.courtshipProgress=0;mother.matePairTicks=0;father.matePairTicks=0;const breedingRate=Math.max(.35,(Number(mother.traits?.fertility??1)+Number(father.traits?.fertility??1))*.5);mother.reproductiveCooldown=(birthInterval*37.5)/breedingRate;father.reproductiveCooldown=(birthInterval*37.5)/breedingRate;
  }
  const courting=current.filter(a=>a.reproductiveState==="seeking"||a.reproductiveState==="courtship"||a.reproductiveState==="courting").length;
  return{births,pregnancies:current.filter(a=>a.pregnancy).length,courting};
