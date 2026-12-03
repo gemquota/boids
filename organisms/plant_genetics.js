@@ -27,7 +27,7 @@ export function growPlant(plant,environment,dt=1,random=Math.random){
  for(const node of plant.nodes)node.age=(node.age||0)+dt;
  const cap=Math.min(72,5+Math.floor(plant.energy*24*t.branching*regulate(1)));
  if(plant.energy>.52&&plant.nodes.length<cap&&random()<Math.min(.9,gain*55+(.0004*t.branching*regulate(1)))*dt){
-  const parents=plant.nodes.filter(parent=>plant.nodes.filter(node=>node.parent===parent.id).length<6);
+  const childCounts=new Map();for(const node of plant.nodes)if(node.parent!=null)childCounts.set(node.parent,(childCounts.get(node.parent)||0)+1);const parents=plant.nodes.filter(parent=>(childCounts.get(parent.id)||0)<6);
   const parent=parents[Math.floor(random()*parents.length)]||plant.nodes[0];
   const occupied=new Set(plant.nodes.filter(node=>node.parent===parent.id).map(node=>node.direction));
   const available=[0,1,2,3,4,5].filter(direction=>!occupied.has(direction));
