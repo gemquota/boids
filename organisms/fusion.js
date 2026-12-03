@@ -341,41 +341,6 @@ export function updateParallelFusion(world, dt = 1, {
 
   // Maintain existing composites before considering new contacts.
   for (const fusion of [...world.fusions]) {
-    if (fusion.topology === "2C-hierarchical" && fusion.state === "active") {
-      context.save();
-      context.strokeStyle = "rgba(152, 205, 255, 0.62)";
-      context.fillStyle = "rgba(152, 205, 255, 0.32)";
-      context.lineWidth = 1.5;
-      for (const branch of fusion.branches || []) {
-        const parent = byId.get(branch.parentId), child = byId.get(branch.childId);
-        if (!living(parent) || !living(child)) continue;
-        const anchor = parent.bodySegments?.[Math.min(branch.attachmentIndex, (parent.bodySegments?.length || 1) - 1)]
-          || sampleCentipedeTrail(parent.segmentTrail?.length ? parent.segmentTrail : [{ x: parent.x, y: parent.y }], branch.attachmentIndex * Math.max(2, radiusOf(parent) * 0.56));
-        context.beginPath();
-        context.moveTo(child.x, child.y);
-        context.lineTo(anchor.x, anchor.y);
-        context.stroke();
-        context.beginPath();
-        context.arc(anchor.x, anchor.y, 1.7, 0, Math.PI * 2);
-        context.fill();
-      }
-      context.restore();
-      continue;
-    }
-    if (fusion.topology === "1B-shared-trunk" && fusion.state === "active") {
-      const leader = byId.get(fusion.leaderId), follower = byId.get(fusion.followerId);
-      const junction = leader?.bodySegments?.[1];
-      if (!living(leader) || !living(follower) || !junction) continue;
-      context.save();
-      context.strokeStyle = "rgba(113, 231, 196, 0.68)";
-      context.lineWidth = 1.8;
-      context.beginPath();
-      context.moveTo(follower.x, follower.y);
-      context.lineTo(junction.x, junction.y);
-      context.stroke();
-      context.restore();
-      continue;
-    }
     if (fusion.topology !== "1A-parallel" || fusion.state !== "active") continue;
     const leader = byId.get(fusion.leaderId), follower = byId.get(fusion.followerId);
     if (!living(leader) || !living(follower)) {
@@ -1219,7 +1184,48 @@ export function updateSerialFusion(world, dt = 1, {
 export function drawParallelFusionLinks(context, world) {
   const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
   for (const fusion of world.fusions || []) {
-    if (fusion.topology !== "1A-parallel" || fusion.state !== "active") continue;
+    if (fusion.state !== "active") continue;
+    if (fusion.topology === "2C-hierarchical") {
+      context.save();
+      context.strokeStyle = "rgba(152, 205, 255, 0.62)";
+      context.fillStyle = "rgba(152, 205, 255, 0.32)";
+      context.lineWidth = 1.5;
+      for (const branch of fusion.branches || []) {
+        const parent = byId.get(branch.parentId), child = byId.get(branch.childId);
+        if (!living(parent) || !living(child)) continue;
+        const anchor = parent.bodySegments?.[Math.min(branch.attachmentIndex, (parent.bodySegments?.length || 1) - 1)]
+          || sampleCentipedeTrail(parent.segmentTrail?.length ? parent.segmentTrail : [{ x: parent.x, y: parent.y }], branch.attachmentIndex * Math.max(2, radiusOf(parent) * 0.56));
+        context.beginPath(); context.moveTo(child.x, child.y); context.lineTo(anchor.x, anchor.y); context.stroke();
+        context.beginPath(); context.arc(anchor.x, anchor.y, 1.7, 0, Math.PI * 2); context.fill();
+      }
+      context.restore();
+      continue;
+    }
+    if (fusion.topology === "1B-shared-trunk") {
+      const leader = byId.get(fusion.leaderId), follower = byId.get(fusion.followerId);
+      const junction = leader?.bodySegments?.[1];
+      if (!living(leader) || !living(follower) || !junction) continue;
+      context.save(); context.strokeStyle = "rgba(113, 231, 196, 0.68)"; context.lineWidth = 1.8;
+      context.beginPath(); context.moveTo(follower.x, follower.y); context.lineTo(junction.x, junction.y); context.stroke();
+      context.restore();
+      continue;
+    }
+    if (fusion.topology === "4C-serial") {
+      context.save(); context.strokeStyle = "rgba(255, 190, 112, 0.72)"; context.lineWidth = 1.7;
+      for (const link of fusion.links || []) {
+        const parent = byId.get(link.parentId), child = byId.get(link.childId);
+        if (!living(parent) || !living(child)) continue;
+        const heading = Math.atan2(parent.vy || 0, parent.vx || 1);
+        const spacing = Math.max(2, radiusOf(parent) * 0.56);
+        const tail = sampleCentipedeTrail(parent.segmentTrail?.length ? parent.segmentTrail : [{ x: parent.x, y: parent.y }], Math.max(1, Number(parent.segments) || 1) * spacing);
+        context.beginPath(); context.moveTo(tail.x, tail.y);
+        context.lineTo(child.x + Math.cos(heading) * radiusOf(child), child.y + Math.sin(heading) * radiusOf(child));
+        context.stroke();
+      }
+      context.restore();
+      continue;
+    }
+    if (fusion.topology !== "1A-parallel") continue;
     const first = byId.get(fusion.leaderId), second = byId.get(fusion.followerId);
     if (!living(first) || !living(second)) continue;
     const a = first.bodySegments || [], b = second.bodySegments || [];
