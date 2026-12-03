@@ -311,7 +311,8 @@ test("fusion architecture genes select serial topology 4C without colliding with
 
   assert.equal(canHierarchicalFuse(first, second, simulation).ok, false);
   assert.equal(canSerialFuse(first, second, simulation).ok, true);
-  traits.fusionArchitecture = 0.97;
+  first.traits.fusionArchitecture = 0.97;
+  second.traits.fusionArchitecture = 0.97;
   assert.equal(canSerialFuse(first, second, simulation).ok, false);
 });
 
