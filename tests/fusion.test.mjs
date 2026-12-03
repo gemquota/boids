@@ -91,3 +91,24 @@ test("fusion detaches cleanly when a member dies", () => {
   assert.equal(detachParallelFusion(simulation, fusionId), false);
   assert.equal(simulation.fusionEvents.at(-1).reason, "member-unavailable");
 });
+
+test("parallel fusion gives each member a bounded mutual-defence benefit", () => {
+  const damageTaken = fused => {
+    const attacker = agent(10, {
+      x: 100, y: 100, bodySegments: [],
+      traits: { aggression: 0, carnivory: 0, attack: 1, damage: 1, attackSpeed: 1, defense: 1 }
+    });
+    const target = agent(11, {
+      x: 103, y: 100, bodySegments: [],
+      traits: { aggression: 0, carnivory: 0, attack: 1, damage: 1, attackSpeed: 1, defense: 1 },
+      fusionId: fused ? 7 : null,
+      fusionTopology: fused ? "1A-parallel" : null
+    });
+    const simulation = { agents: [attacker, target], width: 500, height: 500, tick: 1 };
+    requestCombatIntent(attacker, target, "defense", 1, 10);
+    updateCombat(simulation, 1, { random: () => 0.5 });
+    return 1 - target.health;
+  };
+
+  assert.ok(damageTaken(true) < damageTaken(false));
+});
