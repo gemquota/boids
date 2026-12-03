@@ -4,9 +4,12 @@ import { requestCombatIntent } from "../organisms/combat.js";
 import { updateCombat } from "../organisms/predation.js";
 import {
   canParallelFuse,
+  canSharedTrunkFuse,
   detachParallelFusion,
   parallelFusionSummary,
-  updateParallelFusion
+  updateParallelFusion,
+  updateSharedTrunkFusion,
+  updateSharedTrunkGeometry
 } from "../organisms/fusion.js";
 
 function agent(id, overrides = {}) {
@@ -132,4 +135,61 @@ test("parallel positioning keeps the follower inside world bounds", () => {
   assert.ok(second.y >= second.radius * 1.5);
   assert.ok(second.x <= simulation.width - second.radius * 1.5);
   assert.ok(second.y <= simulation.height - second.radius * 1.5);
+});
+
+test("fusion architecture genes distinguish parallel and shared-trunk topologies", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.5 };
+  const first = agent(1, { traits });
+  const second = agent(2, { x: 106, traits: { ...traits } });
+  const simulation = world([first, second]);
+
+  assert.equal(canParallelFuse(first, second, simulation).reason, "different-fusion-architecture");
+  assert.equal(canSharedTrunkFuse(first, second, simulation).ok, true);
+});
+
+test("1B retains two original heads while assigning one shared trunk without duplicated segments", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.5 };
+  const first = agent(1, { traits });
+  const second = agent(2, { x: 106, traits: { ...traits } });
+  const simulation = world([first, second]);
+
+  for (let tick = 0; tick < 361; tick++) {
+    simulation.tick = tick;
+    updateSharedTrunkFusion(simulation, 1);
+    updateSharedTrunkGeometry(simulation);
+  }
+
+  assert.equal(simulation.fusions.length, 1);
+  const fusion = simulation.fusions[0];
+  assert.equal(fusion.topology, "1B-shared-trunk");
+  assert.deepEqual(fusion.members, [1, 2]);
+  assert.equal(fusion.anatomy.nodes.filter(node => node.role === "original-head").length, 2);
+  assert.equal(fusion.anatomy.edges.length, 2);
+  assert.equal(fusion.sharedTrunk.ownerType, "fusion-component");
+  assert.equal(fusion.sharedTrunk.segmentCount, first.bodySegments.length);
+  assert.equal(first.bodySegments.length, 4);
+  assert.equal(second.bodySegments.length, 1);
+  assert.equal(first.fusionRenderSegments, 4);
+  assert.equal(second.fusionRenderSegments, 1);
+  assert.equal(fusion.sharedTrunk.segmentOwners.length, 3);
+  assert.ok(fusion.sharedTrunk.segmentOwners.every(id => fusion.members.includes(id)));
+});
+
+test("shared-trunk fusion detaches and restores independent body rendering when a member dies", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.5 };
+  const first = agent(1, { traits });
+  const second = agent(2, { x: 106, traits: { ...traits } });
+  const simulation = world([first, second]);
+
+  for (let tick = 0; tick < 361; tick++) {
+    updateSharedTrunkFusion(simulation, 1);
+    updateSharedTrunkGeometry(simulation);
+  }
+
+  second.dead = true;
+  const result = updateSharedTrunkFusion(simulation, 1);
+  assert.equal(result.detached, 1);
+  assert.equal(simulation.fusions.length, 0);
+  assert.equal(first.fusionRenderSegments ?? null, null);
+  assert.equal(second.fusionRenderSegments ?? null, null);
 });
