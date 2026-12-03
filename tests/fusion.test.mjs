@@ -6,13 +6,16 @@ import {
   canParallelFuse,
   canSharedTrunkFuse,
   canHierarchicalFuse,
+  canSerialFuse,
+  detachSerialMember,
   detachParallelFusion,
   detachHierarchicalMember,
   parallelFusionSummary,
   updateParallelFusion,
   updateSharedTrunkFusion,
   updateSharedTrunkGeometry,
-  updateHierarchicalFusion
+  updateHierarchicalFusion,
+  updateSerialFusion
 } from "../organisms/fusion.js";
 
 function agent(id, overrides = {}) {
@@ -125,6 +128,7 @@ test("parallel fusion gives each member a bounded mutual-defence benefit", () =>
   assert.ok(damageTaken("1A-parallel") < damageTaken(null));
   assert.ok(damageTaken("1B-shared-trunk") < damageTaken("1A-parallel"));
   assert.ok(damageTaken("2C-hierarchical") < damageTaken("1B-shared-trunk"));
+  assert.ok(damageTaken("4C-serial") < damageTaken("2C-hierarchical"));
 });
 
 test("parallel positioning keeps the follower inside world bounds", () => {
@@ -297,4 +301,93 @@ test("2C removes a branch and reconnects its descendants to the former parent", 
   assert.equal(simulation.fusions[0].branches[0].childId, 3);
   assert.equal(second.fusionId ?? null, null);
   assert.equal(third.fusionPartner, 1);
+});
+
+test("fusion architecture genes select serial topology 4C without colliding with 2C", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.9 };
+  const first = agent(1, { traits });
+  const second = agent(2, { x: 106, traits: { ...traits } });
+  const simulation = world([first, second]);
+
+  assert.equal(canHierarchicalFuse(first, second, simulation).ok, false);
+  assert.equal(canSerialFuse(first, second, simulation).ok, true);
+  traits.fusionArchitecture = 0.97;
+  assert.equal(canSerialFuse(first, second, simulation).ok, false);
+});
+
+test("4C forms a sequential head-to-tail chain by terminal accretion", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.9 };
+  const first = agent(1, { x: 100, traits });
+  const second = agent(2, { x: 106, traits: { ...traits } });
+  const third = agent(3, { x: 112, traits: { ...traits } });
+  const simulation = world([first, second, third]);
+  simulation.width = 500; simulation.height = 500;
+  let sawPair = false;
+
+  for (let tick = 0; tick < 20; tick++) {
+    if (sawPair && second.fusionId != null) {
+      third.x = second.x + 4;
+      third.y = second.y;
+      third.vx = second.vx;
+      third.vy = second.vy;
+    }
+    const result = updateSerialFusion(simulation, 1, {
+      contactTicks: 2, minContactTicks: 1, contactDistance: 20,
+      maxHeadingDifference: 1.2
+    });
+    if (result.formed) sawPair = true;
+  }
+
+  const fusion = simulation.fusions.find(item => item.topology === "4C-serial");
+  assert.ok(fusion, "serial pair should form");
+  assert.deepEqual(fusion.members, [1, 2, 3]);
+  assert.deepEqual(fusion.links.map(link => [link.parentId, link.childId]), [[1, 2], [2, 3]]);
+  assert.deepEqual(fusion.anatomy.edges.map(edge => edge.order), [1, 2]);
+  assert.equal(first.fusionRole, "lead");
+  assert.equal(second.fusionRole, "transit");
+  assert.equal(third.fusionRole, "terminal");
+  assert.equal(first.energy > 0 && second.energy > 0 && third.energy > 0, true);
+  assert.notEqual(first.genome, second.genome);
+});
+
+test("4C detaching an intermediate member reconnects the serial chain atomically", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.9 };
+  const first = agent(1, { traits });
+  const second = agent(2, { traits: { ...traits } });
+  const third = agent(3, { traits: { ...traits } });
+  const fourth = agent(4, { traits: { ...traits } });
+  const simulation = world([first, second, third, fourth]);
+  const fusion = {
+    id: 7, topology: "4C-serial", state: "active", rootId: 1,
+    members: [1, 2, 3, 4], links: [], anatomy: {}
+  };
+  simulation.fusions.push(fusion);
+  for (const [index, member] of [first, second, third, fourth].entries()) {
+    member.fusionId = 7;
+    member.fusionTopology = "4C-serial";
+    member.fusionRole = index === 0 ? "lead" : index === 3 ? "terminal" : "transit";
+  }
+
+  assert.equal(detachSerialMember(simulation, 7, 2, "test-detach"), true);
+  assert.deepEqual(fusion.members, [1, 3, 4]);
+  assert.deepEqual(fusion.links.map(link => [link.parentId, link.childId]), [[1, 3], [3, 4]]);
+  assert.equal(second.fusionId, null);
+  assert.equal(third.fusionPartner, 1);
+  assert.equal(fourth.fusionPartner, 3);
+  assert.equal(first.fusionRole, "lead");
+  assert.equal(third.fusionRole, "transit");
+  assert.equal(fourth.fusionRole, "terminal");
+});
+
+test("4C dissolves cleanly when fewer than two members survive", () => {
+  const first = agent(1), second = agent(2);
+  const simulation = world([first, second]);
+  simulation.fusions.push({ id: 9, topology: "4C-serial", state: "active", rootId: 1, members: [1, 2] });
+  first.fusionId = second.fusionId = 9;
+  first.fusionTopology = second.fusionTopology = "4C-serial";
+
+  assert.equal(detachSerialMember(simulation, 9, 1, "test-root-loss"), true);
+  assert.equal(simulation.fusions.length, 0);
+  assert.equal(second.fusionId, null);
+  assert.equal(second.fusionTopology, null);
 });
