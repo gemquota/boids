@@ -54,6 +54,10 @@ test("1A forms after sustained aligned contact and preserves both organism ident
   const fusion = simulation.fusions[0];
   assert.equal(fusion.topology, "1A-parallel");
   assert.deepEqual(fusion.members, [1, 2]);
+  assert.equal(fusion.anatomy.nodes.length, 2);
+  assert.equal(fusion.anatomy.edges[0].type, "parallel-lateral-bridge");
+  assert.equal(fusion.resourceMode, "independent");
+  assert.equal(fusion.segmentOwnership, "individual");
   assert.equal(first.fusionRole, "leader");
   assert.equal(second.fusionRole, "follower");
   assert.equal(first.genome, originalGenomes[0]);
