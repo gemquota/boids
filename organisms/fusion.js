@@ -147,6 +147,100 @@ export function detachSharedTrunkFusion(world, fusionId, reason = "detached") {
   return true;
 }
 
+function rebuildHierarchicalAnatomy(fusion) {
+  fusion.anatomy = {
+    nodes: fusion.members.map(id => ({
+      id, organismId: id, role: id === fusion.rootId ? "root" : "branch",
+      depth: id === fusion.rootId ? 0 : fusion.branches.find(edge => edge.childId === id)?.depth ?? 1
+    })),
+    edges: fusion.branches.map(edge => ({
+      from: edge.parentId, to: edge.childId, type: "hierarchical-branch",
+      depth: edge.depth, attachmentIndex: edge.attachmentIndex
+    }))
+  };
+}
+
+export function detachHierarchicalMember(world, fusionId, memberId, reason = "detached") {
+  const fusion = (world.fusions || []).find(item => item.id === fusionId && item.topology === "2C-hierarchical");
+  if (!fusion || !fusion.members.includes(memberId)) return false;
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  const member = byId.get(memberId);
+  const parentEdge = fusion.branches.find(edge => edge.childId === memberId);
+
+  if (memberId === fusion.rootId) {
+    const directChildren = fusion.branches
+      .filter(edge => edge.parentId === memberId)
+      .map(edge => edge.childId)
+      .sort((a, b) => a - b);
+    const newRootId = directChildren[0] ?? fusion.members.find(id => id !== memberId);
+    if (newRootId == null) {
+      for (const id of fusion.members) {
+        const survivor = byId.get(id);
+        if (survivor?.fusionId === fusion.id) {
+          survivor.fusionId = null; survivor.fusionPartner = null;
+          survivor.fusionTopology = null; survivor.fusionRole = null;
+        }
+      }
+      world.fusions.splice(world.fusions.indexOf(fusion), 1);
+      recordEvent(world, { type: "group-dissolved", fusionId, topology: fusion.topology, members: [memberId], reason });
+      return true;
+    }
+    fusion.rootId = newRootId;
+    fusion.branches = fusion.branches.filter(edge => edge.childId !== memberId && edge.childId !== newRootId);
+    for (const edge of fusion.branches) {
+      if (edge.parentId === memberId) {
+        edge.parentId = newRootId;
+        edge.depth = 1;
+      }
+    }
+  } else {
+    const newParentId = parentEdge?.parentId ?? fusion.rootId;
+    fusion.branches = fusion.branches.filter(edge => edge.childId !== memberId);
+    for (const edge of fusion.branches) {
+      if (edge.parentId === memberId) {
+        edge.parentId = newParentId;
+        edge.depth = parentEdge?.depth ?? 1;
+      }
+    }
+  }
+
+  fusion.members = fusion.members.filter(id => id !== memberId);
+  if (member?.fusionId === fusion.id) {
+    member.fusionId = null;
+    member.fusionPartner = null;
+    member.fusionTopology = null;
+    member.fusionRole = null;
+  }
+
+  if (fusion.members.length < 2) {
+    for (const id of fusion.members) {
+      const survivor = byId.get(id);
+      if (survivor?.fusionId === fusion.id) {
+        survivor.fusionId = null; survivor.fusionPartner = null;
+        survivor.fusionTopology = null; survivor.fusionRole = null;
+      }
+    }
+    world.fusions.splice(world.fusions.indexOf(fusion), 1);
+    recordEvent(world, { type: "group-dissolved", fusionId, topology: fusion.topology, members: [...fusion.members, memberId], reason });
+    return true;
+  }
+
+  rebuildHierarchicalAnatomy(fusion);
+  for (const id of fusion.members) {
+    const organism = byId.get(id);
+    if (!organism) continue;
+    organism.fusionId = fusion.id;
+    organism.fusionTopology = fusion.topology;
+    organism.fusionRole = id === fusion.rootId ? "root" : "branch";
+    organism.fusionPartner = fusion.branches.find(edge => edge.childId === id)?.parentId ?? null;
+  }
+  recordEvent(world, {
+    type: "member-detached", fusionId, topology: fusion.topology,
+    memberId, newRootId: fusion.rootId, members: [...fusion.members], reason
+  });
+  return true;
+}
+
 function translateBody(agent, dx, dy) {
   for (const key of ["segmentTrail", "trail", "bodySegments"]) {
     const points = agent[key];
