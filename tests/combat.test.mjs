@@ -49,3 +49,22 @@ test("dead participants, cooldowns and unsupported motives cannot engage", () =>
   b.dead = true;
   assert.equal(canEngageCombat(a, b, getCombatIntent(a, b, 0), 0), false);
 });
+
+test("a non-carnivore can physically strike a rival under an explicit resource intent", async () => {
+  const { updateCombat } = await import("../organisms/predation.js");
+  const attacker = organism(1, {
+    x: 50, y: 50, vx: 1, vy: 0, radius: 4, mass: 1, energy: 1,
+    traits: { carnivory: 0, aggression: 0.2, attack: 2, damage: 0.8, defense: 1, attackSpeed: 1, tracking: 1, flee: 0.1 }
+  });
+  const defender = organism(2, {
+    x: 55, y: 50, vx: -1, vy: 0, radius: 4, mass: 1, energy: 1,
+    traits: { carnivory: 0, aggression: 0.2, attack: 1, damage: 0.3, defense: 0.5, attackSpeed: 1, tracking: 1, flee: 0.1 }
+  });
+  requestCombatIntent(attacker, defender, "resource", 1, 30);
+  const world = { agents: [attacker, defender], width: 100, height: 100, tick: 1, deaths: 0 };
+  updateCombat(world, 1, { random: () => 0.99 });
+  assert.ok(defender.health < 1, "the target should receive physical damage");
+  assert.equal(defender.lastAttacker, attacker.id);
+  assert.equal(world.combatEvents.at(-1).motive, "resource");
+  assert.equal(attacker.traits.carnivory, 0);
+});
