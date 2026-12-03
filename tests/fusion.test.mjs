@@ -19,7 +19,8 @@ import {
   updateSharedTrunkGeometry,
   updateHierarchicalFusion,
   updateSerialFusion,
-  updateModularFusion
+  updateModularFusion,
+  drawParallelFusionLinks
 } from "../organisms/fusion.js";
 
 function agent(id, overrides = {}) {
@@ -543,4 +544,34 @@ test("7C automatically replaces a failed module when a compatible organism conta
   assert.ok(fusion.modules.some(module => module.id === 4 && module.q === 1 && module.r === 0));
   assert.equal(fusion.vacancies.length, 0);
   assert.equal(replacement.fusionId, fusion.id);
+});
+
+test("all five fusion topologies render their anatomical connectors in the draw pass", () => {
+  const organisms = Array.from({ length: 5 }, (_, index) => agent(index + 1));
+  const simulation = world(organisms);
+  simulation.fusions = [
+    { id: 1, topology: "1A-parallel", state: "active", leaderId: 1, followerId: 2 },
+    { id: 2, topology: "1B-shared-trunk", state: "active", leaderId: 1, followerId: 2 },
+    { id: 3, topology: "2C-hierarchical", state: "active", branches: [{ parentId: 1, childId: 3, attachmentIndex: 1 }] },
+    { id: 4, topology: "4C-serial", state: "active", links: [{ parentId: 1, childId: 4 }] },
+    { id: 5, topology: "7C-modular", state: "active", edges: [{ from: 1, to: 5 }], modules: [{ id: 1 }, { id: 5 }] }
+  ];
+  let drawCalls = 0;
+  const context = Object.fromEntries(
+    ["save", "restore", "beginPath", "moveTo", "lineTo", "stroke", "arc", "fill"]
+      .map(name => [name, () => { drawCalls++; }])
+  );
+
+  assert.doesNotThrow(() => drawParallelFusionLinks(context, simulation));
+  assert.ok(drawCalls >= 20);
+});
+
+test("parallel simulation update never calls drawing APIs for 1B or 2C records", () => {
+  const first = agent(1), second = agent(2);
+  const simulation = world([first, second]);
+  simulation.fusions = [
+    { id: 1, topology: "1B-shared-trunk", state: "active", leaderId: 1, followerId: 2 },
+    { id: 2, topology: "2C-hierarchical", state: "active", rootId: 1, members: [1, 2], branches: [{ parentId: 1, childId: 2, depth: 1, attachmentIndex: 1 }] }
+  ];
+  assert.doesNotThrow(() => updateParallelFusion(simulation, 1));
 });
