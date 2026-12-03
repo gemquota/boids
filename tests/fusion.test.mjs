@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { requestCombatIntent } from "../organisms/combat.js";
+import { updateCombat } from "../organisms/predation.js";
 import {
   canParallelFuse,
   detachParallelFusion,
