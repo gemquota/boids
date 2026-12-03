@@ -65,8 +65,8 @@ Acceptance: no duplicate segment collision; no forced identity merge; stable sep
 - Parallel side-by-side fusion (1A).
   - **Implemented:** sustained aligned-contact acquisition; heritable fusion-affinity and coordination traits; explicit two-node/one-edge anatomy graph; synchronized side-by-side locomotion; visible lateral connectors; independent identity, genome, energy and segment ownership; per-member coordination cost; mutual-defence benefit; automatic detachment on death or severe condition loss.
   - **Verification:** deterministic unit tests and full Node regression suite; mobile visual/performance soak still required.
-- **Implemented:** shared-trunk fusion (1B) preserves both original heads, creates one shared posterior trunk, records two head-to-trunk edges and single-owner segment provenance, synchronizes head movement, renders one trunk with two heads, and detaches on death or critical condition loss.
 - Shared trunk with multiple original heads (1B).
+  - **Implemented:** preserves both original heads, creates one shared posterior trunk, records two head-to-trunk edges and single-owner segment provenance, synchronizes head movement, renders one trunk with two heads, and detaches on death or critical condition loss.
 - Serial head-to-tail integration (4A) as a mechanism within repeatable serial accretion (4C).
 
 Acceptance: explicit anatomical graph; original identities and ancestry retained; no duplicated energy or segment ownership; reversible or failed integration has defined outcomes.
