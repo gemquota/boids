@@ -511,3 +511,36 @@ test("7C promotes a surviving module and rebases colony coordinates when its anc
   assert.equal(second.fusionRole, "anchor");
   assert.equal(first.fusionId, null);
 });
+
+test("7C automatically replaces a failed module when a compatible organism contacts its vacancy", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.97 };
+  const first = agent(1, { x: 100, y: 100, traits });
+  const third = agent(3, { x: 112.8, y: 100, traits: { ...traits } });
+  const replacement = agent(4, { x: 106.4, y: 100, traits: { ...traits } });
+  const simulation = world([first, third, replacement]);
+  simulation.width = 500; simulation.height = 500;
+  const fusion = {
+    id: 19, topology: "7C-modular", state: "active", rootId: 1,
+    members: [1, 3],
+    modules: [
+      { id: 1, q: 0, r: 0, order: 0 },
+      { id: 3, q: 2, r: 0, order: 2 }
+    ],
+    edges: [{ from: 1, to: 3, type: "flexible-bridge", length: 2 }],
+    vacancies: [{ q: 1, r: 0, formerMemberId: 2, age: 0 }]
+  };
+  simulation.fusions.push(fusion);
+  first.fusionId = third.fusionId = 19;
+  first.fusionTopology = third.fusionTopology = "7C-modular";
+
+  let result;
+  for (let tick = 0; tick < 4; tick++) {
+    result = updateModularFusion(simulation, 1, {
+      contactTicks: 2, minContactTicks: 1, contactDistance: 20
+    });
+  }
+  assert.equal(result.replaced, 1);
+  assert.ok(fusion.modules.some(module => module.id === 4 && module.q === 1 && module.r === 0));
+  assert.equal(fusion.vacancies.length, 0);
+  assert.equal(replacement.fusionId, fusion.id);
+});
