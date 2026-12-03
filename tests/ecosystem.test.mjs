@@ -4,7 +4,8 @@ import{createVisionField,castVision,neuralSenseVector}from"../organisms/senses.j
 import{updateCombat}from"../organisms/predation.js";
 import{calculateEnergyCost}from"../organisms/energy.js";
 import{createTraits,inheritTraits,phenotype}from"../organisms/genetics.js";
-import{createPlantGenome,germinatePlant,growPlant,inheritPlantGenome,classifyPlantStage}from"../organisms/plant_genetics.js";
+import{createPlantGenome,germinatePlant,growPlant,inheritPlantGenome,classifyPlantStage,advancePlantPhenology,plantPhenology}from"../organisms/plant_genetics.js";
+import{resolvePlantContests}from"../organisms/plant_competition.js";
 import{decodeChromosome}from"../organisms/genome.js";
 import{createEnvironment,sampleEnvironment,advanceEnvironment}from"../organisms/environment.js";
 import{createHistory,recordHistory,averageHistory}from"../labs/history.js";
@@ -48,13 +49,38 @@ test("damaging a centipede removes body segments and transfers their tissue mass
  assert.ok(prey.segments<12);assert.ok(prey.lostSegments>0);assert.ok(world.meatChunks.length>0);assert.ok(prey.mass<2);assert.ok(world.combatEvents.length>0);assert.ok(world.combatEvents.some(event=>event.severed));
 });
 
-test("plant chromosomes carry inherited traits and plants branch and release spores",()=>{
+test("plant chromosomes inherit and clonal growth branches through six hexagonal attachment directions",()=>{
  const random=()=>0,g=createPlantGenome(random),decoded=decodeChromosome(g.chromosome);
  assert.ok(decoded.filter(x=>x.type==="trait").length>=10);assert.ok(decoded.filter(x=>x.type==="regulator").length>=4);
  const child=inheritPlantGenome(g,g,random);assert.ok(child.chromosome.length>0);
- const plant=germinatePlant(10,10,g,random);plant.energy=1;plant.sporeCooldown=0;let spores=0;
- for(let i=0;i<260;i++)spores+=growPlant(plant,{light:.9,moisture:.9,temperature:.55,nutrients:.9},1,random).spores;
- assert.ok(plant.nodes.length>1);assert.ok(spores>0);assert.ok(plant.nodes.some(node=>node.fruit?.food>0));
+ const plant=germinatePlant(10,10,g,random);plant.energy=1;
+ for(let i=0;i<900;i++)growPlant(plant,{light:.9,moisture:.9,temperature:.55,nutrients:.9},1,random);
+ const rootChildren=plant.nodes.filter(node=>node.parent===0);
+ assert.ok(plant.nodes.length>1);assert.equal(rootChildren.length,6);
+ assert.deepEqual(rootChildren.map(node=>node.direction).sort(),[0,1,2,3,4,5]);
+ assert.ok(plant.nodes.some(node=>node.fruit?.food>0));
+});
+test("plant phenology changes colour over six days, grows flowering spirals on day seven and releases spores at day-eight dawn",()=>{
+ const plant={traits:{pigment:145},phenologyTicks:0,currentDaylight:0},day=28800;
+ const first=advancePlantPhenology(plant,day,day);
+ const firstHue=first.hue;
+ const sixth=advancePlantPhenology(plant,day*5,day);
+ assert.ok(sixth.hue<firstHue);
+ const seventh=advancePlantPhenology(plant,day*.5,day);
+ assert.equal(seventh.day,6);assert.ok(seventh.tubeProgress>.49&&seventh.tubeProgress<.51);
+ assert.ok(seventh.glow>.49);
+ const dawn=advancePlantPhenology(plant,day*1.5,day);
+ assert.equal(dawn.day,0);assert.equal(dawn.releaseSpores,true);
+});
+test("feeding groups create bounded physical contests when organisms crowd the same plant node",()=>{
+ const plant={id:8,nodes:[{id:0,parent:null},{id:1,parent:0}]};
+ const agents=[
+  {id:1,x:10,y:10,vx:0,vy:0,radius:4,energy:1,health:1,activity:"feeding",activityTarget:-8,activityNodeTarget:1,traits:{aggression:.9,attack:1,defense:1}},
+  {id:2,x:15,y:10,vx:0,vy:0,radius:4,energy:1,health:1,activity:"feeding",activityTarget:-8,activityNodeTarget:1,traits:{aggression:.2,attack:.2,defense:.2}}
+ ];
+ const result=resolvePlantContests(agents,[plant],1,20);
+ assert.equal(result.conflicts,1);assert.equal(result.events[0].winnerId,1);
+ assert.ok(agents[1].vx<0);assert.ok(agents[1].health<1);
 });
 
 test("environment cycles through day and seasons and supplies watershed geography",()=>{
