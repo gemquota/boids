@@ -99,6 +99,29 @@ export function detachParallelFusion(world, fusionId, reason = "detached") {
   return true;
 }
 
+export function detachSharedTrunkFusion(world, fusionId, reason = "detached") {
+  const fusions = world.fusions || [];
+  const index = fusions.findIndex(fusion => fusion.id === fusionId && fusion.topology === "1B-shared-trunk");
+  if (index < 0) return false;
+  const [fusion] = fusions.splice(index, 1);
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  for (const id of fusion.members || []) {
+    const member = byId.get(id);
+    if (member?.fusionId === fusion.id) {
+      member.fusionId = null;
+      member.fusionPartner = null;
+      member.fusionTopology = null;
+      member.fusionRole = null;
+      member.fusionRenderSegments = null;
+    }
+  }
+  recordEvent(world, {
+    type: "detached", fusionId: fusion.id, topology: fusion.topology,
+    members: [...(fusion.members || [])], reason
+  });
+  return true;
+}
+
 function translateBody(agent, dx, dy) {
   for (const key of ["segmentTrail", "trail", "bodySegments"]) {
     const points = agent[key];
