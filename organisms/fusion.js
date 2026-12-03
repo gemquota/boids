@@ -165,7 +165,7 @@ export function updateParallelFusion(world, dt = 1, {
 } = {}) {
   const step = Math.max(0, Number(dt) || 0);
   world.fusions ??= [];
-  world.fusionContacts ??= {};
+  world.fusionContacts1A ??= {};
   const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
   let formed = 0, detached = 0, coordinated = 0;
 
@@ -257,7 +257,7 @@ export function updateParallelFusion(world, dt = 1, {
 
       const key = pairKey(first.id, second.id);
       seen.add(key);
-      const contact = world.fusionContacts[key] || (world.fusionContacts[key] = {
+      const contact = world.fusionContacts1A[key] || (world.fusionContacts1A[key] = {
         firstId: first.id, secondId: second.id, ticks: 0
       });
       contact.ticks += step;
@@ -267,7 +267,7 @@ export function updateParallelFusion(world, dt = 1, {
         formParallelFusion(world, first, second, contact);
         activeMembers.add(first.id);
         activeMembers.add(second.id);
-        delete world.fusionContacts[key];
+        delete world.fusionContacts1A[key];
         formed++;
         if (formed + world.fusions.filter(fusion => fusion.topology === "1A-parallel" && fusion.state === "active").length >= maxActiveFusions) break;
       }
@@ -275,10 +275,10 @@ export function updateParallelFusion(world, dt = 1, {
     if (formed + world.fusions.filter(fusion => fusion.topology === "1A-parallel" && fusion.state === "active").length >= maxActiveFusions) break;
   }
 
-  for (const [key, contact] of Object.entries(world.fusionContacts)) {
+  for (const [key, contact] of Object.entries(world.fusionContacts1A)) {
     if (seen.has(key)) continue;
     contact.ticks = Math.max(0, contact.ticks - step * 2);
-    if (contact.ticks <= 0) delete world.fusionContacts[key];
+    if (contact.ticks <= 0) delete world.fusionContacts1A[key];
   }
 
   return {
@@ -320,6 +320,6 @@ export function parallelFusionSummary(world) {
   return {
     active: active.length,
     members: active.reduce((sum, fusion) => sum + (fusion.members?.length || 0), 0),
-    contacts: Object.keys(world.fusionContacts || {}).length
+    contacts: Object.keys(world.fusionContacts1A || {}).length
   };
 }
