@@ -1,4 +1,5 @@
 // Behaviour-driven sexual reproduction: mate choice, courtship, gestation and parental care.
+import { requestCombatIntent } from "./combat.js";
 import { createKinshipIndex } from "./kinship.js";
 import { speciesSharedFitness } from "./selection.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -32,6 +33,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   world.births=(world.births||0)+litter;
  }
  const current=world.agents.filter(living),currentById=new Map(current.map(a=>[a.id,a]));
+ for(const agent of current)agent.matingConflictCooldown=Math.max(0,(agent.matingConflictCooldown||0)-dt);
  // Young organisms receive a small, explicit energy subsidy from nearby parents.
  for(const child of current){
   if(!(child.age<(child.careUntil??0))||!child.parents)continue;
@@ -64,6 +66,16 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   if(a.matePartner==null||a.pregnancy||a.id>a.matePartner)continue;
   const b=currentById.get(a.matePartner);if(!b||b.matePartner!==a.id)continue;
   const d=distance(a,b);
+  // A nearby same-sex rival can contest access to an actively courting partner.
+  // Conflict is explicit and time-bounded; it does not change mate eligibility or imply predation.
+  if(d<=42&&a.matingConflictCooldown<=0){
+   const rival=current.find(candidate=>candidate.id!==a.id&&candidate.id!==b.id&&candidate.sex===a.sex&&!candidate.pregnancy&&candidate.matePartner==null&&adult(candidate)&&candidate.matingConflictCooldown<=0&&(Number(candidate.traits?.aggression)||0)>.48&&(Number(a.traits?.aggression)||0)>.48&&distance(candidate,a)<34&&distance(candidate,b)<48);
+   if(rival){
+    requestCombatIntent(rival,a,"mating",world.tick,36);
+    if((Number(a.traits?.aggression)||0)>.62)requestCombatIntent(a,rival,"mating",world.tick,36);
+    rival.matingConflictCooldown=90;a.matingConflictCooldown=90;
+   }
+  }
   if(d>22){a.reproductiveTarget=b.id;b.reproductiveTarget=a.id;a.reproductiveState="courtship";b.reproductiveState="courtship";a.courtshipProgress=Math.max(0,(a.courtshipProgress||0)-dt*.15);b.courtshipProgress=a.courtshipProgress;continue}
   a.reproductiveTarget=null;b.reproductiveTarget=null;
   const courtshipDuration=180/Math.max(.4,((a.traits?.courtship??1)+(b.traits?.courtship??1))*.5);const progress=Math.min(courtshipDuration,(Math.min(a.courtshipProgress||0,b.courtshipProgress||0)+dt));
