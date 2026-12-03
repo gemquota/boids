@@ -39,14 +39,14 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
  const current=world.agents.filter(living),currentById=new Map(current.map(a=>[a.id,a]));
  // Mate discovery is spatially bounded. Preserve world-array order within each query so
  // seeded tie-breaking remains reproducible when the index is enabled.
- const mateCellSize=Math.max(32,Number(mateSearchRadius)||260),mateGrid=new Map(),mateOrder=new Map();
+ const mateRadius=Math.max(1,Number(mateSearchRadius)||260),mateCellSize=Math.max(32,mateRadius),mateGrid=new Map(),mateOrder=new Map(),mateCellReach=Math.ceil(mateRadius/mateCellSize);
  for(let i=0;i<current.length;i++){
   const agent=current[i],gx=Math.floor(agent.x/mateCellSize),gy=Math.floor(agent.y/mateCellSize),key=gx+":"+gy;
   mateOrder.set(agent.id,i);if(!mateGrid.has(key))mateGrid.set(key,[]);mateGrid.get(key).push(agent);
  }
  const mateCandidates=(agent)=>{
   const gx=Math.floor(agent.x/mateCellSize),gy=Math.floor(agent.y/mateCellSize),found=[];
-  for(let y=gy-1;y<=gy+1;y++)for(let x=gx-1;x<=gx+1;x++)for(const candidate of mateGrid.get(x+":"+y)||[])found.push(candidate);
+  for(let y=gy-mateCellReach;y<=gy+mateCellReach;y++)for(let x=gx-mateCellReach;x<=gx+mateCellReach;x++)for(const candidate of mateGrid.get(x+":"+y)||[])found.push(candidate);
   found.sort((a,b)=>mateOrder.get(a.id)-mateOrder.get(b.id));return found;
  };
  for(const agent of current)agent.matingConflictCooldown=Math.max(0,(agent.matingConflictCooldown||0)-dt);
@@ -70,7 +70,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    if(b===a||b.matePartner!=null||b.pregnancy||b.sex===a.sex||!adult(b)||b.reproductiveCooldown>0)continue;
    if(a.parents?.includes(b.id)||b.parents?.includes(a.id)||(a.parents||[]).some(id=>(b.parents||[]).includes(id)))continue;
    if(kinship.coefficient(a,b)>=maxKinship){world.kinshipRejections=(world.kinshipRejections||0)+1;continue;}
-   const d=distance(a,b);if(d>260)continue;
+   const d=distance(a,b);if(d>mateRadius)continue;
    const climateA=environmentAt?.(a),climateB=environmentAt?.(b);if((a.traits?.seasonality??0)>.5&&(climateA?.temperature??1)<.38)continue;if((b.traits?.seasonality??0)>.5&&(climateB?.temperature??1)<.38)continue;const attraction=(a.traits?.sexDrive??1)*(b.traits?.sexDrive??1)*(b.traits?.fertility??1);
    const sharedFitness=selectionScore?Math.max(0,Number(selectionScore(b))||0):(world.speciesState?speciesSharedFitness(b,world.speciesState,{models:["natural"]}):1);const score=attraction*sharedFitness/(1+d/70)+(random()-.5)*.04;
    if(score>bestScore){best=b;bestScore=score}
