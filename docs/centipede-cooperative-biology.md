@@ -24,6 +24,14 @@ Status: initial motive layer implemented; generic strike/collision extraction re
 Acceptance: non-carnivores can fight; combat never implies consumption; only eligible carnivores gain predation feeding benefits; spatial candidate work remains bounded.
 
 ## Plan 3 — Parasitic ecology
+Status: first live ectoparasite lifecycle integrated; broader parasite strategies remain future work.
+
+- Heritable parasitism, grooming, host tolerance and symbiosis traits.
+- Persistent contact acquisition in the rear head blind zone using a bounded spatial grid.
+- Independent guest identity and cephalic anchoring; host-to-guest energy transfer.
+- Host grooming can detach parasites without killing either organism.
+- Attachment cleanup follows host/guest death or disappearance.
+
 - Parasite strategies: scavenging, resource theft, ectoparasitism, transport opportunism and defensive symbiosis.
 - Host tolerance, irritation, grooming, shaking and resistance.
 - Attachment-specific energy/health effects with explicit costs and benefits.
@@ -31,6 +39,11 @@ Acceptance: non-carnivores can fight; combat never implies consumption; only eli
 Acceptance: host and guest remain separate living agents; energy accounting balances; detachment is recoverable; parasites cannot teleport or bypass collision constraints.
 
 ## Plan 4 — Cephalic parasitic manes
+Status: initial live rendering integrated; density, morphology and grooming animation remain future work.
+
+- Parasites render as their own small centipedes behind the host head, with a visible attachment filament.
+- Dorsolateral anchor slots are bounded per host.
+
 - Host-size and parasite-size compatibility.
 - Cephalic dorsolateral attachment slots immediately behind the head.
 - Visible, individually rendered parasites and density-aware mane layout.
