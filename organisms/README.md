@@ -10,7 +10,7 @@ Independent, versioned modules. The normal field runtime enables hereditary gene
 - **Selection**: composable natural, environmental, sexual, frequency-dependent, kin, group, artificial and neutral model primitives.
 - **Evolution adapter**: connects parent selection, chromosome inheritance and neural evolution to Core callbacks.
 - **Genetics**: expressed organism traits and bounded trait inheritance, including inherited segment-growth efficiency.
-- **Fusion**: reversible 1A parallel, 1B shared-trunk and 2C hierarchical topologies, with explicit anatomy graphs, coordinated locomotion, independent member identities and bounded branch accretion.
+- **Fusion**: reversible 1A parallel, 1B shared-trunk, 2C hierarchical and 4C serial topologies, with explicit anatomy graphs, coordinated locomotion, independent member identities, bounded branch accretion and terminal-only serial accretion.
 - **Biological attachments**: bounded host/guest relationship records and cephalic mane anchors, kept separate from organism anatomy and relationship-specific behaviour.
 - **Centipede morphology**: a three-stage art tree (base → six branch families → 216 deeper forms) with parental recombination, mutation and per-segment development.
 - **Ecology**: habitat gradients, renewable resources, grazing and environmental stress.
