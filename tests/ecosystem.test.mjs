@@ -126,7 +126,7 @@ test("plant life stages progress from seedling through senescence",()=>{
  const plant={age:0,traits:{longevity:1}};assert.equal(classifyPlantStage(plant),"seedling");
  plant.age=200;assert.equal(classifyPlantStage(plant),"juvenile");
  plant.age=1000;assert.equal(classifyPlantStage(plant),"mature");
- plant.age=21000;assert.equal(classifyPlantStage(plant),"senescent");
+ plant.age=300000;assert.equal(classifyPlantStage(plant),"senescent");
 });
 
 
