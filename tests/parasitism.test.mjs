@@ -75,3 +75,12 @@ test("dead hosts are cleaned up and do not leave parasite state dangling",()=>{
   assert.equal(world.attachments.length,0);
   assert.equal(guest.parasiteHostId??null,null);
 });
+
+test("parasites cannot acquire a host from its defended frontal approach",()=>{
+  const host=agent(1,{x:100,vx:1,vy:0,mass:12,radius:9,traits:{tolerance:0,grooming:0}});
+  const guest=agent(2,{x:110,mass:1,radius:2,traits:{parasitism:.8}});
+  const world={agents:[host,guest],tick:1};
+  updateParasitism(world,5,{random:()=>1,contactTicks:2});
+  assert.equal(world.attachments?.length||0,0);
+  assert.equal(guest.parasiteContactTicks||0,0);
+});
