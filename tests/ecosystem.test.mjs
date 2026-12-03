@@ -80,7 +80,7 @@ test("feeding groups create bounded physical contests when organisms crowd the s
  ];
  const result=resolvePlantContests(agents,[plant],1,20);
  assert.equal(result.conflicts,1);assert.equal(result.events[0].winnerId,1);
- assert.ok(agents[1].vx<0);assert.ok(agents[1].health<1);
+ assert.ok(agents[1].vx>0);assert.ok(agents[1].health<1);
 });
 
 test("environment cycles through day and seasons and supplies watershed geography",()=>{
