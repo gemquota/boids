@@ -1,4 +1,5 @@
 // Local contest resolution for shared plant feeding sites.
+import { requestCombatIntent } from "./combat.js";
 // It is deliberately bounded: a contested leaf creates a shove and minor injury,
 // not a second full combat simulation layered on top of organism combat.
 export function resolvePlantContests(agents,plants,dt=1,tick=0){
@@ -24,6 +25,14 @@ export function resolvePlantContests(agents,plants,dt=1,tick=0){
    const nx=dx/d,ny=dy/d;
    const score=agent=>(Number(agent.traits?.aggression)||0)*.48+(Number(agent.traits?.attack)||0)*.34+(Number(agent.traits?.defense)||0)*.12+Math.min(1,Math.max(0,agent.energy||0))*.06;
    const aScore=score(a),bScore=score(b),winner=aScore>=bScore?a:b,loser=winner===a?b:a;
+   // Only sustained, evenly matched aggressive rivals escalate a feeding dispute.
+   // The physical strike is resolved by the shared combat pass on the following tick.
+   const mutualAggression=Math.min(Number(a.traits?.aggression)||0,Number(b.traits?.aggression)||0);
+   const mutualAttack=Math.min(Number(a.traits?.attack)||0,Number(b.traits?.attack)||0);
+   if(mutualAggression>.42&&mutualAttack>.8&&Math.abs(aScore-bScore)<.22){
+    requestCombatIntent(winner,loser,"resource",tick,42);
+    if(mutualAggression>.62)requestCombatIntent(loser,winner,"resource",tick,42);
+   }
    const direction=loser===a?-1:1,pressure=Math.min(1.8,.16+Math.abs(aScore-bScore)*.32);
    loser.vx=(loser.vx||0)+nx*pressure*direction*dt;
    loser.vy=(loser.vy||0)+ny*pressure*direction*dt;
