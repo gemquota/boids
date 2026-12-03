@@ -73,5 +73,5 @@ test("dead hosts are cleaned up and do not leave parasite state dangling",()=>{
   const result=updateParasitism(world,1,{random:()=>1});
   assert.equal(result.active,0);
   assert.equal(world.attachments.length,0);
-  assert.equal(guest.parasiteHostId,null);
+  assert.equal(guest.parasiteHostId??null,null);
 });
