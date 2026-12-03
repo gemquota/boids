@@ -75,8 +75,8 @@ test("same-sex adults do not form reproductive pairs", () => {
     updateReproduction(simulation, 1, { random: () => 0.25 });
   }
 
-  assert.equal(simulation.agents[0].matePartner, null);
-  assert.equal(simulation.agents[1].matePartner, null);
+  assert.equal(simulation.agents[0].matePartner ?? null, null);
+  assert.equal(simulation.agents[1].matePartner ?? null, null);
   assert.equal(simulation.births || 0, 0);
 });
 
@@ -88,7 +88,7 @@ test("close kin are excluded from mate choice", () => {
 
   updateReproduction(simulation, 1, { random: () => 0.25, maxKinship: 0.0625 });
 
-  assert.equal(simulation.agents[0].matePartner, null);
-  assert.equal(simulation.agents[1].matePartner, null);
+  assert.equal(simulation.agents[0].matePartner ?? null, null);
+  assert.equal(simulation.agents[1].matePartner ?? null, null);
   assert.ok(simulation.kinshipRejections > 0);
 });
