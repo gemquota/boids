@@ -662,6 +662,249 @@ export function updateSharedTrunkGeometry(world) {
   return { updated };
 }
 
+function formHierarchicalFusion(world, first, second, contact) {
+  world.fusions ??= [];
+  world.nextFusionId ??= 1;
+  const root = first.id < second.id ? first : second;
+  const child = root === first ? second : first;
+  const branch = {
+    parentId: root.id,
+    childId: child.id,
+    depth: 1,
+    side: ((root.id + child.id) % 2) ? 1 : -1,
+    attachmentIndex: Math.max(1, Math.floor((root.segments || 1) * 0.42))
+  };
+  const fusion = {
+    id: world.nextFusionId++,
+    topology: "2C-hierarchical",
+    rootId: root.id,
+    members: [root.id, child.id],
+    branches: [branch],
+    anatomy: {
+      nodes: [
+        { id: root.id, organismId: root.id, role: "root", depth: 0 },
+        { id: child.id, organismId: child.id, role: "branch", depth: 1 }
+      ],
+      edges: [{ from: root.id, to: child.id, type: "hierarchical-branch", depth: 1, attachmentIndex: branch.attachmentIndex }]
+    },
+    state: "active",
+    formedAt: Number(world.tick) || 0,
+    age: 0,
+    contactTicks: contact.ticks,
+    resourceMode: "independent",
+    segmentOwnership: "per-member",
+    strain: 0
+  };
+  world.fusions.push(fusion);
+  root.fusionId = child.fusionId = fusion.id;
+  root.fusionPartner = null;
+  child.fusionPartner = root.id;
+  root.fusionTopology = child.fusionTopology = fusion.topology;
+  root.fusionRole = "root";
+  child.fusionRole = "branch";
+  recordEvent(world, {
+    type: "formed", fusionId: fusion.id, topology: fusion.topology,
+    members: [...fusion.members]
+  });
+  return fusion;
+}
+
+function addHierarchicalBranch(world, fusion, parent, candidate, contact) {
+  const parentDepth = fusion.branches.find(edge => edge.childId === parent.id)?.depth ?? 0;
+  const branch = {
+    parentId: parent.id,
+    childId: candidate.id,
+    depth: parentDepth + 1,
+    side: ((parent.id + candidate.id) % 2) ? 1 : -1,
+    attachmentIndex: Math.max(1, Math.floor((parent.segments || 1) * 0.42))
+  };
+  fusion.members.push(candidate.id);
+  fusion.branches.push(branch);
+  rebuildHierarchicalAnatomy(fusion);
+  candidate.fusionId = fusion.id;
+  candidate.fusionPartner = parent.id;
+  candidate.fusionTopology = fusion.topology;
+  candidate.fusionRole = "branch";
+  recordEvent(world, {
+    type: "member-added", fusionId: fusion.id, topology: fusion.topology,
+    parentId: parent.id, memberId: candidate.id, depth: branch.depth
+  });
+  return branch;
+}
+
+export function updateHierarchicalFusion(world, dt = 1, {
+  contactTicks = 180,
+  minContactTicks = 60,
+  contactDistance = 16,
+  maxHeadingDifference = 0.62,
+  maxSpeedRatio = 2.1,
+  maxMembers = 8,
+  maxActiveFusions = 80
+} = {}) {
+  const step = Math.max(0, Number(dt) || 0);
+  world.fusions ??= [];
+  world.fusionContacts2C ??= {};
+  const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
+  let formed = 0, accreted = 0, detached = 0, coordinated = 0;
+
+  // Maintain existing trees. A lost root is replaced by its first surviving child;
+  // a lost branch is removed and its children are reparented to the branch's parent.
+  for (const fusion of [...world.fusions]) {
+    if (fusion.topology !== "2C-hierarchical" || fusion.state !== "active") continue;
+    for (const memberId of [...fusion.members]) {
+      const member = byId.get(memberId);
+      if (!living(member) || member.energy < 0.22 || member.health < 0.22) {
+        if (detachHierarchicalMember(world, fusion.id, memberId, !living(member) ? "member-unavailable" : "member-condition")) detached++;
+      }
+    }
+    if (!world.fusions.includes(fusion)) continue;
+    const root = byId.get(fusion.rootId);
+    if (!living(root)) {
+      if (detachHierarchicalMember(world, fusion.id, fusion.rootId, "root-unavailable")) detached++;
+    }
+    if (!world.fusions.includes(fusion)) continue;
+
+    const currentRoot = byId.get(fusion.rootId);
+    if (!living(currentRoot)) continue;
+    fusion.age += step;
+    const heading = Math.atan2(currentRoot.vy || 0, currentRoot.vx || 1);
+    const sideX = -Math.sin(heading), sideY = Math.cos(heading);
+    const forwardX = Math.cos(heading), forwardY = Math.sin(heading);
+
+    for (const branch of [...fusion.branches].sort((a, b) => a.depth - b.depth)) {
+      const parent = byId.get(branch.parentId), child = byId.get(branch.childId);
+      if (!living(parent) || !living(child)) continue;
+      const spacing = Math.max(2, radiusOf(parent) * 0.56);
+      const anchor = sampleCentipedeTrail(
+        parent.segmentTrail?.length ? parent.segmentTrail : [{ x: parent.x, y: parent.y }],
+        Math.max(1, branch.attachmentIndex) * spacing
+      );
+      const gap = radiusOf(parent) + radiusOf(child) + 1.5;
+      const rawX = anchor.x + sideX * gap * branch.side + forwardX * gap * 0.2;
+      const rawY = anchor.y + sideY * gap * branch.side + forwardY * gap * 0.2;
+      const margin = radiusOf(child) * 1.5;
+      const x = Number.isFinite(world.width) ? clamp(rawX, margin, Math.max(margin, world.width - margin)) : rawX;
+      const y = Number.isFinite(world.height) ? clamp(rawY, margin, Math.max(margin, world.height - margin)) : rawY;
+      const dx = x - child.x, dy = y - child.y;
+      translateBody(child, dx, dy);
+      child.x = x;
+      child.y = y;
+      child.vx = currentRoot.vx;
+      child.vy = currentRoot.vy;
+      child.fusionRole = "branch";
+      child.fusionPartner = parent.id;
+    }
+
+    for (const memberId of fusion.members) {
+      const member = byId.get(memberId);
+      if (!living(member)) continue;
+      member.fusionId = fusion.id;
+      member.fusionTopology = fusion.topology;
+      member.fusionRole = memberId === fusion.rootId ? "root" : "branch";
+      const cost = 0.000026 * step / Math.max(0.35, coordinationOf(member) * fusion.members.length);
+      member.energy = Math.max(0, member.energy - cost);
+      coordinated++;
+    }
+  }
+
+  const cellSize = Math.max(24, contactDistance * 2), grid = new Map(), order = new Map();
+  const livingAgents = (world.agents || []).filter(living);
+  for (let index = 0; index < livingAgents.length; index++) {
+    const agent = livingAgents[index], key = Math.floor(agent.x / cellSize) + ":" + Math.floor(agent.y / cellSize);
+    order.set(agent.id, index);
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(agent);
+  }
+  const nearby = agent => {
+    const gx = Math.floor(agent.x / cellSize), gy = Math.floor(agent.y / cellSize), found = [];
+    for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
+      for (const candidate of grid.get(x + ":" + y) || []) found.push(candidate);
+    }
+    found.sort((a, b) => order.get(a.id) - order.get(b.id));
+    return found;
+  };
+  const contactReady = (first, second) => {
+    const distance = Math.hypot(second.x - first.x, second.y - first.y);
+    if (distance > Math.max(contactDistance, radiusOf(first) + radiusOf(second) + 7)) return false;
+    const headingA = Math.atan2(first.vy || 0, first.vx || 1);
+    const headingB = Math.atan2(second.vy || 0, second.vx || 1);
+    const difference = Math.abs(Math.atan2(Math.sin(headingA - headingB), Math.cos(headingA - headingB)));
+    if (difference > maxHeadingDifference) return false;
+    const speedA = Math.max(0.08, Math.hypot(first.vx || 0, first.vy || 0));
+    const speedB = Math.max(0.08, Math.hypot(second.vx || 0, second.vy || 0));
+    return Math.max(speedA, speedB) / Math.min(speedA, speedB) <= maxSpeedRatio;
+  };
+  const requiredTicks = (a, b) => Math.max(minContactTicks, contactTicks / Math.max(0.25, (affinityOf(a) + affinityOf(b)) * 0.5));
+  const seen = new Set();
+
+  // First form two-member roots from uncommitted organisms.
+  const freeAgents = livingAgents.filter(agent => agent.fusionId == null);
+  for (const first of freeAgents) {
+    if (first.fusionId != null) continue;
+    for (const second of nearby(first)) {
+      if (second.id <= first.id || second.fusionId != null) continue;
+      if (!canHierarchicalFuse(first, second, world).ok || !contactReady(first, second)) continue;
+      const key = "pair:" + pairKey(first.id, second.id);
+      seen.add(key);
+      const contact = world.fusionContacts2C[key] || (world.fusionContacts2C[key] = {
+        kind: "pair", firstId: first.id, secondId: second.id, ticks: 0
+      });
+      contact.ticks += step;
+      if (contact.ticks >= requiredTicks(first, second)) {
+        formHierarchicalFusion(world, first, second, contact);
+        delete world.fusionContacts2C[key];
+        formed++;
+        break;
+      }
+    }
+  }
+
+  // Then accrete free organisms onto the nearest compatible member of an existing tree.
+  const activeGroups = world.fusions.filter(fusion => fusion.topology === "2C-hierarchical" && fusion.state === "active");
+  const groupByMember = new Map();
+  for (const fusion of activeGroups) for (const id of fusion.members) groupByMember.set(id, fusion);
+  for (const candidate of livingAgents) {
+    if (candidate.fusionId != null) continue;
+    let best = null;
+    for (const parent of nearby(candidate)) {
+      if (parent.id === candidate.id || parent.fusionId == null || parent.fusionTopology !== "2C-hierarchical") continue;
+      const fusion = groupByMember.get(parent.id);
+      if (!fusion || fusion.members.length >= maxMembers) continue;
+      if (!canAccreteHierarchical(parent, candidate, fusion, world).ok || !contactReady(parent, candidate)) continue;
+      const distance = Math.hypot(candidate.x - parent.x, candidate.y - parent.y);
+      if (!best || distance < best.distance) best = { parent, fusion, distance };
+    }
+    if (!best) continue;
+    const key = "group:" + best.fusion.id + ":" + candidate.id;
+    seen.add(key);
+    const contact = world.fusionContacts2C[key] || (world.fusionContacts2C[key] = {
+      kind: "accretion", fusionId: best.fusion.id, parentId: best.parent.id,
+      candidateId: candidate.id, ticks: 0
+    });
+    if (contact.parentId !== best.parent.id) {
+      contact.parentId = best.parent.id;
+      contact.ticks = 0;
+    }
+    contact.ticks += step;
+    if (contact.ticks >= requiredTicks(best.parent, candidate)) {
+      addHierarchicalBranch(world, best.fusion, best.parent, candidate, contact);
+      delete world.fusionContacts2C[key];
+      accreted++;
+    }
+  }
+
+  for (const [key, contact] of Object.entries(world.fusionContacts2C)) {
+    if (seen.has(key)) continue;
+    contact.ticks = Math.max(0, contact.ticks - step * 2);
+    if (contact.ticks <= 0) delete world.fusionContacts2C[key];
+  }
+
+  return {
+    active: world.fusions.filter(fusion => fusion.topology === "2C-hierarchical" && fusion.state === "active").length,
+    formed, accreted, detached, coordinated
+  };
+}
+
 export function drawParallelFusionLinks(context, world) {
   const byId = new Map((world.agents || []).map(agent => [agent.id, agent]));
   for (const fusion of world.fusions || []) {
