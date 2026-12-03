@@ -1,13 +1,14 @@
 // Anatomical fusion topologies. The first topology keeps both organisms distinct
-// while coordinating their bodies into a reversible parallel composite (1A).
-export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel"]);
+// while coordinating their bodies into reversible parallel (1A) or shared-trunk (1B) composites.
+import { sampleCentipedeTrail } from "./centipedes.js";
+export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel", "1B-shared-trunk"]);
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const living = organism => Boolean(organism && !organism.dead);
 const massOf = organism => Math.max(0.001, Number(organism?.mass ?? organism?.baseMass ?? 1));
 const radiusOf = organism => Math.max(1, Number(organism?.radius ?? organism?.phenotype?.radius ?? 2));
 const affinityOf = organism => clamp(Number(organism?.traits?.fusionAffinity ?? 0.5), 0, 2);
-const coordinationOf = organism => clamp(Number(organism?.traits?.coordination ?? 0.7), 0, 2);
+const coordinationOf = organism => clamp(Number(organism?.traits?.coordination ?? 0.7), 0, 2);\nconst architectureOf = organism => clamp(Number(organism?.traits?.fusionArchitecture ?? 0.15), 0, 1);
 const pairKey = (a, b) => a < b ? a + ":" + b : b + ":" + a;
 
 function recordEvent(world, event) {
@@ -16,7 +17,7 @@ function recordEvent(world, event) {
   if (world.fusionEvents.length > 300) world.fusionEvents.splice(0, world.fusionEvents.length - 300);
 }
 
-export function canParallelFuse(first, second, world, {
+function validateFusionPair(first, second, world, {
   minEnergy = 0.82,
   minHealth = 0.45,
   maxMassRatio = 1.8,
@@ -55,6 +56,24 @@ export function canParallelFuse(first, second, world, {
     return { ok: false, reason: "mass-mismatch" };
   }
   return { ok: true, reason: null };
+}
+
+export function canParallelFuse(first, second, world, options = {}) {
+  const eligibility = validateFusionPair(first, second, world, options);
+  if (!eligibility.ok) return eligibility;
+  const architecture = (architectureOf(first) + architectureOf(second)) * 0.5;
+  return architecture < 0.34
+    ? { ok: true, reason: null }
+    : { ok: false, reason: "different-fusion-architecture" };
+}
+
+export function canSharedTrunkFuse(first, second, world, options = {}) {
+  const eligibility = validateFusionPair(first, second, world, options);
+  if (!eligibility.ok) return eligibility;
+  const architecture = (architectureOf(first) + architectureOf(second)) * 0.5;
+  return architecture >= 0.34 && architecture < 0.67
+    ? { ok: true, reason: null }
+    : { ok: false, reason: "different-fusion-architecture" };
 }
 
 export function detachParallelFusion(world, fusionId, reason = "detached") {
