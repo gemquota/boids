@@ -24,6 +24,7 @@ export function canParallelFuse(first, second, world, {
 } = {}) {
   if (!living(first) || !living(second)) return { ok: false, reason: "organism-not-living" };
   if (first.id === second.id) return { ok: false, reason: "self-fusion" };
+  if (first.fusionId != null || second.fusionId != null) return { ok: false, reason: "organism-already-fused" };
   if ((world?.fusions || []).some(fusion => fusion.state === "active" && fusion.members?.includes(first.id))) {
     return { ok: false, reason: "first-already-fused" };
   }
@@ -168,8 +169,11 @@ export function updateParallelFusion(world, dt = 1, {
     const heading = Math.atan2(leader.vy || 0, leader.vx || 1);
     const sideX = -Math.sin(heading), sideY = Math.cos(heading);
     const gap = (radiusOf(leader) + radiusOf(follower)) * 0.82 + 1.5;
-    const targetX = leader.x + sideX * gap * fusion.side;
-    const targetY = leader.y + sideY * gap * fusion.side;
+    const margin = radiusOf(follower) * 1.5;
+    const rawX = leader.x + sideX * gap * fusion.side;
+    const rawY = leader.y + sideY * gap * fusion.side;
+    const targetX = Number.isFinite(world.width) ? clamp(rawX, margin, Math.max(margin, world.width - margin)) : rawX;
+    const targetY = Number.isFinite(world.height) ? clamp(rawY, margin, Math.max(margin, world.height - margin)) : rawY;
     const dx = targetX - follower.x, dy = targetY - follower.y;
     translateBody(follower, dx, dy);
     follower.x = targetX;
