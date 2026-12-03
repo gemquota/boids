@@ -102,6 +102,17 @@ function formParallelFusion(world, first, second, contact) {
     leaderId: leader.id,
     followerId: follower.id,
     side: ((leader.id + follower.id) % 2) ? 1 : -1,
+    anatomy: {
+      nodes: [
+        { organismId: leader.id, segmentOwnerId: leader.id, axis: "longitudinal", lateralOffset: 0 },
+        { organismId: follower.id, segmentOwnerId: follower.id, axis: "longitudinal", lateralOffset: ((leader.id + follower.id) % 2) ? 1 : -1 }
+      ],
+      edges: [
+        { from: leader.id, to: follower.id, type: "parallel-lateral-bridge", side: ((leader.id + follower.id) % 2) ? 1 : -1 }
+      ]
+    },
+    resourceMode: "independent",
+    segmentOwnership: "individual",
     state: "active",
     formedAt: Number(world.tick) || 0,
     age: 0,
