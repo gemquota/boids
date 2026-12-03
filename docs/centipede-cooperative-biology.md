@@ -78,8 +78,11 @@ Acceptance: explicit anatomical graph; original identities and ancestry retained
 - Successive composite accretion (2C).
 - Segment replacement (7A) as a repair/graft pathway.
 - Persistent modular colonies (7C), with join/leave/replace operations.
+  - **Implemented:** compatible organisms form a bounded hex-packed colony; each module retains its own organism identity, genome, energy and body; an explicit adjacency graph uses flexible bridge edges to prevent orphaned components; new modules join at free neighbouring slots; failed modules leave replaceable vacancies; replacement preserves the vacant coordinate; anchor loss promotes a surviving module and rebases the colony.
 
 Acceptance: bounded graph degree and depth; no orphaned modules; topology changes are atomic; offspring inherit propensities rather than cloning a whole composite by default.
+
+- **Verification:** deterministic tests cover architecture selection, initial colony formation, hexagonal accretion, module removal, graph reconnection, vacancy replacement and anchor promotion. Mobile visual/performance soak remains required.
 
 ## Plan 8 — Evolutionary inheritance and selection
 - Heritable attachment compatibility, tolerance, grooming, integration and coordination traits.
