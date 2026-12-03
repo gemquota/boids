@@ -23,6 +23,8 @@ export function updateParasitism(world,dt=1,{random=Math.random,contactTicks=72,
   world.attachments??=[];
   world.parasiteEvents??=[];
   const lifecycle=updateAttachmentRelationships(world,safeDt);
+  const activeGuests=new Set(world.attachments.map(item=>item.guestId));
+  for(const agent of agents)if(agent.parasiteHostId!=null&&!activeGuests.has(agent.id)){agent.parasiteHostId=null;agent.parasiteTargetId=null;if(agent.activity==="parasitic")agent.activity=null}
   let attached=0,detached=lifecycle.detached,feeding=0,groomed=0;
 
   // Candidate discovery is spatially bounded; no all-pairs organism scan.
