@@ -68,8 +68,11 @@ Acceptance: no duplicate segment collision; no forced identity merge; stable sep
 - Shared trunk with multiple original heads (1B).
   - **Implemented:** preserves both original heads, creates one shared posterior trunk, records two head-to-trunk edges and single-owner segment provenance, synchronizes head movement, renders one trunk with two heads, and detaches on death or critical condition loss.
 - Serial head-to-tail integration (4A) as a mechanism within repeatable serial accretion (4C).
+  - **Implemented:** compatible organisms form an ordered head-to-tail chain after sustained aligned contact; additional members can join only at the terminal end; each organism retains its own head, genome, energy, health and body segments; a bounded anatomy path records every link; followers track the preceding member’s posterior trail; middle-member loss reconnects the chain and root loss promotes the next member; chain size and coordination costs are bounded.
 
 Acceptance: explicit anatomical graph; original identities and ancestry retained; no duplicated energy or segment ownership; reversible or failed integration has defined outcomes.
+
+- **Verification:** serial fusion has deterministic topology, formation, terminal accretion, middle-member reconnection, root-loss dissolution and collective-defence tests. Full Node suite and mobile visual/performance soak remain required.
 
 ## Plan 7 — Hierarchical branching and modular colonies
 - Successive composite accretion (2C).
