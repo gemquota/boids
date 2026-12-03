@@ -92,3 +92,29 @@ test("close kin are excluded from mate choice", () => {
   assert.equal(simulation.agents[1].matePartner ?? null, null);
   assert.equal(simulation.births || 0, 0);
 });
+
+test("abandoned courtship pairs expire instead of chasing indefinitely", () => {
+  const first = organism(1, "female", { matePartner: 2, reproductiveTarget: 2, reproductiveState: "courtship" });
+  const second = organism(2, "male", { x: 180, matePartner: 1, reproductiveTarget: 1, reproductiveState: "courtship" });
+  const simulation = world([first, second]);
+
+  updateReproduction(simulation, 101, { random: () => 0.25, pairingTimeout: 100 });
+
+  assert.equal(first.matePartner ?? null, null);
+  assert.equal(second.matePartner ?? null, null);
+  assert.equal(first.reproductiveTarget ?? null, null);
+  assert.equal(second.reproductiveTarget ?? null, null);
+  assert.equal(first.courtshipProgress, 0);
+  assert.equal(second.courtshipProgress, 0);
+});
+
+test("mate discovery uses the configured spatial radius", () => {
+  const first = organism(1, "female");
+  const second = organism(2, "male", { x: 240 });
+  const simulation = world([first, second]);
+
+  updateReproduction(simulation, 1, { random: () => 0.25, mateSearchRadius: 100 });
+
+  assert.equal(first.matePartner ?? null, null);
+  assert.equal(second.matePartner ?? null, null);
+});
