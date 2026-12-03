@@ -14,6 +14,8 @@ Status: implemented as an isolated module; not yet connected to the simulation l
 Acceptance: deterministic unit tests; no mutation of host/guest identity; bounded event history; missing/dead members detach cleanly.
 
 ## Plan 2 — General combat and conflict motives
+Status: initial motive layer implemented; generic strike/collision extraction remains pending.
+
 - Separate generic physical combat from carnivory and consumption.
 - Keep predation responsible for prey selection, killing for food and biomass assimilation.
 - Add independent motives for resource disputes and mating competition.
