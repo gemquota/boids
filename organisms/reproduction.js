@@ -5,6 +5,9 @@ import { speciesSharedFitness } from "./selection.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const living=(a)=>a&&!a.dead;
+// Capture the sire at conception so gestation is not genetically rewritten if he dies
+// or his live state changes before birth. Neural genomes are immutable in the runtime.
+const snapshotParent=(a)=>({id:a.id,traits:{...(a.traits||{})},genome:a.genome||"",neural:a.neural||null,fitness:a.fitness,energy:a.energy,parents:[...(a.parents||[])],morphology:a.morphology??null});
 const adult=(a)=>living(a)&&a.age>=(a.traits?.maturity??1)*900&&a.age<18000&&a.energy>1.02&&(a.health??1)>.4;
 const clearPair=(a,b)=>{if(a){a.matePartner=null;a.courtshipProgress=0;a.reproductiveTarget=null;a.reproductiveState=null}if(b?.matePartner===a?.id){b.matePartner=null;b.courtshipProgress=0;b.reproductiveTarget=null;b.reproductiveState=null}};
 export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=48,broodSize=1,random=Math.random,inheritTraits=(a)=>({...a}),inheritOrganism=()=>({}),environmentAt=null,findBirthSite=null,maxKinship=0.0625,selectionScore=null,expressTraits=null,enabled=true}={}){
@@ -18,18 +21,19 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   mother.energy-=.00018*dt;
   pregnancy.remaining-=dt;
   mother.reproductiveState="gestating";
-  const father=byId.get(pregnancy.fatherId);
+  const livingFather=byId.get(pregnancy.fatherId);
+  const father=pregnancy.fatherSnapshot||livingFather;
   if(pregnancy.remaining>0)continue;
   if(mother.energy<.3){mother.pregnancy=null;mother.reproductiveState=null;mother.reproductiveCooldown=900;continue}
   const count=Math.max(1,Math.min(12,pregnancy.clutchSize||1));let litter=0;
   for(let i=0;i<count&&world.agents.filter(living).length<maxPopulation;i++){
    const angle=random()*Math.PI*2,r=5+random()*8,inherited=inheritOrganism(mother,father||mother)||{},baseTraits=inheritTraits(mother.traits||{},father?.traits||mother.traits||{}),site=findBirthSite?.(mother,random)||mother,environment=environmentAt?.(site)||environmentAt?.(mother)||{},expressionContext={temperature:clamp((Number(environment.temperature)||0)*2-1,-1,1),light:clamp((Number(environment.daylight)||0)*2-1,-1,1),moisture:clamp((Number(environment.moisture)||0)*2-1,-1,1),nutrients:clamp((Number(environment.nutrients??environment.food)||0)*2-1,-1,1),stress:clamp(Number(mother.stress??mother.coldStress??0),-1,1),development:-1},traits=expressTraits?expressTraits(inherited.genome,baseTraits,expressionContext):baseTraits;
-   const child={...mother,...inherited,id:world.nextId++,x:clamp(site.x+Math.cos(angle)*r,0,world.width),y:clamp(site.y+Math.sin(angle)*r,0,world.height),vx:mother.vx*.35+Math.cos(angle)*.12,vy:mother.vy*.35+Math.sin(angle)*.12,energy:.62,age:0,traits,parents:[mother.id,father?.id??mother.id],motherId:mother.id,fatherId:father?.id??mother.id,inbreedingCoefficient:kinship.coefficient(mother,father||mother),sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"juvenile",reproductiveCooldown:0,careUntil:1100,juvenileScale:.4,massScale:.4,bornInitialized:false,activity:null,activityTarget:null,activityNodeTarget:null};
+   const child={...mother,...inherited,id:world.nextId++,x:clamp(site.x+Math.cos(angle)*r,0,world.width),y:clamp(site.y+Math.sin(angle)*r,0,world.height),vx:mother.vx*.35+Math.cos(angle)*.12,vy:mother.vy*.35+Math.sin(angle)*.12,energy:.62,age:0,traits,parents:[mother.id,father?.id??mother.id],motherId:mother.id,fatherId:father?.id??mother.id,inbreedingCoefficient:pregnancy.inbreedingCoefficient??kinship.coefficient(mother,father||mother),sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"juvenile",reproductiveCooldown:0,careUntil:1100,juvenileScale:.4,massScale:.4,bornInitialized:false,activity:null,activityTarget:null,activityNodeTarget:null};
    world.agents.push(child);births++;litter++;
   }
   mother.energy=Math.max(0,mother.energy-.12);
   mother.pregnancy=null;mother.reproductiveState="parent";const recoveryRate=Math.max(.35,Number(mother.traits?.fertility??1));mother.reproductiveCooldown=(birthInterval*45.833333)/recoveryRate;
-  if(father){father.reproductiveState="parent";father.reproductiveCooldown=(birthInterval*45.833333)/Math.max(.35,Number(father.traits?.fertility??1))}
+  if(livingFather){livingFather.reproductiveState="parent";livingFather.reproductiveCooldown=(birthInterval*45.833333)/Math.max(.35,Number(livingFather.traits?.fertility??1))}
   world.births=(world.births||0)+litter;
  }
  const current=world.agents.filter(living),currentById=new Map(current.map(a=>[a.id,a]));
@@ -87,7 +91,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   const gestationScale=clamp(mother.traits?.gestation??1,.5,2);
   const clutchSize=Math.round(clamp(broodSize*(Number(mother.traits?.clutchSize??1.35)/1.35),1,12));
   mother.energy-=.13;father.energy-=.09;
-  mother.pregnancy={fatherId:father.id,remaining:Math.max(240,900*gestationScale/Math.max(.65,fertility*.5+.5)),clutchSize};
+  mother.pregnancy={fatherId:father.id,fatherSnapshot:snapshotParent(father),inbreedingCoefficient:kinship.coefficient(mother,father),remaining:Math.max(240,900*gestationScale/Math.max(.65,fertility*.5+.5)),clutchSize};
   mother.reproductiveState="gestating";father.reproductiveState="mated";
   mother.matePartner=null;father.matePartner=null;mother.reproductiveTarget=null;father.reproductiveTarget=null;
   mother.courtshipProgress=0;father.courtshipProgress=0;const breedingRate=Math.max(.35,(Number(mother.traits?.fertility??1)+Number(father.traits?.fertility??1))*.5);mother.reproductiveCooldown=(birthInterval*37.5)/breedingRate;father.reproductiveCooldown=(birthInterval*37.5)/breedingRate;
