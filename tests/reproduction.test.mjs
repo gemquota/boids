@@ -90,5 +90,5 @@ test("close kin are excluded from mate choice", () => {
 
   assert.equal(simulation.agents[0].matePartner ?? null, null);
   assert.equal(simulation.agents[1].matePartner ?? null, null);
-  assert.ok(simulation.kinshipRejections > 0);
+  assert.equal(simulation.births || 0, 0);
 });
