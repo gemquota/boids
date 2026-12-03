@@ -9,7 +9,7 @@ This order overrides the plan numbering below. Do not advance a lower-priority f
 1. **Mating and reproduction:** complete mate eligibility and choice, kinship avoidance, courtship, mating competition, gestation, inherited offspring, birth-site selection, parental care and reproductive costs/cooldowns.
 2. **Fusion 1A — Parallel:** side-by-side integration. Implemented in the runtime; mobile visual/performance soak remains outstanding.
 3. **Fusion 1B — Shared trunk:** multiple original heads connected through one integrated trunk. Implemented in the runtime with a shared posterior body graph and per-segment provenance. This is not a standalone multi-headed organism.
-4. **Fusion 2C — Hierarchical:** successive branching/composite accretion.
+4. **Fusion 2C — Hierarchical:** successive branching/composite accretion. Implemented in the runtime with bounded multi-member accretion, an explicit rooted tree and root promotion on member loss.
 5. **Fusion 4C — Serial accretion:** repeatable head-to-tail integration; 4A is a joining mechanism within this topology, not an additional topology.
 6. **Fusion 7C — Modular colonies:** persistent modules with explicit join, leave and replacement operations.
 7. **Parasitic ecology and manes:** deferred until the five fusion topologies above are fully implemented and verified.
