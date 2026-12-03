@@ -751,7 +751,8 @@ export function updateHierarchicalFusion(world, dt = 1, {
   // a lost branch is removed and its children are reparented to the branch's parent.
   for (const fusion of [...world.fusions]) {
     if (fusion.topology !== "2C-hierarchical" || fusion.state !== "active") continue;
-    for (const memberId of [...fusion.members]) {
+    const memberCheckOrder = [...fusion.members].filter(id => id !== fusion.rootId).concat(fusion.rootId);
+    for (const memberId of memberCheckOrder) {
       const member = byId.get(memberId);
       if (!living(member) || member.energy < 0.22 || member.health < 0.22) {
         if (detachHierarchicalMember(world, fusion.id, memberId, !living(member) ? "member-unavailable" : "member-condition")) detached++;
@@ -836,10 +837,12 @@ export function updateHierarchicalFusion(world, dt = 1, {
   };
   const requiredTicks = (a, b) => Math.max(minContactTicks, contactTicks / Math.max(0.25, (affinityOf(a) + affinityOf(b)) * 0.5));
   const seen = new Set();
+  let activeGroupCount = world.fusions.filter(fusion => fusion.topology === "2C-hierarchical" && fusion.state === "active").length;
 
   // First form two-member roots from uncommitted organisms.
   const freeAgents = livingAgents.filter(agent => agent.fusionId == null);
   for (const first of freeAgents) {
+    if (activeGroupCount >= maxActiveFusions) break;
     if (first.fusionId != null) continue;
     for (const second of nearby(first)) {
       if (second.id <= first.id || second.fusionId != null) continue;
@@ -854,6 +857,7 @@ export function updateHierarchicalFusion(world, dt = 1, {
         formHierarchicalFusion(world, first, second, contact);
         delete world.fusionContacts2C[key];
         formed++;
+        activeGroupCount++;
         break;
       }
     }
