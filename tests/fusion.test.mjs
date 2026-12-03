@@ -7,6 +7,9 @@ import {
   canSharedTrunkFuse,
   canHierarchicalFuse,
   canSerialFuse,
+  canModularFuse,
+  detachModularMember,
+  replaceModularMember,
   detachSerialMember,
   detachParallelFusion,
   detachHierarchicalMember,
@@ -15,7 +18,8 @@ import {
   updateSharedTrunkFusion,
   updateSharedTrunkGeometry,
   updateHierarchicalFusion,
-  updateSerialFusion
+  updateSerialFusion,
+  updateModularFusion
 } from "../organisms/fusion.js";
 
 function agent(id, overrides = {}) {
@@ -129,6 +133,7 @@ test("parallel fusion gives each member a bounded mutual-defence benefit", () =>
   assert.ok(damageTaken("1B-shared-trunk") < damageTaken("1A-parallel"));
   assert.ok(damageTaken("2C-hierarchical") < damageTaken("1B-shared-trunk"));
   assert.ok(damageTaken("4C-serial") < damageTaken("2C-hierarchical"));
+  assert.ok(damageTaken("7C-modular") < damageTaken("4C-serial"));
 });
 
 test("parallel positioning keeps the follower inside world bounds", () => {
@@ -401,4 +406,108 @@ test("parallel update skips render-only topologies without accessing a drawing c
     rootId: 1, members: [1, 2], branches: [{ parentId: 1, childId: 2, depth: 1, attachmentIndex: 1 }]
   });
   assert.doesNotThrow(() => updateParallelFusion(simulation, 1));
+});
+
+test("fusion architecture genes reserve the highest interval for modular colonies 7C", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.97 };
+  const first = agent(1, { traits });
+  const second = agent(2, { x: 106, traits: { ...traits } });
+  const simulation = world([first, second]);
+
+  assert.equal(canSerialFuse(first, second, simulation).ok, false);
+  assert.equal(canModularFuse(first, second, simulation).ok, true);
+});
+
+test("7C forms a hexagonal module graph and supports later modular accretion", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.97 };
+  const first = agent(1, { x: 100, y: 100, traits });
+  const second = agent(2, { x: 106, y: 100, traits: { ...traits } });
+  const third = agent(3, { x: 112.8, y: 100, traits: { ...traits } });
+  const simulation = world([first, second, third]);
+  simulation.width = 500; simulation.height = 500;
+
+  for (let tick = 0; tick < 12; tick++) {
+    third.x = first.x + 12.8;
+    third.y = first.y;
+    third.vx = first.vx;
+    third.vy = first.vy;
+    updateModularFusion(simulation, 1, {
+      contactTicks: 2, minContactTicks: 1, contactDistance: 20
+    });
+  }
+
+  const fusion = simulation.fusions.find(item => item.topology === "7C-modular");
+  assert.ok(fusion);
+  assert.deepEqual(fusion.members, [1, 2, 3]);
+  assert.deepEqual(fusion.modules.map(module => [module.q, module.r]), [[0, 0], [1, 0], [2, 0]]);
+  assert.equal(fusion.anatomy.nodes.length, 3);
+  assert.equal(fusion.anatomy.edges.length, 2);
+  assert.ok(fusion.members.every(id => simulation.agents.find(member => member.id === id).fusionId === fusion.id));
+});
+
+test("7C removes a module without orphaning the graph and replaces it in the same vacancy", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.97 };
+  const first = agent(1, { traits });
+  const second = agent(2, { traits: { ...traits } });
+  const third = agent(3, { traits: { ...traits } });
+  const replacement = agent(4, { traits: { ...traits } });
+  const simulation = world([first, second, third, replacement]);
+  const fusion = {
+    id: 17, topology: "7C-modular", state: "active", rootId: 1,
+    members: [1, 2, 3],
+    modules: [
+      { id: 1, q: 0, r: 0, order: 0 },
+      { id: 2, q: 1, r: 0, order: 1 },
+      { id: 3, q: 2, r: 0, order: 2 }
+    ],
+    edges: [], vacancies: [], anatomy: {}
+  };
+  simulation.fusions.push(fusion);
+  for (const member of [first, second, third]) {
+    member.fusionId = 17; member.fusionTopology = "7C-modular";
+  }
+
+  assert.equal(detachModularMember(simulation, 17, 2, "module-failure"), true);
+  assert.equal(fusion.members.length, 2);
+  assert.equal(fusion.edges.length, 1);
+  assert.equal(fusion.edges[0].type, "flexible-bridge");
+  assert.equal(fusion.vacancies.length, 1);
+  assert.equal(replaceModularMember(simulation, 17, 2, replacement), true);
+  assert.deepEqual(fusion.members, [1, 3, 4]);
+  assert.ok(fusion.modules.some(module => module.id === 4 && module.q === 1 && module.r === 0));
+  assert.equal(fusion.vacancies.length, 0);
+  assert.equal(fusion.edges.length, 2);
+  assert.equal(replacement.fusionTopology, "7C-modular");
+});
+
+test("7C promotes a surviving module and rebases colony coordinates when its anchor is lost", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.97 };
+  const first = agent(1, { traits });
+  const second = agent(2, { traits: { ...traits } });
+  const third = agent(3, { traits: { ...traits } });
+  const simulation = world([first, second, third]);
+  const fusion = {
+    id: 18, topology: "7C-modular", state: "active", rootId: 1,
+    members: [1, 2, 3],
+    modules: [
+      { id: 1, q: 0, r: 0, order: 0 },
+      { id: 2, q: 1, r: 0, order: 1 },
+      { id: 3, q: 1, r: -1, order: 2 }
+    ],
+    edges: [], vacancies: [], anatomy: {}
+  };
+  simulation.fusions.push(fusion);
+  for (const member of [first, second, third]) {
+    member.fusionId = 18; member.fusionTopology = "7C-modular";
+  }
+
+  assert.equal(detachModularMember(simulation, 18, 1, "anchor-loss"), true);
+  assert.equal(fusion.rootId, 2);
+  assert.deepEqual(fusion.modules.find(module => module.id === 2) && [
+    fusion.modules.find(module => module.id === 2).q,
+    fusion.modules.find(module => module.id === 2).r
+  ], [0, 0]);
+  assert.ok(fusion.edges.length >= 1);
+  assert.equal(second.fusionRole, "anchor");
+  assert.equal(first.fusionId, null);
 });
