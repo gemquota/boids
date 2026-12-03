@@ -1,7 +1,7 @@
 // Anatomical fusion topologies. The first topology keeps both organisms distinct
 // while coordinating their bodies into reversible parallel (1A) or shared-trunk (1B) composites.
 import { sampleCentipedeTrail } from "./centipedes.js";
-export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel", "1B-shared-trunk"]);
+export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel", "1B-shared-trunk", "2C-hierarchical"]);
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const living = organism => Boolean(organism && !organism.dead);
@@ -75,6 +75,31 @@ export function canSharedTrunkFuse(first, second, world, options = {}) {
   return architecture >= 0.34 && architecture < 0.67
     ? { ok: true, reason: null }
     : { ok: false, reason: "different-fusion-architecture" };
+}
+
+export function canHierarchicalFuse(first, second, world, options = {}) {
+  const eligibility = validateFusionPair(first, second, world, options);
+  if (!eligibility.ok) return eligibility;
+  const architecture = (architectureOf(first) + architectureOf(second)) * 0.5;
+  return architecture >= 0.67
+    ? { ok: true, reason: null }
+    : { ok: false, reason: "different-fusion-architecture" };
+}
+
+function canAccreteHierarchical(parent, candidate, fusion, world, options = {}) {
+  if (!fusion?.members?.includes(parent?.id) || candidate?.fusionId != null) {
+    return { ok: false, reason: "invalid-accretion-membership" };
+  }
+  const eligibility = validateFusionPair(
+    { ...parent, fusionId: null },
+    { ...candidate, fusionId: null },
+    { ...world, fusions: [] },
+    options
+  );
+  if (!eligibility.ok) return eligibility;
+  const architecture = (architectureOf(parent) + architectureOf(candidate)) * 0.5;
+  if (architecture < 0.67) return { ok: false, reason: "different-fusion-architecture" };
+  return { ok: true, reason: null };
 }
 
 export function detachParallelFusion(world, fusionId, reason = "detached") {
