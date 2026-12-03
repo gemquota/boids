@@ -391,3 +391,13 @@ test("4C dissolves cleanly when fewer than two members survive", () => {
   assert.equal(second.fusionId, null);
   assert.equal(second.fusionTopology, null);
 });
+
+test("parallel update skips render-only topologies without accessing a drawing context", () => {
+  const first = agent(1), second = agent(2);
+  const simulation = world([first, second]);
+  simulation.fusions.push({
+    id: 12, topology: "2C-hierarchical", state: "active",
+    rootId: 1, members: [1, 2], branches: [{ parentId: 1, childId: 2, depth: 1, attachmentIndex: 1 }]
+  });
+  assert.doesNotThrow(() => updateParallelFusion(simulation, 1));
+});
