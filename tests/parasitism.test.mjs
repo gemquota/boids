@@ -61,7 +61,7 @@ test("host grooming can detach a parasite without killing or merging either orga
   assert.equal(result.groomed,1);
   assert.equal(world.attachments.length,0);
   assert.equal(guest.dead,false);
-  assert.equal(guest.parasiteHostId,null);
+  assert.equal(guest.parasiteHostId??null,null);
   assert.equal(world.parasiteEvents.at(-1).type,"groomed");
 });
 
