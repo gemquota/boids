@@ -313,6 +313,27 @@ export function updateParallelFusion(world, dt = 1, {
 
   // Maintain existing composites before considering new contacts.
   for (const fusion of [...world.fusions]) {
+    if (fusion.topology === "2C-hierarchical" && fusion.state === "active") {
+      context.save();
+      context.strokeStyle = "rgba(152, 205, 255, 0.62)";
+      context.fillStyle = "rgba(152, 205, 255, 0.32)";
+      context.lineWidth = 1.5;
+      for (const branch of fusion.branches || []) {
+        const parent = byId.get(branch.parentId), child = byId.get(branch.childId);
+        if (!living(parent) || !living(child)) continue;
+        const anchor = parent.bodySegments?.[Math.min(branch.attachmentIndex, (parent.bodySegments?.length || 1) - 1)]
+          || sampleCentipedeTrail(parent.segmentTrail?.length ? parent.segmentTrail : [{ x: parent.x, y: parent.y }], branch.attachmentIndex * Math.max(2, radiusOf(parent) * 0.56));
+        context.beginPath();
+        context.moveTo(child.x, child.y);
+        context.lineTo(anchor.x, anchor.y);
+        context.stroke();
+        context.beginPath();
+        context.arc(anchor.x, anchor.y, 1.7, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.restore();
+      continue;
+    }
     if (fusion.topology === "1B-shared-trunk" && fusion.state === "active") {
       const leader = byId.get(fusion.leaderId), follower = byId.get(fusion.followerId);
       const junction = leader?.bodySegments?.[1];
