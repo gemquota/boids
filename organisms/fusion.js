@@ -1230,6 +1230,20 @@ function rebuildModularAnatomy(fusion) {
   // A removed module must not leave an isolated sub-colony. Add the shortest
   // deterministic flexible bridge between disconnected components.
   const connected = new Set([fusion.rootId]);
+  const expandConnected = () => {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const edge of edges) {
+        if (connected.has(edge.from) && !connected.has(edge.to)) {
+          connected.add(edge.to); changed = true;
+        } else if (connected.has(edge.to) && !connected.has(edge.from)) {
+          connected.add(edge.from); changed = true;
+        }
+      }
+    }
+  };
+  expandConnected();
   while (connected.size < fusion.modules.length) {
     let best = null;
     for (const a of fusion.modules) {
@@ -1246,6 +1260,7 @@ function rebuildModularAnatomy(fusion) {
     if (!best) break;
     edges.push({ from: best.a.id, to: best.b.id, type: "flexible-bridge", length: best.distance });
     connected.add(best.b.id);
+    expandConnected();
   }
   fusion.edges = edges;
   fusion.anatomy = {
