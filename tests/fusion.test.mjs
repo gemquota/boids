@@ -5,11 +5,14 @@ import { updateCombat } from "../organisms/predation.js";
 import {
   canParallelFuse,
   canSharedTrunkFuse,
+  canHierarchicalFuse,
   detachParallelFusion,
+  detachHierarchicalMember,
   parallelFusionSummary,
   updateParallelFusion,
   updateSharedTrunkFusion,
-  updateSharedTrunkGeometry
+  updateSharedTrunkGeometry,
+  updateHierarchicalFusion
 } from "../organisms/fusion.js";
 
 function agent(id, overrides = {}) {
@@ -102,7 +105,7 @@ test("fusion detaches cleanly when a member dies", () => {
 });
 
 test("parallel fusion gives each member a bounded mutual-defence benefit", () => {
-  const damageTaken = fused => {
+  const damageTaken = topology => {
     const attacker = agent(10, {
       x: 100, y: 100, bodySegments: [],
       traits: { aggression: 0, carnivory: 0, attack: 1, damage: 1, attackSpeed: 1, defense: 1 }
@@ -110,8 +113,8 @@ test("parallel fusion gives each member a bounded mutual-defence benefit", () =>
     const target = agent(11, {
       x: 103, y: 100, bodySegments: [],
       traits: { aggression: 0, carnivory: 0, attack: 1, damage: 1, attackSpeed: 1, defense: 1 },
-      fusionId: fused ? 7 : null,
-      fusionTopology: fused ? "1A-parallel" : null
+      fusionId: topology ? 7 : null,
+      fusionTopology: topology
     });
     const simulation = { agents: [attacker, target], width: 500, height: 500, tick: 1 };
     requestCombatIntent(attacker, target, "defense", 1, 10);
@@ -119,7 +122,9 @@ test("parallel fusion gives each member a bounded mutual-defence benefit", () =>
     return 1 - target.health;
   };
 
-  assert.ok(damageTaken(true) < damageTaken(false));
+  assert.ok(damageTaken("1A-parallel") < damageTaken(null));
+  assert.ok(damageTaken("1B-shared-trunk") < damageTaken("1A-parallel"));
+  assert.ok(damageTaken("2C-hierarchical") < damageTaken("1B-shared-trunk"));
 });
 
 test("parallel positioning keeps the follower inside world bounds", () => {
@@ -192,4 +197,104 @@ test("shared-trunk fusion detaches and restores independent body rendering when 
   assert.equal(simulation.fusions.length, 0);
   assert.equal(first.fusionRenderSegments ?? null, null);
   assert.equal(second.fusionRenderSegments ?? null, null);
+});
+
+test("fusion architecture genes select hierarchical topology 2C", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.85 };
+  const first = agent(1, { traits });
+  const second = agent(2, { x: 106, traits: { ...traits } });
+  const simulation = world([first, second]);
+
+  assert.equal(canParallelFuse(first, second, simulation).ok, false);
+  assert.equal(canSharedTrunkFuse(first, second, simulation).ok, false);
+  assert.equal(canHierarchicalFuse(first, second, simulation).ok, true);
+});
+
+test("2C accretes successive branches into an explicit hierarchy", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.85 };
+  const first = agent(1, { x: 100, y: 100, traits });
+  const second = agent(2, { x: 106, y: 100, traits: { ...traits } });
+  const third = agent(3, { x: 100, y: 112, traits: { ...traits } });
+  first.segmentTrail = [{ x: 100, y: 100 }, { x: 92, y: 100 }];
+  second.segmentTrail = [{ x: 106, y: 100 }, { x: 98, y: 100 }];
+  third.segmentTrail = [{ x: 100, y: 112 }, { x: 92, y: 112 }];
+  const simulation = world([first, second, third]);
+  simulation.width = 500;
+  simulation.height = 500;
+
+  for (let tick = 0; tick < 12; tick++) {
+    simulation.tick = tick;
+    updateHierarchicalFusion(simulation, 1, {
+      contactTicks: 2, minContactTicks: 1, contactDistance: 20
+    });
+  }
+
+  assert.equal(simulation.fusions.length, 1);
+  const fusion = simulation.fusions[0];
+  assert.equal(fusion.topology, "2C-hierarchical");
+  assert.deepEqual(fusion.members, [1, 2, 3]);
+  assert.equal(fusion.rootId, 1);
+  assert.equal(fusion.branches.length, 2);
+  assert.equal(fusion.anatomy.nodes.length, 3);
+  assert.equal(fusion.anatomy.edges.length, 2);
+  assert.ok(fusion.branches.some(edge => edge.parentId === 2 && edge.childId === 3 && edge.depth === 2));
+  assert.ok(fusion.members.every(id => simulation.agents.find(member => member.id === id).fusionId === fusion.id));
+});
+
+test("2C promotes a surviving child when the root is lost and reparents its descendants", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.85 };
+  const first = agent(1, { x: 100, y: 100, traits });
+  const second = agent(2, { x: 106, y: 100, traits: { ...traits } });
+  const third = agent(3, { x: 100, y: 112, traits: { ...traits } });
+  first.segmentTrail = [{ x: 100, y: 100 }, { x: 92, y: 100 }];
+  second.segmentTrail = [{ x: 106, y: 100 }, { x: 98, y: 100 }];
+  third.segmentTrail = [{ x: 100, y: 112 }, { x: 92, y: 112 }];
+  const simulation = world([first, second, third]);
+  simulation.width = 500;
+  simulation.height = 500;
+
+  for (let tick = 0; tick < 12; tick++) {
+    simulation.tick = tick;
+    updateHierarchicalFusion(simulation, 1, {
+      contactTicks: 2, minContactTicks: 1, contactDistance: 20
+    });
+  }
+
+  first.dead = true;
+  updateHierarchicalFusion(simulation, 1);
+  const fusion = simulation.fusions[0];
+  assert.equal(fusion.rootId, 2);
+  assert.deepEqual(fusion.members, [2, 3]);
+  assert.equal(fusion.branches.length, 1);
+  assert.equal(fusion.branches[0].parentId, 2);
+  assert.equal(fusion.branches[0].childId, 3);
+  assert.equal(second.fusionRole, "root");
+  assert.equal(third.fusionPartner, 2);
+});
+
+test("2C removes a branch and reconnects its descendants to the former parent", () => {
+  const traits = { maturity: 1, fusionAffinity: 0.5, coordination: 0.7, fusionArchitecture: 0.85 };
+  const first = agent(1, { x: 100, y: 100, traits });
+  const second = agent(2, { x: 106, y: 100, traits: { ...traits } });
+  const third = agent(3, { x: 100, y: 112, traits: { ...traits } });
+  first.segmentTrail = [{ x: 100, y: 100 }, { x: 92, y: 100 }];
+  second.segmentTrail = [{ x: 106, y: 100 }, { x: 98, y: 100 }];
+  third.segmentTrail = [{ x: 100, y: 112 }, { x: 92, y: 112 }];
+  const simulation = world([first, second, third]);
+  simulation.width = 500;
+  simulation.height = 500;
+
+  for (let tick = 0; tick < 12; tick++) {
+    simulation.tick = tick;
+    updateHierarchicalFusion(simulation, 1, {
+      contactTicks: 2, minContactTicks: 1, contactDistance: 20
+    });
+  }
+
+  assert.equal(detachHierarchicalMember(simulation, simulation.fusions[0].id, 2, "manual-test"), true);
+  assert.deepEqual(simulation.fusions[0].members, [1, 3]);
+  assert.equal(simulation.fusions[0].branches[0].parentId, 1);
+  assert.equal(simulation.fusions[0].branches[0].childId, 3);
+  assert.equal(second.fusionId ?? null, null);
+  assert.equal(third.fusionPartner, 1);
 });
