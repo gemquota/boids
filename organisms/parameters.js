@@ -1,6 +1,6 @@
 export const DEFAULT_SETTINGS=Object.freeze({
  selectionModel:"natural",environment:"temperate",separation:24,alignment:.035,cohesion:.0018,separationForce:.035,
- population:48,perception:76,maxSpeed:10,speed:1,
+ population:200,perception:76,maxSpeed:10,speed:1,
  visionRays:31,visionFov:150,visionPrecision:1.35,visionMemory:.992,visionUpdate:1,visionNoise:.15,
  plantDensity:2.5,foodAbundance:2.2,
  birthInterval:48,broodSize:7,
@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS=Object.freeze({
 });
 export const PARAMETER_GROUPS=Object.freeze([
  {name:"Population & movement",items:[
-  {key:"population",label:"Starting population",min:10,max:1200,step:10,unit:"organisms"},
+  {key:"population",label:"Starting population",min:10,max:200,step:10,unit:"organisms"},
   {key:"maxSpeed",label:"Movement speed ceiling",min:1,max:10,step:.1},
   {key:"perception",label:"Vision range",min:20,max:300,step:1,unit:"world units"},
   {key:"visionRays",label:"Vision ray count",min:3,max:64,step:1},
@@ -46,9 +46,13 @@ export function resolveSettings(saved={}){
   const legacyRange=(p.key==="maxSpeed"&&min===.4&&max===3)||(p.key==="perception"&&min===20&&max===150);
   const valid=Number.isFinite(min)&&Number.isFinite(max)&&min<max&&!legacyRange;
   bounds[p.key]=valid?{min,max}:{min:p.min,max:p.max};
+  if(p.key==="population"){bounds[p.key].min=Math.max(p.min,bounds[p.key].min);bounds[p.key].max=Math.min(200,bounds[p.key].max);if(bounds[p.key].min>=bounds[p.key].max)bounds[p.key]={min:p.min,max:200}}
   const value=Number(saved[p.key]);
   if(Number.isFinite(value))result[p.key]=Math.max(bounds[p.key].min,Math.min(bounds[p.key].max,value));
  }
+ // Hard migration guard: old saved populations and custom slider bounds must never exceed 200.
+ result.population=Math.max(10,Math.min(200,Number(result.population)||200));
+ bounds.population={min:10,max:200};
  // Migrate the old default speed ceiling instead of silently preserving its obsolete .78 value.
  if(saved.maxSpeed===.78)result.maxSpeed=10;
  // Upgrade the previous default sensory profile, while preserving deliberate user tuning.
