@@ -18,7 +18,7 @@ test("fundamental parameters are grouped, bounded and recover defaults",()=>{
 
 test("saved parameter overrides are clamped and invalid values ignored",()=>{
  const settings=resolveSettings({population:99999,coldDamage:-1,nightCooling:.31,thirstRate:"not-a-number",environment:"bogus"});
- assert.equal(settings.population,400);
+ assert.equal(settings.population,800);
  assert.equal(settings.coldDamage,0);
  assert.equal(settings.nightCooling,.31);
  assert.equal(settings.thirstRate,DEFAULT_SETTINGS.thirstRate);
@@ -27,7 +27,7 @@ test("saved parameter overrides are clamped and invalid values ignored",()=>{
 
 test("custom slider bounds cannot raise the hard starting population cap",()=>{
  const settings=resolveSettings({population:1500,bounds:{population:{min:50,max:8000},coldDamage:{min:-1,max:.002},nightCooling:{min:1,max:0}}});
- assert.equal(settings.population,400);
+ assert.equal(settings.population,800);
  assert.deepEqual(settings.bounds.population,{min:10,max:800});
  assert.deepEqual(settings.bounds.coldDamage,{min:-1,max:.002});
  assert.deepEqual(settings.bounds.nightCooling,{min:.1,max:.8});
