@@ -19,22 +19,22 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
  const coastline=Array.from({length:160},(_,i)=>{const angle=i/160*Math.PI*2,r=coastRadius(angle);return{x:(.5+Math.cos(angle)*.48*r)*width,y:(.5+Math.sin(angle)*.48*r)*height}});
  const isLand=(nx,ny)=>{const angle=Math.atan2((ny-.5)/.48,(nx-.5)/.48),distance=Math.hypot((nx-.5)/.48,(ny-.5)/.48);return distance<coastRadius(angle)};
  const lakeSpecs=[[.34,.035,.025],[.73,.022,.018]];
- for(const [x,rx,ry] of lakeSpecs)lakes.push({x:x*width,y:mainY(x)*height+.025*height,rx:rx*width,ry:ry*height});
+ for(let li=0;li<lakeSpecs.length;li++){const [x,rx,ry]=lakeSpecs[li],cx=x*width,cy=mainY(x)*height+.025*height,phase=seed*.017+li*2.31,outline=Array.from({length:48},(_,i)=>{const angle=i/48*Math.PI*2,warp=1+.105*Math.sin(angle*3+phase)+.055*Math.sin(angle*5-phase*.7)+.025*Math.sin(angle*9+phase*1.3);return{x:cx+Math.cos(angle)*rx*width*warp,y:cy+Math.sin(angle)*ry*height*warp}});lakes.push({x:cx,y:cy,rx:rx*width,ry:ry*height,outline,phase})}
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
   const nx=x/(cols-1),ny=y/(rows-1),latitude=Math.abs(ny-.5)*2;
   const mainDistance=Math.abs(ny-mainY(nx)),tributaryDistance=Math.min(...Array.from({length:profile.tributaries},(_,i)=>Math.abs(ny-tributaryY(i,nx))));
-  const inLake=lakes.some(l=>Math.pow((nx*width-l.x)/l.rx,2)+Math.pow((ny*height-l.y)/l.ry,2)<1);
+  const inLake=lakes.some(l=>{const dx=(nx*width-l.x)/l.rx,dy=(ny*height-l.y)/l.ry,angle=Math.atan2(dy,dx),edge=1+.105*Math.sin(angle*3+l.phase)+.055*Math.sin(angle*5-l.phase*.7)+.025*Math.sin(angle*9+l.phase*1.3);return Math.hypot(dx,dy)<edge});
   const land=isLand(nx,ny);
   const water=!land||mainDistance<.018||(nx>.14&&tributaryDistance<.009)||inLake;
   const elevation=clamp(.28+latitude*.2+mainDistance*.62+(random()-.5)*.12,0,1);
   const baseTemperature=clamp(0.98-latitude*.88+profile.temperature+(random()-.5)*.06,0,1);
   const baseMoisture=clamp((.24+(1-latitude)*.52)+(water?.28:Math.max(0,.34-Math.min(mainDistance,tributaryDistance)*3.2))+profile.moisture+(random()-.5)*.08,0,1);
-  fields.push({elevation,latitude,water,baseTemperature,baseMoisture,temperature:baseTemperature,moisture:baseMoisture,nutrients:clamp(.2+(water?.2:0)+profile.nutrients+random()*.45,0,1),light:.5});
+  const biome=water?"water":preset==="alpine"?(latitude>.48||elevation>.58?"alpine":"montane"):preset==="arid"?(baseMoisture<.32?"desert":"dry-scrub"):preset==="tropical"?(baseMoisture>.62?"tropical":"tropical-seasonal"):preset==="wetland"?(baseMoisture>.58?"wetland":"floodplain"):(latitude>.78?"alpine":baseMoisture>.72?"wetland":baseMoisture<.25?"dry-scrub":"temperate");fields.push({elevation,latitude,water,biome,baseTemperature,baseMoisture,temperature:baseTemperature,moisture:baseMoisture,nutrients:clamp(.2+(water?.2:0)+profile.nutrients+random()*.45,0,1),light:.5});
  }
  for(let i=0;i<cols;i++){const x=i/(cols-1),y=mainY(x);if(isLand(x,y))river.push({x:x*width,y:y*height})}
  const starts=[.16,.86,.32,.72],merges=[.48,.69,.84,.58],curves=[.08,-.09,.055,-.045];
  for(let index=0;index<profile.tributaries;index++){const path=[],start=starts[index],merge=merges[index],curve=curves[index];for(let i=0;i<=48;i++){const t=i/48,x=.12+(merge-.12)*t,y=start+(mainY(merge)-start)*t+Math.sin(t*Math.PI)*curve+.025*Math.sin(t*8*Math.PI+start*12)*(1-t);if(isLand(x,y))path.push({x:x*width,y:y*height})}if(path.length>1)tributaries.push(path)}
- const clouds=Array.from({length:36},(_,id)=>({id,x:random()*width,y:random()*height,vx:(.08+random()*.16)*(random()<.5?-1:1),scale:.7+random()*1.4,moisture:.35+random()*.6}));const environment={version:3,preset,width,height,cols,rows,fields,river,tributaries,lakes,clouds,seed,state,clock:0,dayLength:14400,nightCooling,seasonLength:72000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};updateHabitatRefugia(environment);return environment;
+ const clouds=Array.from({length:36},(_,id)=>({id,x:random()*width,y:random()*height,vx:(.08+random()*.16)*(random()<.5?-1:1),scale:.7+random()*1.4,moisture:.35+random()*.6}));const environment={version:4,preset,width,height,cols,rows,fields,river,tributaries,lakes,clouds,seed,state,clock:0,dayLength:14400,nightCooling,seasonLength:72000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};updateHabitatRefugia(environment);return environment;
 }
 export function sampleEnvironment(env,x,y){
  // Agent coordinates can briefly become non-finite during recovery from an invalid
