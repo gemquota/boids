@@ -1,6 +1,6 @@
 export const DEFAULT_SETTINGS=Object.freeze({
  selectionModel:"natural",environment:"temperate",separation:24,alignment:.035,cohesion:.0018,separationForce:.035,
- population:200,perception:76,maxSpeed:10,speed:1,
+ population:400,perception:76,maxSpeed:10,speed:1,
  visionRays:31,visionFov:150,visionPrecision:1.35,visionMemory:.992,visionUpdate:1,visionNoise:.15,
  plantDensity:2.5,foodAbundance:2.2,
  birthInterval:48,broodSize:7,
@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS=Object.freeze({
 });
 export const PARAMETER_GROUPS=Object.freeze([
  {name:"Population & movement",items:[
-  {key:"population",label:"Starting population",min:10,max:200,step:10,unit:"organisms"},
+  {key:"population",label:"Starting population",min:10,max:800,step:10,unit:"organisms"},
   {key:"maxSpeed",label:"Movement speed ceiling",min:1,max:10,step:.1},
   {key:"perception",label:"Vision range",min:20,max:300,step:1,unit:"world units"},
   {key:"visionRays",label:"Vision ray count",min:3,max:64,step:1},
