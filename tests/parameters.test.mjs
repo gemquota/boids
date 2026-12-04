@@ -92,4 +92,11 @@ test("huddling uses a capped local pocket instead of a population-wide centroid"
  assert.equal(localHuddleTarget(centre,[centre,near[0]],125,5,26),null,"a lone neighbour should not form a huddle pocket");
 });
 
-test("fusion starting population cannot exceed 200, including saved values and custom bounds",()=>{\n const migrated=resolveSettings({population:2000});\n assert.equal(migrated.population,200);\n assert.equal(migrated.bounds.population.max,200);\n const custom=resolveSettings({population:2000,bounds:{population:{min:10,max:5000}}});\n assert.equal(custom.population,200);\n assert.deepEqual(custom.bounds.population,{min:10,max:200});\n});\n
+test("fusion starting population cannot exceed 200, including saved values and custom bounds",()=>{
+ const migrated=resolveSettings({population:2000});
+ assert.equal(migrated.population,200);
+ assert.equal(migrated.bounds.population.max,200);
+ const custom=resolveSettings({population:2000,bounds:{population:{min:10,max:5000}}});
+ assert.equal(custom.population,200);
+ assert.deepEqual(custom.bounds.population,{min:10,max:200});
+});
