@@ -86,11 +86,11 @@ test("feeding groups create bounded physical contests when organisms crowd the s
 test("environment cycles through day and seasons and supplies watershed geography",()=>{
  const env=createEnvironment(800,600,7);assert.equal(env.tributaries.length,3);
  assert.equal(env.dayLength,14400);assert.equal(env.seasonLength,144000);
- advanceEnvironment(env,7200);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"06:00 is dawn");
- advanceEnvironment(env,7200);assert.ok(sampleEnvironment(env,400,300).daylight>.99,"12:00 is midday");
- advanceEnvironment(env,7200);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"18:00 is dusk");
- advanceEnvironment(env,7200);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"00:00 is midnight");
- advanceEnvironment(env,136800);assert.equal(env.day,5);assert.equal(Math.floor(env.season),1);
+ advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"06:00 is dawn");
+ advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight>.99,"12:00 is midday");
+ advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"18:00 is dusk");
+ advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"00:00 is midnight");
+ advanceEnvironment(env,57600);assert.equal(env.day,5);assert.equal(Math.floor(env.season),1);
  assert.ok(env.fields.some(f=>f.water));assert.ok(env.fields.some(f=>!f.water));
 });
 
@@ -184,4 +184,13 @@ test("detached meat is consumed on physical contact",()=>{
  const a={id:8,x:20,y:20,vx:0,vy:0,energy:.2,health:1,mass:1,baseMass:1,radius:3,traits:{attackSpeed:1}};
  const world={width:100,height:100,agents:[a],tick:1,meatChunks:[{x:20,y:20,vx:0,vy:0,mass:.1,radius:2,age:0}]};
  updateCombat(world,1,{random:()=>.99});assert.ok(a.energy>.2);assert.ok(a.acquiredMass>0);assert.ok(world.meatChunks[0].mass<.1);
+});
+
+test("plant growth recovers malformed node arrays and clamps an edge-case random index",()=>{
+ const genome=createPlantGenome(()=>.5),plant=germinatePlant(0,0,genome,()=>.5);
+ plant.energy=1.5;plant.nodes=[undefined,{id:NaN},{id:4,parent:null,x:0,y:0,length:2,angle:0,order:0}];plant.nextNodeId=NaN;
+ let calls=0;const edgeRandom=()=>calls++===0?0:1;
+ growPlant(plant,{light:.8,moisture:.8,temperature:.55,nutrients:1},1,edgeRandom);
+ assert.ok(plant.nodes.length>=1);assert.ok(plant.nodes.every(node=>Number.isFinite(node.id)));
+ assert.equal(new Set(plant.nodes.map(node=>node.id)).size,plant.nodes.length);
 });
