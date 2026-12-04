@@ -31,13 +31,15 @@ export function growPlant(plant,environment,dt=1,random=Math.random){
  const cap=Math.min(72,5+Math.floor(plant.energy*24*t.branching*regulate(1)));
  if(plant.energy>.52&&plant.nodes.length<cap&&random()<Math.min(.9,gain*55+(.0004*t.branching*regulate(1)))*dt){
   const childCounts=new Map();for(const node of plant.nodes)if(node.parent!=null)childCounts.set(node.parent,(childCounts.get(node.parent)||0)+1);const parents=plant.nodes.filter(parent=>(childCounts.get(parent.id)||0)<6);
-  const parent=parents.length?parents[Math.floor(random()*parents.length)]:plant.nodes[0];
-  if(!parent)return{spores:0,stress,biomass:0};
+  const parentPool=parents.length?parents:plant.nodes;
+  const parentIndex=Math.min(parentPool.length-1,Math.max(0,Math.floor((Number(random())||0)*parentPool.length)));
+  const parent=parentPool[parentIndex]||plant.nodes[0];
+  if(!parent||!Number.isFinite(parent.id))return{spores:0,stress,biomass:0};
   const occupied=new Set(plant.nodes.filter(node=>node.parent===parent.id).map(node=>node.direction));
   const available=[0,1,2,3,4,5].filter(direction=>!occupied.has(direction));
   if(available.length){
    const direction=available[Math.floor(random()*available.length)],angle=direction*Math.PI/3,length=2.8+t.growth*5;
-   plant.nodes.push({id:plant.nextNodeId++,parent:parent.id,x:parent.x+Math.cos(angle)*length,y:parent.y+Math.sin(angle)*length,length,angle,direction,age:0,order:parent.order+1,fruit:random()<.035?{food:.22,energy:3.8}:null});
+   plant.nodes.push({id:plant.nextNodeId++,parent:parent.id,x:(Number(parent.x)||0)+Math.cos(angle)*length,y:(Number(parent.y)||0)+Math.sin(angle)*length,length,angle,direction,age:0,order:(Number(parent.order)||0)+1,fruit:random()<.035?{food:.22,energy:3.8}:null});
    plant.energy-=.012;
   }
  }
