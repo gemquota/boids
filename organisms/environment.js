@@ -34,7 +34,7 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
  for(let i=0;i<cols;i++){const x=i/(cols-1),y=mainY(x);if(isLand(x,y))river.push({x:x*width,y:y*height})}
  const starts=[.16,.86,.32,.72],merges=[.48,.69,.84,.58],curves=[.08,-.09,.055,-.045];
  for(let index=0;index<profile.tributaries;index++){const path=[],start=starts[index],merge=merges[index],curve=curves[index];for(let i=0;i<=48;i++){const t=i/48,x=.12+(merge-.12)*t,y=start+(mainY(merge)-start)*t+Math.sin(t*Math.PI)*curve+.025*Math.sin(t*8*Math.PI+start*12)*(1-t);if(isLand(x,y))path.push({x:x*width,y:y*height})}if(path.length>1)tributaries.push(path)}
- const environment={version:2,preset,width,height,cols,rows,fields,river,tributaries,lakes,seed,state,clock:0,dayLength:14400,nightCooling,seasonLength:72000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};updateHabitatRefugia(environment);return environment;
+ const clouds=Array.from({length:36},(_,id)=>({id,x:random()*width,y:random()*height,vx:(.08+random()*.16)*(random()<.5?-1:1),scale:.7+random()*1.4,moisture:.35+random()*.6}));const environment={version:3,preset,width,height,cols,rows,fields,river,tributaries,lakes,clouds,seed,state,clock:0,dayLength:14400,nightCooling,seasonLength:72000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};updateHabitatRefugia(environment);return environment;
 }
 export function sampleEnvironment(env,x,y){
  // Agent coordinates can briefly become non-finite during recovery from an invalid
