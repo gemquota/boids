@@ -18,7 +18,7 @@ test("fundamental parameters are grouped, bounded and recover defaults",()=>{
 
 test("saved parameter overrides are clamped and invalid values ignored",()=>{
  const settings=resolveSettings({population:99999,coldDamage:-1,nightCooling:.31,thirstRate:"not-a-number",environment:"bogus"});
- assert.equal(settings.population,200);
+ assert.equal(settings.population,400);
  assert.equal(settings.coldDamage,0);
  assert.equal(settings.nightCooling,.31);
  assert.equal(settings.thirstRate,DEFAULT_SETTINGS.thirstRate);
@@ -26,9 +26,9 @@ test("saved parameter overrides are clamped and invalid values ignored",()=>{
 });
 
 test("custom slider bounds persist and clamp their parameter values",()=>{
- const settings=resolveSettings({population:1500,bounds:{population:{min:50,max:2000},coldDamage:{min:-1,max:.002},nightCooling:{min:1,max:0}}});
- assert.equal(settings.population,200);
- assert.deepEqual(settings.bounds.population,{min:50,max:200});
+ const settings=resolveSettings({population:1500,bounds:{population:{min:50,max:8000},coldDamage:{min:-1,max:.002},nightCooling:{min:1,max:0}}});
+ assert.equal(settings.population,400);
+ assert.deepEqual(settings.bounds.population,{min:50,max:800});
  assert.deepEqual(settings.bounds.coldDamage,{min:-1,max:.002});
  assert.deepEqual(settings.bounds.nightCooling,{min:.1,max:.8});
 });
@@ -69,7 +69,7 @@ test("dawn cold stress is buffered and huddling reduces thermal energy loss",asy
 
 
 test("default ecosystem starts with a balanced population, forage reserve and movement ceiling",()=>{
- const settings=resolveSettings();assert.equal(settings.population,200);assert.equal(settings.plantDensity,2.5);assert.equal(settings.foodAbundance,2.2);assert.equal(settings.coldDamage,.0001);assert.equal(settings.thirstRate,.00016);assert.equal(settings.maxSpeed,10);
+ const settings=resolveSettings();assert.equal(settings.population,400);assert.equal(settings.plantDensity,2.5);assert.equal(settings.foodAbundance,2.2);assert.equal(settings.coldDamage,.0001);assert.equal(settings.thirstRate,.00016);assert.equal(settings.maxSpeed,10);
 });
 
 
@@ -92,11 +92,11 @@ test("huddling uses a capped local pocket instead of a population-wide centroid"
  assert.equal(localHuddleTarget(centre,[centre,near[0]],125,5,26),null,"a lone neighbour should not form a huddle pocket");
 });
 
-test("fusion starting population cannot exceed 200, including saved values and custom bounds",()=>{
+test("fusion starting population cannot exceed 800, including saved values and custom bounds",()=>{
  const migrated=resolveSettings({population:2000});
- assert.equal(migrated.population,200);
- assert.equal(migrated.bounds.population.max,200);
+ assert.equal(migrated.population,800);
+ assert.equal(migrated.bounds.population.max,800);
  const custom=resolveSettings({population:2000,bounds:{population:{min:10,max:5000}}});
- assert.equal(custom.population,200);
- assert.deepEqual(custom.bounds.population,{min:10,max:200});
+ assert.equal(custom.population,800);
+ assert.deepEqual(custom.bounds.population,{min:10,max:800});
 });
