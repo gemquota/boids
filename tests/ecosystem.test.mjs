@@ -135,7 +135,9 @@ test("ancestral boids are herbivores and carnivory is a rare inherited mutation"
 
 test("environment creates an irregular island with open ocean around the coast",()=>{
  const env=createEnvironment(1000,700,22),at=(x,y)=>env.fields[Math.min(env.rows-1,Math.floor(y*env.rows))*env.cols+Math.min(env.cols-1,Math.floor(x*env.cols))];
- assert.equal(env.version,3);
+ assert.equal(env.version,4);
+ assert.ok(env.lakes.length>=2&&env.lakes.every(l=>l.outline?.length>=32));
+ assert.ok(env.fields.some(f=>f.biome&&f.biome!=="water"));
  for(const [x,y] of [[.02,.5],[.98,.5],[.5,.02],[.5,.98],[.02,.02],[.98,.98]])assert.equal(at(x,y).water,true);
  for(const [x,y] of [[.5,.35],[.2,.5],[.8,.4],[.5,.2],[.5,.8]])assert.equal(at(x,y).water,false);
  assert.ok(env.coastline.length>=128);
