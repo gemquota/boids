@@ -13,7 +13,7 @@ Scoring: **0 absent**, **0.5 partial**, **1 implemented and verified**. Implemen
 | C05 | Physical collisions and damped bounce | Behaviour | 0.5 | Optional post-movement collision solver with mass-weighted separation and damped impulses; edge cases and long-run stability still need verification |
 | C06 | Predator/prey and trophic behaviour | Ecology | 0.5 | Grazing exists; predation/trophic dynamics incomplete |
 | C07 | Temperature, moisture and nutrient gradients | Ecology | 0.5 | Seeded fields exist; ecological response is basic |
-| C08 | Habitat suitability, refugia and fragmentation | Ecology | 0 | Not implemented |
+| C08 | Habitat suitability, refugia and fragmentation | Ecology | 0.5 | Climate/nutrient suitability is evaluated per field; connected suitable cells are classified into refugia, fragmentation is quantified, and organisms incur additional energy stress in poor habitat. Automated grid/connectivity tests added |
 | C09 | Resource depletion and regeneration | Ecology | 0.5 | Plant biomass regrows and is grazed; spatial resource model incomplete |
 | C10 | Plant morphology and developmental growth | Organisms | 0.5 | Independent plant genomes drive branching node growth and environmental response; richer morphologies remain |
 | C11 | Plant morph variants and branching inheritance | Organisms | 0.5 | Plant trait/regulatory chromosomes inherit and mutate; broader morph families remain |
@@ -36,6 +36,6 @@ Scoring: **0 absent**, **0.5 partial**, **1 implemented and verified**. Implemen
 | L04 | Experiment comparison and research exports | Labs | 0.5 | Read-only population, lineage and snapshot comparison APIs; no experiment runner yet |
 | L05 | Trait history and lineage exploration | Labs | 0.5 | Bounded fauna/flora phenotype history, periodic averages and trend series; interactive lineage exploration remains |
 
-**Current weighted snapshot:** 24 partial rows at 0.5 credit, 3 fully implemented and verified rows at 1.0 credit, 2 absent rows, 29 total: `(24 × 0.5 + 3) / 29 = 51.7%`. This is implementation-credit arithmetic, not a claim that 50% of the old application has been visually reproduced. The three full-credit rows have focused deterministic tests; broader sustained-runtime and manual UI verification remain outstanding. Kinship is implemented and covered by tests, but remains partial until longer-horizon population behaviour is validated.
+**Current weighted snapshot:** 25 partial rows at 0.5 credit, 3 fully implemented and verified rows at 1.0 credit, 1 absent row, 29 total: `(25 × 0.5 + 3) / 29 = 53.4%`. This is implementation-credit arithmetic, not a claim that 50% of the old application has been visually reproduced. The three full-credit rows have focused deterministic tests; broader sustained-runtime and manual UI verification remain outstanding. Kinship and habitat suitability/refugia are implemented and covered by focused tests, but remain partial until longer-horizon population behaviour is validated.
 
 **Scoring policy:** report the sum of row scores divided by the fixed row count, alongside implementation/verification caveats. Do not translate source-code volume, planned work, or unverified UI claims into parity.
