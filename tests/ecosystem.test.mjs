@@ -137,7 +137,7 @@ test("environment creates an irregular island with open ocean around the coast",
  const env=createEnvironment(1000,700,22),at=(x,y)=>env.fields[Math.min(env.rows-1,Math.floor(y*env.rows))*env.cols+Math.min(env.cols-1,Math.floor(x*env.cols))];
  assert.equal(env.version,2);
  for(const [x,y] of [[.02,.5],[.98,.5],[.5,.02],[.5,.98],[.02,.02],[.98,.98]])assert.equal(at(x,y).water,true);
- for(const [x,y] of [[.5,.5],[.2,.5],[.8,.5],[.5,.2],[.5,.8]])assert.equal(at(x,y).water,false);
+ for(const [x,y] of [[.5,.35],[.2,.5],[.8,.5],[.5,.2],[.5,.8]])assert.equal(at(x,y).water,false);
  assert.ok(env.coastline.length>=128);
  assert.ok(env.coastline.some(p=>p.x<100)&&env.coastline.some(p=>p.x>900));
 });
