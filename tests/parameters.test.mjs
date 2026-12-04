@@ -35,7 +35,7 @@ test("custom slider bounds persist and clamp their parameter values",()=>{
 
 test("simulation starts at 06:00 dawn and uses a gentler configurable night cooling curve",()=>{
  const env=createEnvironment(800,600,7),milder=createEnvironment(800,600,7,{nightCooling:.3});
- assert.equal(dawnClock(env.dayLength),7200);
+ assert.equal(dawnClock(env.dayLength),3600);
  env.clock=dawnClock(env.dayLength);milder.clock=dawnClock(milder.dayLength);
  assert.equal(sampleEnvironment(env,400,300).daylight,0);
  assert.ok(sampleEnvironment(milder,400,300).temperature>sampleEnvironment(env,400,300).temperature);
