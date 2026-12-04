@@ -24,19 +24,48 @@ export function growPlant(plant,environment,dt=1,random=Math.random){
  const waterFit=Math.max(.05,1-Math.abs(water-t.waterAffinity)*.9+t.rooting*(1-water)*.18),lightFit=Math.max(.05,1-Math.abs(light-t.lightAffinity)*.9+(1-light)*t.shadeTolerance*.35),stress=Math.max(0,.22-water*t.droughtTolerance*.5);
  const gain=Math.max(0,t.growth*regulate(0)*.00135*waterFit*lightFit*(.35+nutrients)*Math.max(.1,1-Math.abs(temp-.55)))*dt;
  plant.energy=Math.max(0,Math.min(1.5,(plant.energy||0)+gain-stress*.0006*dt));plant.age+=dt;plant.sporeCooldown-=dt;
+ for(const node of plant.nodes)node.age=(node.age||0)+dt;
  const cap=Math.min(72,5+Math.floor(plant.energy*24*t.branching*regulate(1)));
  if(plant.energy>.52&&plant.nodes.length<cap&&random()<Math.min(.9,gain*55+(.0004*t.branching*regulate(1)))*dt){
-  const parent=plant.nodes[Math.floor(random()*plant.nodes.length)]||plant.nodes[0],side=random()<.5?-1:1,angle=parent.angle+side*(.25+random()*.8);
-  plant.nodes.push({id:plant.nextNodeId++,parent:parent.id,x:parent.x+Math.cos(angle)*parent.length,y:parent.y+Math.sin(angle)*parent.length,length:2.8+t.growth*5,angle,age:0,order:parent.order+1,fruit:random()<.035?{food:.22,energy:3.8}:null});plant.energy-=.012;
+  const childCounts=new Map();for(const node of plant.nodes)if(node.parent!=null)childCounts.set(node.parent,(childCounts.get(node.parent)||0)+1);const parents=plant.nodes.filter(parent=>(childCounts.get(parent.id)||0)<6);
+  const parent=parents[Math.floor(random()*parents.length)]||plant.nodes[0];
+  const occupied=new Set(plant.nodes.filter(node=>node.parent===parent.id).map(node=>node.direction));
+  const available=[0,1,2,3,4,5].filter(direction=>!occupied.has(direction));
+  if(available.length){
+   const direction=available[Math.floor(random()*available.length)],angle=direction*Math.PI/3,length=2.8+t.growth*5;
+   plant.nodes.push({id:plant.nextNodeId++,parent:parent.id,x:parent.x+Math.cos(angle)*length,y:parent.y+Math.sin(angle)*length,length,angle,direction,age:0,order:parent.order+1,fruit:random()<.035?{food:.22,energy:3.8}:null});
+   plant.energy-=.012;
+  }
  }
- let spores=0;if(plant.energy>.7&&plant.sporeCooldown<=0&&random()<t.sporeRate*regulate(5)*.08*dt){spores=1;plant.energy-=.12;plant.sporeCooldown=100+random()*180}
- return{spores,stress,biomass:plant.nodes.reduce((n,node)=>n+node.length*.015,0)};
+ return{spores:0,stress,biomass:plant.nodes.reduce((n,node)=>n+node.length*.015,0)};
 }
 
 export function classifyPlantStage(plant){
- const age=plant.age||0,life=(plant.traits?.longevity||1)*26000;
+ const age=plant.age||0,life=(plant.traits?.longevity||1)*12*28800;
  if(age<100)return"seedling";
  if(age<650)return"juvenile";
  if(age>life*.76)return"senescent";
  return"mature";
+}
+
+const clampPhenology=(value,min,max)=>Math.max(min,Math.min(max,value));
+export function advancePlantPhenology(plant,dt=1,dayLength=28800){
+ const length=Math.max(1,Number(dayLength)||28800),before=plant.phenologyTicks||0;
+ plant.phenologyTicks=before+Math.max(0,dt);
+ const cycle=length*8,previousCycle=Math.floor(before/cycle),currentCycle=Math.floor(plant.phenologyTicks/cycle);
+ const cycleTick=plant.phenologyTicks%cycle,day=Math.floor(cycleTick/length),dayProgress=(cycleTick%length)/length;
+ const releaseSpores=currentCycle>previousCycle;
+ plant.phenologyCycle=currentCycle;plant.phenologyDay=day;plant.phenologyProgress=dayProgress;
+ if(releaseSpores)plant.lastSporeCycle=currentCycle;
+ return plantPhenology(plant,length,releaseSpores);
+}
+export function plantPhenology(plant,dayLength=28800,releaseSpores=false){
+ const length=Math.max(1,Number(dayLength)||28800),cycle=(plant.phenologyTicks||0)%(length*8);
+ const day=Math.floor(cycle/length),progress=(cycle%length)/length;
+ const base=clampPhenology(Number(plant.traits?.pigment??145),0,360);
+ const bloom=clampPhenology(cycle/(length*6),0,1),hue=(base+(28-base)*bloom+360)%360;
+ const tubeProgress=day<6?0:day===6?progress:1;
+ const daylight=clampPhenology(Number(plant.currentDaylight??.5),0,1);
+ const glow=day===6?clampPhenology((.28-daylight)/.28,0,1)*tubeProgress:0;
+ return{day,progress,hue,bloom,tubeProgress,glow,releaseSpores};
 }
