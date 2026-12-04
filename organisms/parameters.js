@@ -50,9 +50,9 @@ export function resolveSettings(saved={}){
   const value=Number(saved[p.key]);
   if(Number.isFinite(value))result[p.key]=Math.max(bounds[p.key].min,Math.min(bounds[p.key].max,value));
  }
- // Hard migration guard: old saved populations and custom slider bounds must never exceed 200.
+ // Hard migration guard: old saved populations and custom slider bounds must never exceed 800.
  result.population=Math.max(10,Math.min(800,Number(result.population)||400));
- bounds.population={min:10,max:200};
+ bounds.population={min:10,max:800};
  // Migrate the old default speed ceiling instead of silently preserving its obsolete .78 value.
  if(saved.maxSpeed===.78)result.maxSpeed=10;
  // Upgrade the previous default sensory profile, while preserving deliberate user tuning.
