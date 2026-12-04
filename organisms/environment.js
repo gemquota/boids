@@ -16,23 +16,23 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
  const coastWidth=width*profile.coast,coastDepth=Math.min(width,height)*.075,fields=[],river=[],tributaries=[],lakes=[];
  const coastRadius=(angle)=>.91+.055*Math.sin(3*angle+seed*.013)+.032*Math.sin(7*angle-seed*.021)+.018*Math.sin(13*angle+seed*.009)-.105*Math.exp(-Math.pow((angle-(.72+seed%17*.012))/.19,2))-.075*Math.exp(-Math.pow((angle-(3.8+seed%11*.014))/.16,2))+.055*Math.exp(-Math.pow((angle-(2.25+seed%13*.01))/.14,2));
  const coastline=Array.from({length:160},(_,i)=>{const angle=i/160*Math.PI*2,r=coastRadius(angle);return{x:(.5+Math.cos(angle)*.48*r)*width,y:(.5+Math.sin(angle)*.48*r)*height}});
+ const isLand=(nx,ny)=>{const angle=Math.atan2((ny-.5)/.48,(nx-.5)/.48),distance=Math.hypot((nx-.5)/.48,(ny-.5)/.48);return distance<coastRadius(angle)};
  const lakeSpecs=[[.34,.035,.025],[.73,.022,.018]];
  for(const [x,rx,ry] of lakeSpecs)lakes.push({x:x*width,y:mainY(x)*height+.025*height,rx:rx*width,ry:ry*height});
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
   const nx=x/(cols-1),ny=y/(rows-1),latitude=Math.abs(ny-.5)*2;
   const mainDistance=Math.abs(ny-mainY(nx)),tributaryDistance=Math.min(...Array.from({length:profile.tributaries},(_,i)=>Math.abs(ny-tributaryY(i,nx))));
   const inLake=lakes.some(l=>Math.pow((nx*width-l.x)/l.rx,2)+Math.pow((ny*height-l.y)/l.ry,2)<1);
-  const coastAngle=Math.atan2((ny-.5)/.48,(nx-.5)/.48),coastDistance=Math.hypot((nx-.5)/.48,(ny-.5)/.48);
-  const land=coastDistance<coastRadius(coastAngle);
+  const land=isLand(nx,ny);
   const water=!land||mainDistance<.018||(nx>.14&&tributaryDistance<.009)||inLake;
   const elevation=clamp(.28+latitude*.2+mainDistance*.62+(random()-.5)*.12,0,1);
   const baseTemperature=clamp(1-latitude*.62+profile.temperature+(random()-.5)*.06,0,1);
   const baseMoisture=clamp(.16+(water?.68:Math.max(0,.48-Math.min(mainDistance,tributaryDistance)*5))+profile.moisture+(random()-.5)*.08,0,1);
   fields.push({elevation,latitude,water,baseTemperature,baseMoisture,temperature:baseTemperature,moisture:baseMoisture,nutrients:clamp(.2+(water?.2:0)+profile.nutrients+random()*.45,0,1),light:.5});
  }
- for(let i=0;i<cols;i++){const x=i/(cols-1);river.push({x:x*width,y:mainY(x)*height})}
+ for(let i=0;i<cols;i++){const x=i/(cols-1),y=mainY(x);if(isLand(x,y))river.push({x:x*width,y:y*height})}
  const starts=[.16,.86,.32,.72],merges=[.48,.69,.84,.58],curves=[.08,-.09,.055,-.045];
- for(let index=0;index<profile.tributaries;index++){const path=[],start=starts[index],merge=merges[index],curve=curves[index];for(let i=0;i<=24;i++){const t=i/24,x=.12+(merge-.12)*t,y=start+(mainY(merge)-start)*t+Math.sin(t*Math.PI)*curve+.025*Math.sin(t*8*Math.PI+start*12)*(1-t);path.push({x:x*width,y:y*height})}tributaries.push(path)}
+ for(let index=0;index<profile.tributaries;index++){const path=[],start=starts[index],merge=merges[index],curve=curves[index];for(let i=0;i<=48;i++){const t=i/48,x=.12+(merge-.12)*t,y=start+(mainY(merge)-start)*t+Math.sin(t*Math.PI)*curve+.025*Math.sin(t*8*Math.PI+start*12)*(1-t);if(isLand(x,y))path.push({x:x*width,y:y*height})}if(path.length>1)tributaries.push(path)}
  return{version:2,preset,width,height,cols,rows,fields,river,tributaries,lakes,seed,state,clock:0,dayLength:28800,nightCooling,seasonLength:144000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};
 }
 export function sampleEnvironment(env,x,y){
