@@ -1,5 +1,5 @@
 name: Deploy Boids site
-# Rebuild the live site from the validated parity and fusion branches. Population cap fix included.
+# Rebuild the live site from validated parity and fusion branches. Includes guarded plant-node recovery and the 14,400-tick day cycle.
 on:
   push:
     branches: [main, reboot/parity-25, reboot/fusion-7c-modular]
