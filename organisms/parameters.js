@@ -46,12 +46,12 @@ export function resolveSettings(saved={}){
   const legacyRange=(p.key==="maxSpeed"&&min===.4&&max===3)||(p.key==="perception"&&min===20&&max===150);
   const valid=Number.isFinite(min)&&Number.isFinite(max)&&min<max&&!legacyRange;
   bounds[p.key]=valid?{min,max}:{min:p.min,max:p.max};
-  if(p.key==="population"){bounds[p.key].min=Math.max(p.min,bounds[p.key].min);bounds[p.key].max=Math.min(200,bounds[p.key].max);if(bounds[p.key].min>=bounds[p.key].max)bounds[p.key]={min:p.min,max:200}}
+  if(p.key==="population"){bounds[p.key].min=Math.max(p.min,bounds[p.key].min);bounds[p.key].max=Math.min(800,bounds[p.key].max);if(bounds[p.key].min>=bounds[p.key].max)bounds[p.key]={min:p.min,max:800}}
   const value=Number(saved[p.key]);
   if(Number.isFinite(value))result[p.key]=Math.max(bounds[p.key].min,Math.min(bounds[p.key].max,value));
  }
  // Hard migration guard: old saved populations and custom slider bounds must never exceed 200.
- result.population=Math.max(10,Math.min(200,Number(result.population)||200));
+ result.population=Math.max(10,Math.min(800,Number(result.population)||400));
  bounds.population={min:10,max:200};
  // Migrate the old default speed ceiling instead of silently preserving its obsolete .78 value.
  if(saved.maxSpeed===.78)result.maxSpeed=10;
