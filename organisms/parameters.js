@@ -42,12 +42,12 @@ export const PARAMETER_GROUPS=Object.freeze([
 export function resolveSettings(saved={}){
  const result={...DEFAULT_SETTINGS},bounds={};
  for(const group of PARAMETER_GROUPS)for(const p of group.items){
-  const candidate=saved.bounds?.[p.key]||{},min=Number(candidate.min),rawMax=Number(candidate.max),max=p.key==="population"?Math.min(200,rawMax):rawMax;
+  const candidate=saved.bounds?.[p.key]||{},min=Number(candidate.min),rawMax=Number(candidate.max),max=p.key==="population"?Math.min(800,rawMax):rawMax;
   const legacyRange=(p.key==="maxSpeed"&&min===.4&&max===3)||(p.key==="perception"&&min===20&&max===150);
   const valid=Number.isFinite(min)&&Number.isFinite(max)&&min<max&&!legacyRange;
-  bounds[p.key]=valid?{min:p.key==="population"?Math.min(200,min):min,max}:{min:p.min,max:p.max};
+  bounds[p.key]=valid?{min:p.key==="population"?Math.min(800,min):min,max}:{min:p.min,max:p.max};
   const value=Number(saved[p.key]);
-  if(Number.isFinite(value))result[p.key]=Math.max(bounds[p.key].min,Math.min(p.key==="population"?200:bounds[p.key].max,value));
+  if(Number.isFinite(value))result[p.key]=Math.max(bounds[p.key].min,Math.min(p.key==="population"?800:bounds[p.key].max,value));
  }
  // Migrate the old default speed ceiling instead of silently preserving its obsolete .78 value.
  if(saved.maxSpeed===.78)result.maxSpeed=10;
