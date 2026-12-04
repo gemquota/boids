@@ -26,17 +26,30 @@ jobs:
           path: reboot-src
           ref: reboot/parity-25
           fetch-depth: 0
+      - name: Check out fusion biology preview
+        uses: actions/checkout@v4
+        with:
+          path: fusion-src
+          ref: reboot/fusion-7c-modular
+          fetch-depth: 0
       - name: Test reboot
         working-directory: reboot-src
         run: |
           node --check app.js
           npm test
-      - name: Assemble both versions
+      - name: Test fusion biology preview
+        working-directory: fusion-src
         run: |
-          mkdir -p _site/v2
+          node --check app.js
+          npm test
+      - name: Assemble legacy site, v2 and isolated fusion preview
+        run: |
+          mkdir -p _site/v2/fusion-preview
           git -C current archive HEAD | tar -xf - -C _site
           git -C reboot-src archive HEAD | tar -xf - -C _site/v2
+          git -C fusion-src archive HEAD | tar -xf - -C _site/v2/fusion-preview
           rm -rf _site/.old _site/.github _site/v2/.old _site/v2/.github
+          rm -rf _site/v2/fusion-preview/.old _site/v2/fusion-preview/.github
           touch _site/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5
