@@ -1,7 +1,7 @@
 name: Deploy Boids site
 on:
   push:
-    branches: [main, reboot/parity-25]
+    branches: [main, reboot/parity-25, reboot/fusion-7c-modular]
   workflow_dispatch:
 permissions:
   contents: read
