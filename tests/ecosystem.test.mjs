@@ -85,7 +85,7 @@ test("feeding groups create bounded physical contests when organisms crowd the s
 
 test("environment cycles through day and seasons and supplies watershed geography",()=>{
  const env=createEnvironment(800,600,7);assert.equal(env.tributaries.length,3);
- assert.equal(env.dayLength,14400);assert.equal(env.seasonLength,144000);
+ assert.equal(env.dayLength,14400);assert.equal(env.seasonLength,72000);
  advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"06:00 is dawn");
  advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight>.99,"12:00 is midday");
  advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"18:00 is dusk");
