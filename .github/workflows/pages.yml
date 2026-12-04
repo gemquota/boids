@@ -1,5 +1,5 @@
 name: Deploy Boids site
-# Rebuild the live site from validated parity and fusion branches. Includes 16x viewport world dimensions, whole-world minimum zoom, 32x maximum zoom, a 400-organism start and polar weather.
+# Rebuild the live site from validated parity and fusion branches. Includes square habitat cells, zoomed-out organism density, 8-20 varied plant patches, irregular lakes and distinct biome palettes.
 on:
   push:
     branches: [main, reboot/parity-25, reboot/fusion-7c-modular]
