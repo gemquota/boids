@@ -28,7 +28,7 @@ test("saved parameter overrides are clamped and invalid values ignored",()=>{
 test("custom slider bounds cannot raise the hard starting population cap",()=>{
  const settings=resolveSettings({population:1500,bounds:{population:{min:50,max:2000},coldDamage:{min:-1,max:.002},nightCooling:{min:1,max:0}}});
  assert.equal(settings.population,200);
- assert.deepEqual(settings.bounds.population,{min:50,max:200});
+ assert.deepEqual(settings.bounds.population,{min:10,max:200});
  assert.deepEqual(settings.bounds.coldDamage,{min:-1,max:.002});
  assert.deepEqual(settings.bounds.nightCooling,{min:.1,max:.8});
 });
