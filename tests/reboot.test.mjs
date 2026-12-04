@@ -1,4 +1,4 @@
-import test from"node:test";import assert from"node:assert/strict";import{createWorld,stepWorld,snapshotWorld}from"../core/simulation.js";import{createHabitat,sampleHabitat,updateEcology}from"../organisms/ecology.js";import{inheritTraits}from"../organisms/genetics.js";import{summarize}from"../labs/observatory.js";
+import test from"node:test";import assert from"node:assert/strict";import{createWorld,stepWorld,snapshotWorld,restoreWorld,randomWorld}from"../core/simulation.js";import{createHabitat,sampleHabitat,updateEcology}from"../organisms/ecology.js";import{inheritTraits}from"../organisms/genetics.js";import{summarize}from"../labs/observatory.js";
 test("core seeds a 500-agent world deterministically",()=>{const a=createWorld(800,600,500,42),b=createWorld(800,600,500,42);assert.equal(a.agents.length,500);assert.deepEqual(a.agents,b.agents)});
 test("core advances and keeps agents inside toroidal bounds",()=>{const w=createWorld(400,300,80,5);stepWorld(w,1,{reproduction:false});assert.equal(w.tick,1);for(const a of w.agents){assert.ok(a.x>=0&&a.x<400);assert.ok(a.y>=0&&a.y<300)}});
 test("reproduction uses the optional two-parent inheritance adapter",()=>{const w=createWorld(500,400,24,11);let pair=null;stepWorld(w,1,{birthInterval:1,birthsPerCycle:1,maxPopulation:100,inheritTraits:(a,b)=>{pair=[a,b];return{...a,hue:(a.hue+b.hue)/2}}});assert.ok(pair);assert.equal(w.births,1);assert.equal(w.agents.length,25)});
@@ -34,3 +34,51 @@ test("organism centres stay far enough inside the boundary to keep their head sp
 test("energy starvation leaves a consumable carcass instead of silently removing the organism",()=>{const w=createWorld(200,160,1,4),a=w.agents[0];a.energy=.00001;a.mass=1.4;stepWorld(w,1,{reproduction:false,energyCost:()=>({total:.1})});assert.equal(w.agents.length,1);assert.equal(w.agents[0].dead,true);assert.equal(w.agents[0].energy,0);assert.equal(w.deaths,1);assert.equal(w.agents[0].initialMass,1.4)});
 
 test("configured movement ceiling is a hard speed cap even with maximum thrust",()=>{const w=createWorld(1000,1000,1,4),a=w.agents[0];a.x=500;a.y=500;a.vx=1;a.vy=0;a.traits.speed=2;stepWorld(w,1,{maxSpeed:10,reproduction:false,behaviour:()=>({turn:0,thrust:1.75})});assert.ok(Math.hypot(w.agents[0].vx,w.agents[0].vy)<=10+1e-9)});
+
+
+test("world snapshots restore as independent validated runtime state",()=>{
+ const original=createWorld(640,480,32,71),snapshot=snapshotWorld(original),restored=restoreWorld(JSON.stringify(snapshot));
+ assert.deepEqual(restored,snapshot);
+ restored.agents[0].x=-10;
+ assert.notEqual(original.agents[0].x,-10);
+ assert.throws(()=>restoreWorld({width:0,height:10,tick:0,seed:1,state:1,nextId:0,agents:[]}),/dimensions/);
+ assert.throws(()=>restoreWorld({...snapshot,agents:[snapshot.agents[0],snapshot.agents[0]]}),/duplicate/);
+});
+
+test("restored worlds continue deterministically through reproduction",()=>{
+ const first=createWorld(640,480,24,91);
+ for(const a of first.agents)a.energy=1.6;
+ const second=restoreWorld(snapshotWorld(first));
+ const settingsFor=world=>({
+  birthInterval:4,birthsPerCycle:1,maxPopulation:80,
+  inheritTraits:(a,b)=>inheritTraits(a,b,()=>randomWorld(world))
+ });
+ for(let tick=0;tick<48;tick++){
+  stepWorld(first,1,settingsFor(first));
+  stepWorld(second,1,settingsFor(second));
+ }
+ assert.deepEqual(snapshotWorld(first),snapshotWorld(second));
+ assert.ok(first.births>0);
+});
+
+
+test("reproductive mate choice applies species-shared fitness scores",async()=>{
+ const{updateReproduction}=await import("../organisms/reproduction.js");
+ const w=createWorld(500,400,3,33),[female,largeSpeciesMate,smallSpeciesMate]=w.agents;
+ for(const a of w.agents){a.age=1500;a.energy=2;a.sex="male"}female.sex="female";
+ female.x=100;female.y=100;largeSpeciesMate.x=102;largeSpeciesMate.y=100;smallSpeciesMate.x=104;smallSpeciesMate.y=100;
+ w.speciesState={species:[{id:1,members:[female.id,largeSpeciesMate.id,3,4],size:4},{id:2,members:[smallSpeciesMate.id],size:1}]};
+ updateReproduction(w,1,{random:()=>.5,selectionScore:a=>a.id===largeSpeciesMate.id ? .25 : 1});
+ assert.equal(female.matePartner,smallSpeciesMate.id);
+});
+
+
+test("birth expression receives normalized site environment and newborn stage",async()=>{
+ const{updateReproduction}=await import("../organisms/reproduction.js");
+ const world={width:300,height:200,nextId:3,births:0,agents:[
+  {id:1,age:100,energy:1,sex:"female",x:100,y:100,traits:{},pregnancy:{fatherId:2,remaining:0,clutchSize:1},parents:[]},
+  {id:2,age:100,energy:1,sex:"male",x:110,y:100,traits:{},parents:[]}
+ ]};let seen;
+ updateReproduction(world,1,{random:()=>0,environmentAt:()=>({temperature:.75,daylight:.5,moisture:.25,nutrients:.8}),expressTraits:(genome,traits,context)=>{seen=context;return{...traits,contextual:true}}});
+ const child=world.agents.find(a=>a.id===3);assert.ok(child);assert.equal(child.traits.contextual,true);assert.equal(seen.temperature,.5);assert.equal(seen.light,0);assert.equal(seen.moisture,-.5);assert.equal(seen.nutrients,.6000000000000001);assert.equal(seen.development,-1);
+});
