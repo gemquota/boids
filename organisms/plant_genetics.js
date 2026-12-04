@@ -20,6 +20,9 @@ export function germinatePlant(x,y,genome,random=Math.random){
  return{id:Math.floor(random()*0x7fffffff),x,y,age:0,energy:.45,health:1,genome,traits:genome.traits,nodes:[{id:0,parent:null,x:0,y:0,length:2,angle:-Math.PI/2,age:0,order:0}],nextNodeId:1,sporeCooldown:120,kind:"plant"};
 }
 export function growPlant(plant,environment,dt=1,random=Math.random){
+ plant.nodes=Array.isArray(plant.nodes)?plant.nodes.filter(node=>node&&Number.isFinite(node.id)):[];
+ if(!plant.nodes.length){plant.nodes=[{id:0,parent:null,x:0,y:0,length:2,angle:-Math.PI/2,age:0,order:0}];plant.nextNodeId=Math.max(1,Number(plant.nextNodeId)||1)}
+ else if(!Number.isFinite(plant.nextNodeId))plant.nextNodeId=Math.max(...plant.nodes.map(node=>node.id))+1;
  const t=plant.traits||defaults,reg=(plant.genome?.regulators||[]),regulate=i=>Math.max(.2,1+(reg.find(g=>g.target===i)?.value||0)),light=environment.light??.5,water=environment.moisture??.5,temp=environment.temperature??.5,nutrients=environment.nutrients??.5;
  const waterFit=Math.max(.05,1-Math.abs(water-t.waterAffinity)*.9+t.rooting*(1-water)*.18),lightFit=Math.max(.05,1-Math.abs(light-t.lightAffinity)*.9+(1-light)*t.shadeTolerance*.35),stress=Math.max(0,.22-water*t.droughtTolerance*.5);
  const gain=Math.max(0,t.growth*regulate(0)*.00135*waterFit*lightFit*(.35+nutrients)*Math.max(.1,1-Math.abs(temp-.55)))*dt;
@@ -28,7 +31,8 @@ export function growPlant(plant,environment,dt=1,random=Math.random){
  const cap=Math.min(72,5+Math.floor(plant.energy*24*t.branching*regulate(1)));
  if(plant.energy>.52&&plant.nodes.length<cap&&random()<Math.min(.9,gain*55+(.0004*t.branching*regulate(1)))*dt){
   const childCounts=new Map();for(const node of plant.nodes)if(node.parent!=null)childCounts.set(node.parent,(childCounts.get(node.parent)||0)+1);const parents=plant.nodes.filter(parent=>(childCounts.get(parent.id)||0)<6);
-  const parent=parents[Math.floor(random()*parents.length)]||plant.nodes[0];
+  const parent=parents.length?parents[Math.floor(random()*parents.length)]:plant.nodes[0];
+  if(!parent)return{spores:0,stress,biomass:0};
   const occupied=new Set(plant.nodes.filter(node=>node.parent===parent.id).map(node=>node.direction));
   const available=[0,1,2,3,4,5].filter(direction=>!occupied.has(direction));
   if(available.length){
@@ -41,7 +45,7 @@ export function growPlant(plant,environment,dt=1,random=Math.random){
 }
 
 export function classifyPlantStage(plant){
- const age=plant.age||0,life=(plant.traits?.longevity||1)*12*28800;
+ const age=plant.age||0,life=(plant.traits?.longevity||1)*12*14400;
  if(age<100)return"seedling";
  if(age<650)return"juvenile";
  if(age>life*.76)return"senescent";
