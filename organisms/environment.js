@@ -1,3 +1,4 @@
+import{updateHabitatRefugia}from"./habitat.js";
 // Procedural landscape, branching watershed, latitude, seasons and day/night climate.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const ENVIRONMENT_PRESETS=Object.freeze({
@@ -33,7 +34,7 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
  for(let i=0;i<cols;i++){const x=i/(cols-1),y=mainY(x);if(isLand(x,y))river.push({x:x*width,y:y*height})}
  const starts=[.16,.86,.32,.72],merges=[.48,.69,.84,.58],curves=[.08,-.09,.055,-.045];
  for(let index=0;index<profile.tributaries;index++){const path=[],start=starts[index],merge=merges[index],curve=curves[index];for(let i=0;i<=48;i++){const t=i/48,x=.12+(merge-.12)*t,y=start+(mainY(merge)-start)*t+Math.sin(t*Math.PI)*curve+.025*Math.sin(t*8*Math.PI+start*12)*(1-t);if(isLand(x,y))path.push({x:x*width,y:y*height})}if(path.length>1)tributaries.push(path)}
- return{version:2,preset,width,height,cols,rows,fields,river,tributaries,lakes,seed,state,clock:0,dayLength:28800,nightCooling,seasonLength:144000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};
+ const environment={version:2,preset,width,height,cols,rows,fields,river,tributaries,lakes,seed,state,clock:0,dayLength:28800,nightCooling,seasonLength:144000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};updateHabitatRefugia(environment);return environment;
 }
 export function sampleEnvironment(env,x,y){
  // Agent coordinates can briefly become non-finite during recovery from an invalid
@@ -54,7 +55,7 @@ export function advanceEnvironment(env,dt=1){
  env.clock+=dt;env.day=Math.floor(env.clock/env.dayLength);env.year=Math.floor(env.clock/(env.seasonLength*4));env.season=(env.clock%(env.seasonLength*4))/env.seasonLength;
  const seasonIndex=Math.floor(env.season)%4,phase=(env.clock%env.seasonLength)/env.seasonLength,dayPhase=(env.clock%env.dayLength)/env.dayLength,solar=Math.max(0,Math.sin((dayPhase-.25)*Math.PI*2));
  env.daylight=solar;for(const f of env.fields){const seasonalRain=Math.sin(seasonIndex*Math.PI/2)*.035;f.light=solar*(1-f.latitude*.25);f.moisture=clamp(f.baseMoisture+seasonalRain+(f.water?.08:0),.02,1);f.temperature=clamp(f.baseTemperature+Math.sin(seasonIndex*Math.PI/2)*(.08+.16*f.latitude)-(1-solar)*(Number.isFinite(env.nightCooling)?env.nightCooling:.42),0,1)}
- return{day:env.day,year:env.year,season:seasonIndex,daylight:solar,seasonProgress:phase};
+ updateHabitatRefugia(env);return{day:env.day,year:env.year,season:seasonIndex,daylight:solar,seasonProgress:phase,refugia:env.refugia};
 }
 export function environmentSummary(env){
  const water=env.fields.filter(f=>f.water).length,mean=k=>env.fields.reduce((n,f)=>n+f[k],0)/env.fields.length;
