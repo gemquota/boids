@@ -1,5 +1,5 @@
 name: Deploy Boids site
-# Rebuild the live site from validated parity and fusion branches. Fusion preview uses an 8x default world and no population tile overlay; retain biome terrain, climate, centipede artwork and fusion systems.
+# Rebuild the live site from validated parity and fusion branches. Fusion preview uses an 8x default world, validated world-size presets, no population tile overlay, and a cache-busted runtime.
 on:
   push:
     branches: [main, reboot/parity-25, reboot/fusion-7c-modular]
