@@ -58,7 +58,7 @@ export function resolveSettings(saved={}){
  if(saved.visionMemory===.985)result.visionMemory=.992;
  if(saved.visionNoise===0)result.visionNoise=.15;
  result.bounds=bounds;
- const worldScale=Number(saved.worldScale);if([8,12,16,20,24,32].includes(worldScale))result.worldScale=worldScale;
+ const worldScale=Number(saved.worldScale);if([4,6,8,10,12,16].includes(worldScale))result.worldScale=worldScale;
  if(["natural","environmental","neutral"].includes(saved.selectionModel))result.selectionModel=saved.selectionModel;
  if(["temperate","tropical","arid","alpine","wetland"].includes(saved.environment))result.environment=saved.environment;
  return result;
