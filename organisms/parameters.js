@@ -1,5 +1,5 @@
 export const DEFAULT_SETTINGS=Object.freeze({
- selectionModel:"natural",environment:"temperate",worldScale:16,separation:24,alignment:.035,cohesion:.0018,separationForce:.035,
+ selectionModel:"natural",environment:"temperate",worldScale:8,separation:24,alignment:.035,cohesion:.0018,separationForce:.035,
  population:400,perception:76,maxSpeed:10,speed:1,
  visionRays:31,visionFov:150,visionPrecision:1.35,visionMemory:.992,visionUpdate:1,visionNoise:.15,
  plantDensity:2.5,foodAbundance:2.2,
