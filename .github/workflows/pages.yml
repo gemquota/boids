@@ -1,5 +1,5 @@
 name: Deploy Boids site
-# Rebuild the live site from validated parity and fusion branches. Includes square habitat cells, contrast-corrected population density map, zoom-tiered aggregation, configurable world scale, live zoom HUD, 8-20 varied plant patches, irregular lakes and distinct biome palettes (environment schema v4).
+# Rebuild the live site from validated parity and fusion branches. Fusion preview uses an 8x default world and no population tile overlay; retain biome terrain, climate, centipede artwork and fusion systems.
 on:
   push:
     branches: [main, reboot/parity-25, reboot/fusion-7c-modular]
