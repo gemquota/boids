@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - reboot/ecosystem-evolution
+      - reboot/fusion-7c-modular
     paths:
       - 'app.js'
       - 'index.html'
@@ -45,12 +46,29 @@ jobs:
         run: |
           node --check app.js
           npm test
-      - name: Assemble legacy root and v2
+      - name: Check out fusion preview
+        if: github.ref_name == 'reboot/fusion-7c-modular'
+        uses: actions/checkout@v4
+        with:
+          path: fusion-preview-src
+          ref: reboot/fusion-7c-modular
+          fetch-depth: 0
+      - name: Test fusion preview
+        if: github.ref_name == 'reboot/fusion-7c-modular'
+        working-directory: fusion-preview-src
+        run: |
+          node --check app.js
+          npm test
+      - name: Assemble legacy root, v2 and fusion preview
         run: |
           mkdir -p _site/v2
           git -C current archive HEAD | tar -xf - -C _site
           git -C reboot-src archive HEAD | tar -xf - -C _site/v2
-          rm -rf _site/.old _site/.github _site/v2/.old _site/v2/.github
+          if [ -d fusion-preview-src ]; then
+            mkdir -p _site/v2/fusion-preview
+            git -C fusion-preview-src archive HEAD | tar -xf - -C _site/v2/fusion-preview
+          fi
+          rm -rf _site/.old _site/.github _site/v2/.old _site/v2/.github _site/v2/fusion-preview/.old _site/v2/fusion-preview/.github
           touch _site/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5
