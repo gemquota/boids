@@ -108,6 +108,22 @@ function resetScenario(){
  });
  habitat=createEnvironment(worldW,worldH,world.seed,{cols:Math.max(8,Math.ceil(worldW/32)),rows:Math.max(8,Math.ceil(worldH/32)),preset:settings.environment,nightCooling:settings.nightCooling});
  habitat.clock=dawnClock(habitat.dayLength);applyScenarioWorld(scenario);habitat.plants=[];habitat.spores=[];habitat.sporesReleased=0;habitat.sporesGerminated=0;habitat.asexualBuds=0;habitat.plantDeaths=0;
+ for(const [index,definition] of (scenario.population.plants||[]).entries()){
+  const x=Math.max(0,Math.min(worldW,Number(definition.x)||0)),y=Math.max(0,Math.min(worldH,Number(definition.y)||0));
+  const genome=definition.genome&&typeof definition.genome==="object"?structuredClone(definition.genome):createPlantGenome(()=>randomWorld(world));
+  const plant=germinatePlant(x,y,genome,()=>randomWorld(world));
+  plant.id=Number.isInteger(definition.id)?definition.id:plant.id;
+  plant.age=Math.max(0,Number(definition.age)||0);plant.energy=Math.max(0,Number(definition.energy??.65));
+  plant.health=Math.max(0,Number(definition.health??1));plant.phenologyTicks=Math.max(0,Number(definition.phenologyTicks)||0);
+  if(Array.isArray(definition.nodes)&&definition.nodes.length){
+   plant.nodes=structuredClone(definition.nodes);
+   plant.nextNodeId=Math.max(Number(definition.nextNodeId)||0,...plant.nodes.map(node=>(Number(node.id)||0)+1));
+  }else if(Number.isInteger(definition.branches)&&definition.branches>0){
+   for(let branch=0;branch<Math.min(12,definition.branches);branch++){const angle=-Math.PI/2+(branch-(definition.branches-1)/2)*.55,length=3.5+(branch%3);plant.nodes.push({id:plant.nextNodeId++,parent:0,x:Math.cos(angle)*length,y:Math.sin(angle)*length,length,angle,direction:branch,age:plant.age,order:1,food:.8})}
+  }
+  plant.nodes.forEach(node=>{node.age=Math.max(Number(node.age)||0,plant.age)});
+  habitat.plants.push(plant);
+ }
  waterTargets=[];waterGrid=new Map();updateScenarioTides(true);history=createHistory({capacity:360,interval:15});
  world.fusions=[];world.fusionEvents=[];world.nextFusionId=1;
  for(const key of ["fusionContacts1A","fusionContacts1B","fusionContacts2C","fusionContacts4C","fusionContacts7C"])world[key]={};
