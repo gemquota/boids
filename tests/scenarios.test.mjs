@@ -79,3 +79,15 @@ test("scenario heightmaps require a complete normalized elevation grid", () => {
   assert.equal(result.valid, false);
   assert.ok(result.errors.some(error => error.includes("heightmap")));
 });
+
+test("innovation ledger mappings survive snapshot and restore", async () => {
+  const { createInnovationLedger } = await import("../organisms/neural.js");
+  const ledger = createInnovationLedger({ nextNodeId: 10, nextInnovation: 20 });
+  const innovation = ledger.connection(2, 7);
+  const split = ledger.split({ source: 2, destination: 7, innovation });
+  const restored = createInnovationLedger(ledger.snapshot());
+  assert.equal(restored.connection(2, 7), innovation);
+  assert.deepEqual(restored.split({ source: 2, destination: 7, innovation }), split);
+  assert.equal(restored.nextNodeId, ledger.nextNodeId);
+  assert.equal(restored.nextInnovation, ledger.nextInnovation);
+});
