@@ -130,3 +130,28 @@ test("scenario validation rejects neural connections to missing nodes", () => {
   assert.equal(result.valid, false);
   assert.ok(result.errors.some(error => error.includes("neural connection")));
 });
+
+test("mixed fusion stress scenario forms all five topologies in one simulation", async () => {
+  const fusion = await import("../organisms/fusion.js");
+  const scenario = createFusionScenarioSuite(88)[5];
+  const agents = scenario.population.centipedes.map(agent => ({
+    ...agent,
+    traits: { ...agent.traits },
+    segmentTrail: [{ x: agent.x, y: agent.y }, { x: agent.x - 8, y: agent.y }],
+    bodySegments: [{ x: agent.x, y: agent.y }, { x: agent.x - 4, y: agent.y }],
+    segmentAges: [...agent.segmentAges]
+  }));
+  const simulation = { width: scenario.world.width, height: scenario.world.height, agents, tick: 0, fusions: [], nextFusionId: 1 };
+  for (let tick = 0; tick < 180; tick++) {
+    simulation.tick = tick;
+    fusion.updateParallelFusion(simulation, 1, { contactTicks: 60, contactDistance: 20 });
+    fusion.updateSharedTrunkFusion(simulation, 1, { contactTicks: 60, contactDistance: 20 });
+    fusion.updateHierarchicalFusion(simulation, 1, { contactTicks: 60, minContactTicks: 1, contactDistance: 20 });
+    fusion.updateSerialFusion(simulation, 1, { contactTicks: 60, minContactTicks: 1, contactDistance: 20 });
+    fusion.updateModularFusion(simulation, 1, { contactTicks: 60, minContactTicks: 1, contactDistance: 20 });
+    fusion.updateSharedTrunkGeometry(simulation);
+  }
+  for (const topology of scenario.simulation.enabledFusionTopologies) {
+    assert.ok(simulation.fusions.some(item => item.topology === topology), `mixed scenario must form ${topology}`);
+  }
+});
