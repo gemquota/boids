@@ -194,3 +194,73 @@ export function createScenarioStore({ indexedDB = globalThis.indexedDB, database
     remove: id => transact("readwrite", store => store.delete(id))
   };
 }
+
+export const RUNTIME_SAVE_KIND = "boids-runtime-save";
+export const RUNTIME_SAVE_VERSION = 1;
+
+export function createRuntimeSave(snapshot, { id = `save-${Date.now()}`, name = "Untitled runtime save" } = {}) {
+  if (!snapshot?.world || !Array.isArray(snapshot.world.agents)
+    || !finite(snapshot.world.width) || !finite(snapshot.world.height)) {
+    throw new TypeError("Runtime save requires a world with finite dimensions and an agent array.");
+  }
+  if (!snapshot.habitat || !Array.isArray(snapshot.habitat.fields)) {
+    throw new TypeError("Runtime save requires a habitat field array.");
+  }
+  return {
+    kind: RUNTIME_SAVE_KIND, version: RUNTIME_SAVE_VERSION, id, name,
+    createdAt: new Date().toISOString(), tick: Number(snapshot.world.tick) || 0,
+    snapshot: clone(snapshot)
+  };
+}
+
+export function exportRuntimeSave(save, { pretty = true } = {}) {
+  const valid = importRuntimeSave(save);
+  return JSON.stringify(valid, null, pretty ? 2 : 0);
+}
+
+export function importRuntimeSave(input) {
+  const save = typeof input === "string" ? JSON.parse(input) : clone(input);
+  if (!save || save.kind !== RUNTIME_SAVE_KIND) throw new TypeError("Unsupported runtime save format.");
+  if (save.version !== RUNTIME_SAVE_VERSION) throw new RangeError(`Unsupported runtime save version: ${save.version}.`);
+  if (typeof save.id !== "string" || !save.id.trim()) throw new TypeError("Runtime save id is required.");
+  const snapshot = save.snapshot;
+  if (!snapshot?.world || !Array.isArray(snapshot.world.agents)
+    || !finite(snapshot.world.width) || !finite(snapshot.world.height)
+    || snapshot.world.width < 32 || snapshot.world.height < 32) {
+    throw new TypeError("Runtime save contains an invalid world.");
+  }
+  if (!snapshot.habitat || !Array.isArray(snapshot.habitat.fields)) throw new TypeError("Runtime save contains an invalid habitat.");
+  if (!snapshot.history || !Array.isArray(snapshot.history.samples)) throw new TypeError("Runtime save contains invalid history.");
+  return save;
+}
+
+export function createRuntimeSaveStore({ indexedDB = globalThis.indexedDB, databaseName = "boids-runtime-saves" } = {}) {
+  if (!indexedDB) throw new Error("IndexedDB is unavailable in this environment.");
+  const open = () => new Promise((resolve, reject) => {
+    const request = indexedDB.open(databaseName, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("saves")) db.createObjectStore("saves", { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Unable to open runtime save database."));
+  });
+  const transact = async (mode, operation) => {
+    const db = await open();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction("saves", mode);
+        const request = operation(tx.objectStore("saves"));
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Runtime save operation failed."));
+        tx.onabort = () => reject(tx.error || new Error("Runtime save transaction aborted."));
+      });
+    } finally { db.close(); }
+  };
+  return {
+    list: () => transact("readonly", store => store.getAll()),
+    get: id => transact("readonly", store => store.get(id)),
+    save: save => transact("readwrite", store => store.put(importRuntimeSave(save))),
+    remove: id => transact("readwrite", store => store.delete(id))
+  };
+}
