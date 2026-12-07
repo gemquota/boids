@@ -77,7 +77,6 @@ function applyScenarioWorld(scenario){
   field.baseMoisture=Number(terrain.moisture??field.baseMoisture??.5);field.moisture=field.baseMoisture;
   field.water=!land;field.biome=field.water?"water":"scenario-land";
  }
- updateScenarioTides(true);
 }
 function updateScenarioTides(force=false){
  if(!activeScenario)return;
@@ -109,7 +108,7 @@ function resetScenario(){
  });
  habitat=createEnvironment(worldW,worldH,world.seed,{cols:Math.max(8,Math.ceil(worldW/32)),rows:Math.max(8,Math.ceil(worldH/32)),preset:settings.environment,nightCooling:settings.nightCooling});
  habitat.clock=dawnClock(habitat.dayLength);applyScenarioWorld(scenario);habitat.plants=[];habitat.spores=[];habitat.sporesReleased=0;habitat.sporesGerminated=0;habitat.asexualBuds=0;habitat.plantDeaths=0;
- waterTargets=[];waterGrid=new Map();history=createHistory({capacity:360,interval:15});
+ waterTargets=[];waterGrid=new Map();updateScenarioTides(true);history=createHistory({capacity:360,interval:15});
  world.fusions=[];world.fusionEvents=[];world.nextFusionId=1;
  for(const key of ["fusionContacts1A","fusionContacts1B","fusionContacts2C","fusionContacts4C","fusionContacts7C"])world[key]={};
  const contacts={};
