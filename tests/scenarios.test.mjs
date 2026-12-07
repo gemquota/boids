@@ -55,3 +55,17 @@ test("unsupported schema versions fail closed", () => {
   scenario.schemaVersion = SCENARIO_SCHEMA_VERSION + 1;
   assert.throws(() => migrateScenario(scenario), /No migration path/);
 });
+
+test("runtime saves validate, export and import complete snapshots", async () => {
+  const { createRuntimeSave, exportRuntimeSave, importRuntimeSave } = await import("../core/scenarios.js");
+  const snapshot = {
+    world: { width: 320, height: 240, tick: 123, agents: [{ id: 1, x: 10, y: 20, traits: { fusionArchitecture: 0.9 } }] },
+    habitat: { fields: [{ water: false }] },
+    history: { samples: [{ tick: 120 }] },
+    settings: { speed: 2 },
+    camera: { x: 160, y: 120, zoom: 1 }
+  };
+  const save = createRuntimeSave(snapshot, { id: "test-save", name: "Fixture" });
+  assert.deepEqual(importRuntimeSave(exportRuntimeSave(save)), save);
+  assert.throws(() => importRuntimeSave({ ...save, version: 99 }), /Unsupported runtime save version/);
+});
