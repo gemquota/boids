@@ -34,7 +34,7 @@ function makeCentipede(id, x, y, architecture, overrides = {}) {
       fusionArchitecture: architecture, size: 1, speed: 0.5,
       metabolism: 0.5, fertility: 0.5
     },
-    genome: { chromosome: "scenario-fusion", genes: [] },
+    genome: "",
     neural: { nodes: [], connections: [] },
     reproductiveState: null, matePartner: null, fusionId: null,
     ...overrides
