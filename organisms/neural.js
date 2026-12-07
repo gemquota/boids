@@ -6,7 +6,8 @@ export function createInnovationLedger({nextNodeId=0,nextInnovation=0,connection
  return{
   connection(source,destination){const key=source+":"+destination;if(!connections.has(key))connections.set(key,nextInnovation++);return connections.get(key)},
   split(connection){if(!splits.has(connection.innovation)){const nodeId=nextNodeId++,incoming=this.connection(connection.source,nodeId),outgoing=this.connection(nodeId,connection.destination);splits.set(connection.innovation,{nodeId,incoming,outgoing})}return splits.get(connection.innovation)},
-  get nextNodeId(){return nextNodeId},get nextInnovation(){return nextInnovation}
+  get nextNodeId(){return nextNodeId},get nextInnovation(){return nextInnovation},
+  snapshot(){return{nextNodeId,nextInnovation,connectionEntries:[...connections],splitEntries:[...splits]}}
  }
 }
 
