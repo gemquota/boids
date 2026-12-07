@@ -52,16 +52,25 @@ function makeFusionScenario(topologies, { seed = 7301, name, description } = {})
   for (let topologyIndex = 0; topologyIndex < topologies.length; topologyIndex++) {
     const topology = topologies[topologyIndex];
     const architecture = FUSION_ARCHITECTURES[topology];
+    const formations = {
+      "1A-parallel": [[-5,0],[5,0],[-5,18],[5,18]],
+      "1B-shared-trunk": [[-5,0],[5,0],[-5,18],[5,18]],
+      "2C-hierarchical": [[0,0],[6,0],[0,12],[-6,0]],
+      "4C-serial": [[-9,0],[-3,0],[3,0],[9,0]],
+      "7C-modular": [[0,0],[6,0],[12,0],[6,10.4]]
+    }[topology];
     for (let cluster = 0; cluster < clusterCount; cluster++) {
       const centerX = 58 + cluster * 118;
       const centerY = topologies.length === 1 ? 130 : 26 + topologyIndex * 48;
       for (let member = 0; member < clusterSize; member++) {
-        const angle = member * Math.PI / 2 + random() * 0.12;
+        const [offsetX, offsetY] = formations[member];
+        const jitter = (random() - 0.5) * 0.25;
         centipedes.push(makeCentipede(
           id++,
-          centerX + Math.cos(angle) * 5,
-          centerY + Math.sin(angle) * 5,
-          architecture
+          centerX + offsetX + jitter,
+          centerY + offsetY - jitter,
+          architecture,
+          { vx: 1, vy: 0 }
         ));
       }
     }
