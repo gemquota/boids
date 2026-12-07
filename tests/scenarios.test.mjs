@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  SCENARIO_SCHEMA_VERSION, FUSION_ARCHITECTURES, seededRandom,
+  createFusionScenarioSuite, validateScenario, exportScenario, importScenario, migrateScenario
+} from "../core/scenarios.js";
+
+test("fusion suite contains each architecture individually and all five together", () => {
+  const suite = createFusionScenarioSuite(100);
+  assert.equal(suite.length, 6);
+  assert.deepEqual(suite.slice(0, 5).map(s => s.simulation.enabledFusionTopologies[0]), Object.keys(FUSION_ARCHITECTURES));
+  assert.deepEqual(suite[5].simulation.enabledFusionTopologies, Object.keys(FUSION_ARCHITECTURES));
+  for (const scenario of suite) assert.equal(validateScenario(scenario).valid, true);
+});
+
+test("fusion scenarios are compact and prefilled with mature compatible populations", () => {
+  const suite = createFusionScenarioSuite();
+  for (const scenario of suite) {
+    assert.ok(scenario.world.width < 500 && scenario.world.height < 500);
+    assert.ok(scenario.population.centipedes.length >= 16);
+    for (const topology of scenario.simulation.enabledFusionTopologies) {
+      const architecture = FUSION_ARCHITECTURES[topology];
+      const cohort = scenario.population.centipedes.filter(a => a.traits.fusionArchitecture === architecture);
+      assert.ok(cohort.length >= 2);
+      assert.ok(cohort.every(a => a.age >= 900 && a.energy >= 0.82 && a.health >= 0.45 && a.traits.fusionAffinity >= 0.12));
+    }
+  }
+});
+
+test("seeded random generator is repeatable", () => {
+  const a = seededRandom(42), b = seededRandom(42);
+  assert.deepEqual(Array.from({ length: 20 }, a), Array.from({ length: 20 }, b));
+});
+
+test("scenario export/import round-trips without data loss", () => {
+  const scenario = createFusionScenarioSuite(123)[5];
+  scenario.population.centipedes[0].traits.customGene = 0.314;
+  scenario.population.centipedes[0].neural.connections.push({ source: 1, destination: 2, weight: -0.77 });
+  const imported = importScenario(exportScenario(scenario));
+  assert.deepEqual(imported, scenario);
+});
+
+test("validation rejects malformed geometry, duplicate ids and invalid neural-ready entities", () => {
+  const scenario = createFusionScenarioSuite()[0];
+  scenario.world.landmasses[0].points[1] = [Infinity, 2];
+  scenario.population.centipedes[1].id = scenario.population.centipedes[0].id;
+  const result = validateScenario(scenario);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes("finite")));
+  assert.ok(result.errors.some(error => error.includes("duplicate")));
+});
+
+test("unsupported schema versions fail closed", () => {
+  const scenario = createFusionScenarioSuite()[0];
+  scenario.schemaVersion = SCENARIO_SCHEMA_VERSION + 1;
+  assert.throws(() => migrateScenario(scenario), /Unsupported schema version/);
+});
