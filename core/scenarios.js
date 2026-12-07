@@ -1,0 +1,190 @@
+export const SCENARIO_SCHEMA_VERSION = 1;
+export const SCENARIO_KIND = "boids-scenario";
+export const FUSION_ARCHITECTURES = Object.freeze({
+  "1A-parallel": 0.15,
+  "1B-shared-trunk": 0.5,
+  "2C-hierarchical": 0.78,
+  "4C-serial": 0.9,
+  "7C-modular": 0.97
+});
+
+const clone = value => structuredClone(value);
+const finite = value => typeof value === "number" && Number.isFinite(value);
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+export function seededRandom(seed = 1) {
+  let state = (Number(seed) >>> 0) || 1;
+  return () => {
+    state += 0x6D2B79F5;
+    let value = state;
+    value = Math.imul(value ^ value >>> 15, value | 1);
+    value ^= value + Math.imul(value ^ value >>> 7, value | 61);
+    return ((value ^ value >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function makeCentipede(id, x, y, architecture, overrides = {}) {
+  return {
+    id, kind: "centipede", x, y, vx: 0, vy: 0,
+    age: 1800, energy: 1.8, health: 1, dead: false,
+    segments: 6, segmentAges: Array(6).fill(1200),
+    juvenileScale: 1, massScale: 1, mass: 1, baseMass: 1, radius: 2,
+    traits: {
+      maturity: 1, fusionAffinity: 1, coordination: 1,
+      fusionArchitecture: architecture, size: 1, speed: 0.5,
+      metabolism: 0.5, fertility: 0.5
+    },
+    genome: { chromosome: "scenario-fusion", genes: [] },
+    neural: { nodes: [], connections: [] },
+    reproductiveState: null, matePartner: null, fusionId: null,
+    ...overrides
+  };
+}
+
+function makeFusionScenario(topologies, { seed = 7301, name, description } = {}) {
+  const random = seededRandom(seed);
+  const width = 360, height = 260;
+  const centipedes = [];
+  const perTopology = topologies.length === 1 ? 16 : 12;
+  let id = 1;
+  for (let topologyIndex = 0; topologyIndex < topologies.length; topologyIndex++) {
+    const topology = topologies[topologyIndex];
+    const architecture = FUSION_ARCHITECTURES[topology];
+    const columns = Math.ceil(perTopology / 2);
+    for (let pair = 0; pair < perTopology / 2; pair++) {
+      const x = 32 + (pair % columns) * 40 + topologyIndex * (topologies.length > 1 ? 2 : 0);
+      const y = 42 + Math.floor(pair / columns) * 52;
+      const angle = random() * Math.PI * 2;
+      const dx = Math.cos(angle) * 5, dy = Math.sin(angle) * 5;
+      centipedes.push(makeCentipede(id++, x, y, architecture));
+      centipedes.push(makeCentipede(id++, x + dx, y + dy, architecture));
+    }
+  }
+  const slug = topologies.length === 1 ? topologies[0] : "all-architectures";
+  return {
+    kind: SCENARIO_KIND,
+    schemaVersion: SCENARIO_SCHEMA_VERSION,
+    id: `fusion-${slug}`,
+    name: name || (topologies.length === 1 ? `${topologies[0]} fusion test` : "All five fusion architectures"),
+    description: description || "Compact, deterministic fusion stress-test world.",
+    tags: ["fusion", "stress-test", "deterministic"],
+    seed,
+    createdAt: null,
+    simulation: {
+      tickRate: 20, timeScale: 1, startPaused: false, maxTicks: 12000,
+      enabledSystems: {
+        fusion: true, reproduction: false, combat: false, plants: false,
+        spores: false, climate: false, weather: false, predation: false
+      },
+      enabledFusionTopologies: [...topologies],
+      fusionOptions: { contactTicks: 12, minContactTicks: 6, contactDistance: 20 }
+    },
+    world: {
+      width, height, wrap: false,
+      terrain: { mode: "uniform", elevation: 0.5, moisture: 0.5, temperature: 0.5 },
+      landmasses: [{ id: "mainland", type: "polygon", points: [[0,0],[width,0],[width,height],[0,height]] }],
+      tides: { enabled: false, meanLevel: 0, amplitude: 0, period: 2400, phase: 0 }
+    },
+    population: { centipedes, plants: [], entities: [] },
+    observation: {
+      camera: { x: width / 2, y: height / 2, zoom: 1 },
+      selectedEntityIds: [],
+      telemetry: ["fps", "population", "fusionEvents", "activeFusions", "fusionFailures"],
+      stopAfterFusionEvents: topologies.length === 1 ? 8 : 20
+    }
+  };
+}
+
+export function createFusionScenarioSuite(seed = 7301) {
+  const topologies = Object.keys(FUSION_ARCHITECTURES);
+  return [
+    ...topologies.map((topology, index) => makeFusionScenario([topology], { seed: seed + index })),
+    makeFusionScenario(topologies, { seed: seed + 5 })
+  ];
+}
+
+export function validateScenario(input) {
+  const errors = [];
+  if (!input || typeof input !== "object" || Array.isArray(input)) return { valid: false, errors: ["Scenario must be an object."] };
+  if (input.kind !== SCENARIO_KIND) errors.push("Unsupported scenario kind.");
+  if (input.schemaVersion !== SCENARIO_SCHEMA_VERSION) errors.push(`Unsupported schema version: ${input.schemaVersion}.`);
+  if (typeof input.id !== "string" || !input.id.trim()) errors.push("Scenario id is required.");
+  if (typeof input.name !== "string" || !input.name.trim()) errors.push("Scenario name is required.");
+  if (!finite(input.seed) || !Number.isInteger(input.seed)) errors.push("Scenario seed must be an integer.");
+  const world = input.world;
+  if (!world || !finite(world.width) || !finite(world.height) || world.width < 32 || world.height < 32) errors.push("World dimensions must be finite and at least 32 × 32.");
+  if (!Array.isArray(world?.landmasses)) errors.push("world.landmasses must be an array.");
+  else world.landmasses.forEach((landmass, index) => {
+    if (!landmass || typeof landmass.id !== "string" || !Array.isArray(landmass.points) || landmass.points.length < 3) errors.push(`Landmass ${index} needs an id and at least three points.`);
+    else landmass.points.forEach((point, pointIndex) => {
+      if (!Array.isArray(point) || point.length !== 2 || !point.every(finite)) errors.push(`Landmass ${index} point ${pointIndex} must contain finite x/y coordinates.`);
+    });
+  });
+  if (!input.simulation || !Array.isArray(input.simulation.enabledFusionTopologies) || !input.simulation.enabledFusionTopologies.length) errors.push("At least one fusion topology must be enabled.");
+  else for (const topology of input.simulation.enabledFusionTopologies) if (!(topology in FUSION_ARCHITECTURES)) errors.push(`Unknown fusion topology: ${topology}.`);
+  if (!input.population || !Array.isArray(input.population.centipedes)) errors.push("population.centipedes must be an array.");
+  else {
+    const ids = new Set();
+    input.population.centipedes.forEach((entity, index) => {
+      if (!entity || !Number.isInteger(entity.id) || ids.has(entity.id)) errors.push(`Centipede ${index} has a missing or duplicate integer id.`);
+      else ids.add(entity.id);
+      for (const key of ["x", "y", "age", "energy", "health", "mass", "radius"]) if (!finite(entity?.[key])) errors.push(`Centipede ${index} has an invalid ${key}.`);
+      if (!Number.isInteger(entity?.segments) || entity.segments < 1) errors.push(`Centipede ${index} has an invalid segment count.`);
+      if (!finite(entity?.traits?.fusionArchitecture) || entity.traits.fusionArchitecture < 0 || entity.traits.fusionArchitecture > 1) errors.push(`Centipede ${index} has an invalid fusion architecture gene.`);
+    });
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+export function exportScenario(scenario, { pretty = true } = {}) {
+  const validation = validateScenario(scenario);
+  if (!validation.valid) throw new TypeError(`Cannot export invalid scenario: ${validation.errors.join(" ")}`);
+  return JSON.stringify(scenario, null, pretty ? 2 : 0);
+}
+
+export function importScenario(serialized) {
+  const parsed = typeof serialized === "string" ? JSON.parse(serialized) : clone(serialized);
+  const validation = validateScenario(parsed);
+  if (!validation.valid) throw new TypeError(`Invalid scenario: ${validation.errors.join(" ")}`);
+  return parsed;
+}
+
+export function migrateScenario(input) {
+  const scenario = clone(input);
+  if (scenario.schemaVersion === SCENARIO_SCHEMA_VERSION) return importScenario(scenario);
+  throw new RangeError(`No migration path from scenario schema version ${scenario.schemaVersion}.`);
+}
+
+export function createScenarioStore({ indexedDB = globalThis.indexedDB, databaseName = "boids-scenarios", storeName = "records" } = {}) {
+  if (!indexedDB) throw new Error("IndexedDB is unavailable in this environment.");
+  const open = () => new Promise((resolve, reject) => {
+    const request = indexedDB.open(databaseName, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Unable to open scenario database."));
+  });
+  const transact = async (mode, operation) => {
+    const db = await open();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, mode);
+        const request = operation(tx.objectStore(storeName));
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Scenario storage operation failed."));
+        tx.onabort = () => reject(tx.error || new Error("Scenario storage transaction aborted."));
+      });
+    } finally { db.close(); }
+  };
+  return {
+    list: () => transact("readonly", store => store.getAll()),
+    get: id => transact("readonly", store => store.get(id)),
+    save: scenario => {
+      const valid = importScenario(scenario);
+      return transact("readwrite", store => store.put({ ...valid, updatedAt: new Date().toISOString() }));
+    },
+    remove: id => transact("readwrite", store => store.delete(id))
+  };
+}
