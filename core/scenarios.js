@@ -120,6 +120,14 @@ export function validateScenario(input) {
   const world = input.world;
   if (!world || !finite(world.width) || !finite(world.height) || world.width < 32 || world.height < 32) errors.push("World dimensions must be finite and at least 32 × 32.");
   if (!Array.isArray(world?.landmasses)) errors.push("world.landmasses must be an array.");
+  const heightmap = world?.terrain?.heightmap;
+  if (heightmap != null) {
+    if (!Number.isInteger(heightmap.width) || !Number.isInteger(heightmap.height) || heightmap.width < 2 || heightmap.height < 2
+      || !Array.isArray(heightmap.data) || heightmap.data.length !== heightmap.width * heightmap.height
+      || !heightmap.data.every(value => finite(value) && value >= 0 && value <= 1)) errors.push("terrain.heightmap must contain a complete normalized grid.");
+  }
+  const tides = world?.tides;
+  if (tides && ["meanLevel", "amplitude", "period", "phase"].some(key => !finite(tides[key]))) errors.push("Tide parameters must be finite numbers.");
   else world.landmasses.forEach((landmass, index) => {
     if (!landmass || typeof landmass.id !== "string" || !Array.isArray(landmass.points) || landmass.points.length < 3) errors.push(`Landmass ${index} needs an id and at least three points.`);
     else landmass.points.forEach((point, pointIndex) => {
