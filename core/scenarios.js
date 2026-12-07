@@ -161,7 +161,7 @@ export function validateScenario(input) {
       if (plant?.nodes != null && (!Array.isArray(plant.nodes) || plant.nodes.some(node => !Number.isInteger(node?.id) || !finite(node.x) || !finite(node.y)))) errors.push(`Plant ${index} has invalid branch nodes.`);
     });
   }
-  else {
+  if (Array.isArray(input.population?.centipedes)) {
     const ids = new Set();
     input.population.centipedes.forEach((entity, index) => {
       if (!entity || !Number.isInteger(entity.id) || ids.has(entity.id)) errors.push(`Centipede ${index} has a missing or duplicate integer id.`);
