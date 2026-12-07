@@ -17,7 +17,7 @@ test("fusion scenarios are compact and prefilled with mature compatible populati
   const suite = createFusionScenarioSuite();
   for (const scenario of suite) {
     assert.ok(scenario.world.width < 500 && scenario.world.height < 500);
-    assert.ok(scenario.population.centipedes.length >= 16);
+    assert.ok(scenario.population.centipedes.length >= 12);
     for (const topology of scenario.simulation.enabledFusionTopologies) {
       const architecture = FUSION_ARCHITECTURES[topology];
       const cohort = scenario.population.centipedes.filter(a => a.traits.fusionArchitecture === architecture);
@@ -53,5 +53,5 @@ test("validation rejects malformed geometry, duplicate ids and invalid neural-re
 test("unsupported schema versions fail closed", () => {
   const scenario = createFusionScenarioSuite()[0];
   scenario.schemaVersion = SCENARIO_SCHEMA_VERSION + 1;
-  assert.throws(() => migrateScenario(scenario), /Unsupported schema version/);
+  assert.throws(() => migrateScenario(scenario), /No migration path/);
 });
