@@ -91,3 +91,33 @@ test("innovation ledger mappings survive snapshot and restore", async () => {
   assert.equal(restored.nextNodeId, ledger.nextNodeId);
   assert.equal(restored.nextInnovation, ledger.nextInnovation);
 });
+
+test("each generated fusion scenario reaches its real fusion implementation", async () => {
+  const fusion = await import("../organisms/fusion.js");
+  const suite = createFusionScenarioSuite(77);
+  const updateByTopology = {
+    "1A-parallel": fusion.updateParallelFusion,
+    "1B-shared-trunk": fusion.updateSharedTrunkFusion,
+    "2C-hierarchical": fusion.updateHierarchicalFusion,
+    "4C-serial": fusion.updateSerialFusion,
+    "7C-modular": fusion.updateModularFusion
+  };
+  for (const scenario of suite.slice(0, 5)) {
+    const topology = scenario.simulation.enabledFusionTopologies[0];
+    const agents = scenario.population.centipedes.map(agent => ({
+      ...agent,
+      traits: { ...agent.traits },
+      segmentTrail: [{ x: agent.x, y: agent.y }, { x: agent.x - 8, y: agent.y }],
+      bodySegments: [{ x: agent.x, y: agent.y }, { x: agent.x - 4, y: agent.y }],
+      segmentAges: [...agent.segmentAges]
+    }));
+    const simulation = { width: scenario.world.width, height: scenario.world.height, agents, tick: 0, fusions: [], nextFusionId: 1 };
+    const update = updateByTopology[topology];
+    for (let tick = 0; tick < 30 && !simulation.fusions.some(item => item.topology === topology); tick++) {
+      simulation.tick = tick;
+      update(simulation, 1, { contactTicks: 2, minContactTicks: 1, contactDistance: 20, maxHeadingDifference: 1.2 });
+      if (topology === "1B-shared-trunk") fusion.updateSharedTrunkGeometry(simulation);
+    }
+    assert.ok(simulation.fusions.some(item => item.topology === topology), `${topology} preset must form a fusion in the live system`);
+  }
+});
