@@ -155,3 +155,28 @@ test("mixed fusion stress scenario forms all five topologies in one simulation",
     assert.ok(simulation.fusions.some(item => item.topology === topology), `mixed scenario must form ${topology}`);
   }
 });
+
+
+test("scenario plant populations preserve genomes, branch geometry and runtime placement", () => {
+  const scenario = createFusionScenarioSuite(901)[0];
+  scenario.population.plants = [{
+    id: 41, x: 120, y: 90, age: 240, energy: 0.9, health: 1,
+    genome: { traits: { growth: 0.7, branching: 0.8 } },
+    nodes: [
+      { id: 0, parent: null, x: 0, y: 0, length: 2, angle: -Math.PI / 2, age: 240, order: 0 },
+      { id: 1, parent: 0, x: 3, y: -4, length: 5, angle: -0.9, age: 180, order: 1 }
+    ],
+    nextNodeId: 2
+  }];
+  assert.equal(validateScenario(scenario).valid, true);
+  assert.deepEqual(importScenario(exportScenario(scenario)).population.plants, scenario.population.plants);
+});
+
+test("scenario validation rejects plants outside the world and malformed branch nodes", () => {
+  const scenario = createFusionScenarioSuite(902)[0];
+  scenario.population.plants = [{ id: 1, x: 999, y: 20, nodes: [{ id: "bad", x: 0, y: 0 }] }];
+  const result = validateScenario(scenario);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes("outside the world")));
+  assert.ok(result.errors.some(error => error.includes("branch nodes")));
+});
