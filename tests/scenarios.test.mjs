@@ -35,7 +35,7 @@ test("seeded random generator is repeatable", () => {
 test("scenario export/import round-trips without data loss", () => {
   const scenario = createFusionScenarioSuite(123)[5];
   scenario.population.centipedes[0].traits.customGene = 0.314;
-  scenario.population.centipedes[0].neural.connections.push({ source: 1, destination: 2, weight: -0.77 });
+  scenario.population.centipedes[0].neural.nodes.push({ id: 1, kind: "input" }, { id: 2, kind: "output" });\n  scenario.population.centipedes[0].neural.connections.push({ source: 1, destination: 2, weight: -0.77 });
   const imported = importScenario(exportScenario(scenario));
   assert.deepEqual(imported, scenario);
 });
@@ -120,4 +120,12 @@ test("each generated fusion scenario reaches its real fusion implementation", as
     }
     assert.ok(simulation.fusions.some(item => item.topology === topology), `${topology} preset must form a fusion in the live system`);
   }
+});
+
+test("scenario validation rejects neural connections to missing nodes", () => {
+  const scenario = createFusionScenarioSuite()[0];
+  scenario.population.centipedes[0].neural.connections.push({ source: 1, destination: 99, weight: 0.5 });
+  const result = validateScenario(scenario);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes("neural connection")));
 });
