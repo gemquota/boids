@@ -146,6 +146,21 @@ export function validateScenario(input) {
   if (!input.simulation || !Array.isArray(input.simulation.enabledFusionTopologies) || !input.simulation.enabledFusionTopologies.length) errors.push("At least one fusion topology must be enabled.");
   else for (const topology of input.simulation.enabledFusionTopologies) if (!(topology in FUSION_ARCHITECTURES)) errors.push(`Unknown fusion topology: ${topology}.`);
   if (!input.population || !Array.isArray(input.population.centipedes)) errors.push("population.centipedes must be an array.");
+  if (input.population && !Array.isArray(input.population.plants)) errors.push("population.plants must be an array.");
+  if (input.population && !Array.isArray(input.population.entities)) errors.push("population.entities must be an array.");
+  if (Array.isArray(input.population?.plants)) {
+    const plantIds = new Set();
+    input.population.plants.forEach((plant, index) => {
+      if (!plant || !finite(plant.x) || !finite(plant.y)) errors.push(`Plant ${index} needs finite x/y coordinates.`);
+      if (Number.isInteger(plant?.id)) {
+        if (plantIds.has(plant.id)) errors.push(`Plant ${index} has a duplicate id.`);
+        plantIds.add(plant.id);
+      }
+      if (finite(world?.width) && finite(world?.height) && finite(plant?.x) && finite(plant?.y)
+        && (plant.x < 0 || plant.x > world.width || plant.y < 0 || plant.y > world.height)) errors.push(`Plant ${index} position is outside the world.`);
+      if (plant?.nodes != null && (!Array.isArray(plant.nodes) || plant.nodes.some(node => !Number.isInteger(node?.id) || !finite(node.x) || !finite(node.y)))) errors.push(`Plant ${index} has invalid branch nodes.`);
+    });
+  }
   else {
     const ids = new Set();
     input.population.centipedes.forEach((entity, index) => {
