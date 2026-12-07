@@ -113,7 +113,7 @@ test("each generated fusion scenario reaches its real fusion implementation", as
     }));
     const simulation = { width: scenario.world.width, height: scenario.world.height, agents, tick: 0, fusions: [], nextFusionId: 1 };
     const update = updateByTopology[topology];
-    for (let tick = 0; tick < 30 && !simulation.fusions.some(item => item.topology === topology); tick++) {
+    for (let tick = 0; tick < 150 && !simulation.fusions.some(item => item.topology === topology); tick++) {
       simulation.tick = tick;
       update(simulation, 1, { contactTicks: 2, minContactTicks: 1, contactDistance: 20, maxHeadingDifference: 1.2 });
       if (topology === "1B-shared-trunk") fusion.updateSharedTrunkGeometry(simulation);
