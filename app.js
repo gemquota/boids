@@ -61,6 +61,31 @@ function reset(){
  evolution=createEvolutionAdapter({selection:{models:[settings.selectionModel||"natural"],context:{optima:{speed:1,perception:1,metabolism:1,fertility:1}}},random:()=>randomWorld(world),innovationLedger:createInnovationLedger({nextNodeId:41,nextInnovation:180})});
  speciesState={species:[],nextSpeciesId:1,extinctions:[]};camera={x:worldW/2,y:worldH/2,zoom:.25};clampCamera();selected=null;drawPanel()
 }
+function scenarioPointInPolygon(x,y,points){let inside=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [xi,yi]=points[i],[xj,yj]=points[j],cross=((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi+Number.EPSILON)+xi);if(cross)inside=!inside}return inside}
+function scenarioHeightAt(scenario,x,y){
+ const map=scenario.world.terrain?.heightmap;if(!map?.data?.length)return Number(scenario.world.terrain?.elevation??.5);
+ const gx=Math.max(0,Math.min(map.width-1,Math.floor(x/worldW*map.width))),gy=Math.max(0,Math.min(map.height-1,Math.floor(y/worldH*map.height)));
+ return Number(map.data[gy*map.width+gx]??.5);
+}
+function applyScenarioWorld(scenario){
+ const polygons=scenario.world.landmasses.filter(shape=>shape.type==="polygon"&&shape.points?.length>=3);
+ for(let index=0;index<habitat.fields.length;index++){
+  const field=habitat.fields[index],x=((index%habitat.cols)+.5)/habitat.cols*worldW,y=(Math.floor(index/habitat.cols)+.5)/habitat.rows*worldH;
+  const land=polygons.length?polygons.some(shape=>scenarioPointInPolygon(x,y,shape.points)):true,elevation=scenarioHeightAt(scenario,x,y),terrain=scenario.world.terrain||{};
+  field.scenarioLand=land;field.scenarioElevation=elevation;field.elevation=elevation;
+  field.baseTemperature=Number(terrain.temperature??field.baseTemperature??.5);field.temperature=field.baseTemperature;
+  field.baseMoisture=Number(terrain.moisture??field.baseMoisture??.5);field.moisture=field.baseMoisture;
+  field.water=!land;field.biome=field.water?"water":"scenario-land";
+ }
+ updateScenarioTides(true);
+}
+function updateScenarioTides(force=false){
+ if(!activeScenario)return;
+ const tide=activeScenario.world.tides||{},enabled=!!tide.enabled,period=Math.max(1,Number(tide.period)||2400),level=enabled?(Number(tide.meanLevel)||0)+(Number(tide.amplitude)||0)*Math.sin((world.tick/period)*Math.PI*2+(Number(tide.phase)||0)):0;
+ let changed=false;
+ for(const field of habitat.fields){const water=!field.scenarioLand||(enabled&&field.scenarioElevation<=level);if(field.water!==water){field.water=water;field.biome=water?"water":"scenario-land";changed=true}}
+ if(force||changed){waterTargets=habitat.fields.map((field,index)=>field.water?{id:-100000-index,x:((index%habitat.cols)+.5)*worldW/habitat.cols,y:(Math.floor(index/habitat.cols)+.5)*worldH/habitat.rows,vx:0,vy:0,radius:7,kind:"water"}:null).filter(Boolean);waterGrid=buildSpatialGrid(waterTargets,96)}
+}
 function resetScenario(){
  const scenario=activeScenario,definitions=scenario.population.centipedes;
  worldW=scenario.world.width;worldH=scenario.world.height;
@@ -83,7 +108,7 @@ function resetScenario(){
   seedCentipedeSprite(a);return a;
  });
  habitat=createEnvironment(worldW,worldH,world.seed,{cols:Math.max(8,Math.ceil(worldW/32)),rows:Math.max(8,Math.ceil(worldH/32)),preset:settings.environment,nightCooling:settings.nightCooling});
- habitat.clock=dawnClock(habitat.dayLength);habitat.plants=[];habitat.spores=[];habitat.sporesReleased=0;habitat.sporesGerminated=0;habitat.asexualBuds=0;habitat.plantDeaths=0;
+ habitat.clock=dawnClock(habitat.dayLength);applyScenarioWorld(scenario);habitat.plants=[];habitat.spores=[];habitat.sporesReleased=0;habitat.sporesGerminated=0;habitat.asexualBuds=0;habitat.plantDeaths=0;
  waterTargets=[];waterGrid=new Map();history=createHistory({capacity:360,interval:15});
  world.fusions=[];world.fusionEvents=[];world.nextFusionId=1;
  for(const key of ["fusionContacts1A","fusionContacts1B","fusionContacts2C","fusionContacts4C","fusionContacts7C"])world[key]={};
@@ -256,7 +281,7 @@ function loop(t){const dt=Math.min((t-last)/50||1,2);last=t;fpsFrames++;if(!fpsS
  if(activeScenario&&world.fusionEvents.length>=activeScenario.observation.stopAfterFusionEvents){running=false;const pause=$("#pause");if(pause)pause.textContent="Resume";}
  for(const a of world.agents){if(!a.segmentAges?.length)a.segmentAges=Array.from({length:Math.max(1,a.segments||1)},(_,segment)=>Math.max(0,(a.age||0)-segment*420));else if(a.segmentAges.length<(a.segments||1))while(a.segmentAges.length<(a.segments||1))a.segmentAges.push(0);for(let segment=0;segment<a.segmentAges.length;segment++)a.segmentAges[segment]+=dt;if(!a.bornInitialized){a.bornInitialized=true;if(a.parents){a.segments=1;a.segmentAges=[0];seedCentipedeSprite(a);a.segmentTrail=[];a.growthAccumulator=0;a.kind="centipede";a.juvenileScale=a.juvenileScale??1;a.health=1;a.injury=0;a.dead=false;a.senses=[];a.thirst=.1;a.activity=null;a.attachedPrey=null;a.massScale=a.juvenileScale??1;a.mass=phenotype(a.traits).mass*a.massScale**3;a.baseMass=phenotype(a.traits).mass}}const key=JSON.stringify(a.traits);if(a.phenotypeKey!==key){a.phenotype=phenotype(a.traits);a.radius=a.phenotype.radius;a.baseMass=a.phenotype.mass;a.mass=a.baseMass*(a.juvenileScale??1)**3;a.massScale=a.juvenileScale??1;a.phenotypeKey=key;if(a.age===0){a.health=1;a.injury=0;a.dead=false}}a.juvenileScale=Math.min(1,(a.juvenileScale??1)+dt/1000);a.massScale=a.juvenileScale*(1+((a.segments||1)-1)*.035+Math.cbrt(Math.max(0,a.acquiredMass||0)/Math.max(.01,a.baseMass||1))*.18);a.mass=a.baseMass*a.massScale**3;}
  if(!activeScenario){updateCombat(world,dt,{random:()=>randomWorld(world)});updateNeeds(dt)}
- if(!activeScenario)advanceEnvironment(habitat,dt);
+ if(!activeScenario)advanceEnvironment(habitat,dt);else updateScenarioTides();
  for(const p of habitat.plants){const env=sampleEnvironment(habitat,p.x,p.y);p.currentDaylight=env.daylight;growPlant(p,env,dt*.15,()=>randomWorld(world));const cycle=advancePlantPhenology(p,dt,habitat.dayLength);if(cycle.releaseSpores&&habitat.spores.length<8000){const genome=inheritPlantGenome(p.genome,p.genome,()=>randomWorld(world)),count=16+Math.floor(randomWorld(world)*18),wind=(randomWorld(world)-.5)*.12;for(let i=0;i<count&&habitat.spores.length<8000;i++){const angle=randomWorld(world)*Math.PI*2,speed=.035+randomWorld(world)*.19;habitat.spores.push({x:p.x+(randomWorld(world)-.5)*5,y:p.y+(randomWorld(world)-.5)*5,vx:Math.cos(angle)*speed+wind,vy:Math.sin(angle)*speed,age:0,genome,cloudId:p.id})}habitat.sporesReleased+=count}}
  for(const sp of habitat.spores){sp.x+=sp.vx*dt;sp.y+=sp.vy*dt;sp.vx=sp.vx*.9995+Math.sin((sp.cloudId||0)*.001+sp.age*.0002)*.0008;sp.vy=sp.vy*.9995;sp.age+=dt;if(sp.age>600&&randomWorld(world)<.00001*dt){const env=sampleEnvironment(habitat,sp.x,sp.y);if(!env.water&&env.moisture>.32&&env.light>.12&&habitat.plants.length<700){const seedling=germinatePlant((sp.x+worldW)%worldW,(sp.y+worldH)%worldH,sp.genome,()=>randomWorld(world)),sinceDawn=((habitat.clock-habitat.dayLength*.25)%habitat.dayLength+habitat.dayLength)%habitat.dayLength;seedling.phenologyTicks=sinceDawn<dt?0:habitat.dayLength-sinceDawn;seedling.energy=.28;habitat.plants.push(seedling);habitat.sporesGerminated++;sp.age=1e9}}}
  habitat.spores=habitat.spores.filter(s=>s.age<habitat.dayLength*2&&s.x>=0&&s.x<=worldW&&s.y>=0&&s.y<=worldH);
