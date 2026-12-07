@@ -6,7 +6,7 @@ Scenarios are versioned, deterministic starting configurations. They are deliber
 
 - `metadata`: stable id, name, description, tags, seed and schema version.
 - `simulation`: time controls, enabled systems, fusion topology allowlist and mechanic options.
-- `world`: dimensions, terrain, arbitrary polygon landmasses and tide parameters.
+- `world`: dimensions, terrain, arbitrary polygon landmasses, normalized heightmaps and tide parameters.
 - `population`: fully overridable centipede records, plants and extensible entities.
 - `observation`: camera, selection, telemetry and stop conditions.
 
@@ -18,7 +18,7 @@ Entity records preserve arbitrary additional gene, morphology and neural-network
 
 ## Persistence and interchange
 
-`exportScenario` and `importScenario` provide validated JSON interchange. `createScenarioStore()` provides an IndexedDB record store with list/get/save/remove operations. Runtime saves should use a separate record kind and schema so snapshots are never confused with templates.
+`exportScenario` and `importScenario` provide validated JSON interchange. `createScenarioStore()` provides an IndexedDB template library with list/get/save/remove operations. Runtime saves use a separate versioned `boids-runtime-save` record and independent IndexedDB library. They capture the world, habitat, history, settings and camera; JSON import/export supports filesystem backup and transfer. The Scenario Lab can load, delete and restore runtime saves.
 
 ## Current integration boundary
 
