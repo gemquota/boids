@@ -35,7 +35,8 @@ test("seeded random generator is repeatable", () => {
 test("scenario export/import round-trips without data loss", () => {
   const scenario = createFusionScenarioSuite(123)[5];
   scenario.population.centipedes[0].traits.customGene = 0.314;
-  scenario.population.centipedes[0].neural.nodes.push({ id: 1, kind: "input" }, { id: 2, kind: "output" });\n  scenario.population.centipedes[0].neural.connections.push({ source: 1, destination: 2, weight: -0.77 });
+  scenario.population.centipedes[0].neural.nodes.push({ id: 1, kind: "input" }, { id: 2, kind: "output" });
+  scenario.population.centipedes[0].neural.connections.push({ source: 1, destination: 2, weight: -0.77 });
   const imported = importScenario(exportScenario(scenario));
   assert.deepEqual(imported, scenario);
 });
