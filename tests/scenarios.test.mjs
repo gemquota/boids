@@ -69,3 +69,13 @@ test("runtime saves validate, export and import complete snapshots", async () =>
   assert.deepEqual(importRuntimeSave(exportRuntimeSave(save)), save);
   assert.throws(() => importRuntimeSave({ ...save, version: 99 }), /Unsupported runtime save version/);
 });
+
+test("scenario heightmaps require a complete normalized elevation grid", () => {
+  const scenario = createFusionScenarioSuite()[0];
+  scenario.world.terrain.heightmap = { width: 2, height: 2, data: [0, 0.4, 0.8, 1] };
+  assert.equal(validateScenario(scenario).valid, true);
+  scenario.world.terrain.heightmap.data.pop();
+  const result = validateScenario(scenario);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes("heightmap")));
+});
