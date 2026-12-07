@@ -45,19 +45,25 @@ function makeFusionScenario(topologies, { seed = 7301, name, description } = {})
   const random = seededRandom(seed);
   const width = 360, height = 260;
   const centipedes = [];
-  const perTopology = topologies.length === 1 ? 16 : 12;
+  const perTopology = 12;
+  const clusterSize = 4;
+  const clusterCount = perTopology / clusterSize;
   let id = 1;
   for (let topologyIndex = 0; topologyIndex < topologies.length; topologyIndex++) {
     const topology = topologies[topologyIndex];
     const architecture = FUSION_ARCHITECTURES[topology];
-    const columns = Math.ceil(perTopology / 2);
-    for (let pair = 0; pair < perTopology / 2; pair++) {
-      const x = 32 + (pair % columns) * 40 + topologyIndex * (topologies.length > 1 ? 2 : 0);
-      const y = 42 + Math.floor(pair / columns) * 52;
-      const angle = random() * Math.PI * 2;
-      const dx = Math.cos(angle) * 5, dy = Math.sin(angle) * 5;
-      centipedes.push(makeCentipede(id++, x, y, architecture));
-      centipedes.push(makeCentipede(id++, x + dx, y + dy, architecture));
+    for (let cluster = 0; cluster < clusterCount; cluster++) {
+      const centerX = 58 + cluster * 118;
+      const centerY = topologies.length === 1 ? 130 : 26 + topologyIndex * 48;
+      for (let member = 0; member < clusterSize; member++) {
+        const angle = member * Math.PI / 2 + random() * 0.12;
+        centipedes.push(makeCentipede(
+          id++,
+          centerX + Math.cos(angle) * 5,
+          centerY + Math.sin(angle) * 5,
+          architecture
+        ));
+      }
     }
   }
   const slug = topologies.length === 1 ? topologies[0] : "all-architectures";
