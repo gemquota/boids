@@ -152,8 +152,26 @@ export function validateScenario(input) {
       if (!entity || !Number.isInteger(entity.id) || ids.has(entity.id)) errors.push(`Centipede ${index} has a missing or duplicate integer id.`);
       else ids.add(entity.id);
       for (const key of ["x", "y", "age", "energy", "health", "mass", "radius"]) if (!finite(entity?.[key])) errors.push(`Centipede ${index} has an invalid ${key}.`);
+      if (finite(world?.width) && finite(world?.height) && finite(entity?.x) && finite(entity?.y)
+        && (entity.x < 0 || entity.x > world.width || entity.y < 0 || entity.y > world.height)) errors.push(`Centipede ${index} position is outside the world.`);
       if (!Number.isInteger(entity?.segments) || entity.segments < 1) errors.push(`Centipede ${index} has an invalid segment count.`);
       if (!finite(entity?.traits?.fusionArchitecture) || entity.traits.fusionArchitecture < 0 || entity.traits.fusionArchitecture > 1) errors.push(`Centipede ${index} has an invalid fusion architecture gene.`);
+      if (entity?.neural != null) {
+        const nodes = entity.neural.nodes, connections = entity.neural.connections, nodeIds = new Set();
+        if (!Array.isArray(nodes) || !Array.isArray(connections)) errors.push(`Centipede ${index} neural network needs node and connection arrays.`);
+        else {
+          for (const node of nodes) {
+            if (!Number.isInteger(node?.id) || nodeIds.has(node.id)) errors.push(`Centipede ${index} has an invalid or duplicate neural node id.`);
+            else nodeIds.add(node.id);
+          }
+          for (const connection of connections) {
+            if (!Number.isInteger(connection?.source) || !Number.isInteger(connection?.destination)
+              || !nodeIds.has(connection.source) || !nodeIds.has(connection.destination) || !finite(connection.weight)) {
+              errors.push(`Centipede ${index} has an invalid neural connection.`);
+            }
+          }
+        }
+      }
     });
   }
   return { valid: errors.length === 0, errors };
