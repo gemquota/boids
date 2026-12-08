@@ -106,7 +106,7 @@ function resetScenario(){
   a.fusionId=null;a.fusionRole=null;a.fusionTopology=null;a.segmentTrail=Array.from({length:Math.max(24,a.segments*2)},(_,i)=>({x:a.x-i*2.2,y:a.y}));
   a.bodySegments=[];a.morphology=definition.morphology??createCentipedeMorphology(a.traits,()=>randomWorld(world));
   a.bornInitialized=true;a.visionClock=0;a.senses=[];a.thirst=0;a.activity=null;
-  seedCentipedeSprite(a);if(definition.morphology)a.morphology=structuredClone(definition.morphology);if(customSpriteSeed!=null)a.spriteSeed=customSpriteSeed;return a;
+  seedCentipedeSprite(a);if(definition.morphology)a.morphology=structuredClone(definition.morphology);if(Number.isInteger(definition.spriteSeed))a.spriteSeed=definition.spriteSeed;return a;
  });
  habitat=createEnvironment(worldW,worldH,world.seed,{cols:Math.max(8,Math.ceil(worldW/32)),rows:Math.max(8,Math.ceil(worldH/32)),preset:settings.environment,nightCooling:settings.nightCooling});
  habitat.clock=dawnClock(habitat.dayLength);applyScenarioWorld(scenario);habitat.plants=[];habitat.spores=[];habitat.sporesReleased=0;habitat.sporesGerminated=0;habitat.asexualBuds=0;habitat.plantDeaths=0;
