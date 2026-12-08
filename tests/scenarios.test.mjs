@@ -180,3 +180,27 @@ test("scenario validation rejects plants outside the world and malformed branch 
   assert.ok(result.errors.some(error => error.includes("outside the world")));
   assert.ok(result.errors.some(error => error.includes("branch nodes")));
 });
+
+
+test("runtime world normalization upgrades older saves with missing fusion telemetry", async () => {
+  const { ensureRuntimeWorldShape } = await import("../core/scenarios.js");
+  const world = { agents: [{ id: 1 }], tick: 12 };
+  assert.equal(ensureRuntimeWorldShape(world), world);
+  assert.deepEqual(world.fusions, []);
+  assert.deepEqual(world.fusionEvents, []);
+  assert.equal(world.nextFusionId, 1);
+  for (const key of ["fusionContacts1A", "fusionContacts1B", "fusionContacts2C", "fusionContacts4C", "fusionContacts7C"]) {
+    assert.deepEqual(world[key], {});
+  }
+});
+
+test("runtime world normalization preserves existing fusion state and rejects corrupt shapes", async () => {
+  const { ensureRuntimeWorldShape } = await import("../core/scenarios.js");
+  const world = { agents: [], fusions: [{ id: 4 }], fusionEvents: [{ id: 8 }], fusionContacts1A: { "1:2": { ticks: 5 } } };
+  ensureRuntimeWorldShape(world);
+  assert.equal(world.nextFusionId, 5);
+  assert.equal(world.fusionEvents.length, 1);
+  assert.equal(world.fusionContacts1A["1:2"].ticks, 5);
+  assert.throws(() => ensureRuntimeWorldShape({ agents: [], fusions: {} }), /fusions must be an array/);
+  assert.throws(() => ensureRuntimeWorldShape({}), /agents array/);
+});
