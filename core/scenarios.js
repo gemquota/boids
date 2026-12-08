@@ -314,3 +314,30 @@ export function createRuntimeSaveStore({ indexedDB = globalThis.indexedDB, datab
     remove: id => transact("readwrite", store => store.delete(id))
   };
 }
+
+
+/**
+ * Restore the minimum runtime invariants shared by fresh worlds and persisted saves.
+ * Older saves may predate fusion telemetry fields; normalize those omissions once,
+ * at the boundary, rather than scattering optional chaining through simulation code.
+ */
+export function ensureRuntimeWorldShape(world) {
+  if (!world || typeof world !== "object" || !Array.isArray(world.agents)) {
+    throw new TypeError("Runtime world requires an agents array.");
+  }
+  for (const key of ["fusions", "fusionEvents"]) {
+    if (world[key] == null) world[key] = [];
+    else if (!Array.isArray(world[key])) throw new TypeError(`Runtime world ${key} must be an array.`);
+  }
+  if (!Number.isInteger(world.nextFusionId) || world.nextFusionId < 1) {
+    const existing = world.fusions.reduce((max, fusion) => Math.max(max, Number(fusion?.id) || 0), 0);
+    world.nextFusionId = existing + 1;
+  }
+  for (const key of ["fusionContacts1A", "fusionContacts1B", "fusionContacts2C", "fusionContacts4C", "fusionContacts7C"]) {
+    if (world[key] == null) world[key] = {};
+    else if (typeof world[key] !== "object" || Array.isArray(world[key])) {
+      throw new TypeError(`Runtime world ${key} must be an object.`);
+    }
+  }
+  return world;
+}
