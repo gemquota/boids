@@ -1,5 +1,5 @@
 import{createWorld,stepWorld,resizeWorld,randomWorld}from"./core/simulation.js";
-import{createFusionScenarioSuite,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave}from"./core/scenarios.js";
+import{createFusionScenarioSuite,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave,ensureRuntimeWorldShape}from"./core/scenarios.js";
 import{createHabitat,updateEcology}from"./organisms/ecology.js";
 import{inheritTraits,expressChromosome}from"./organisms/genetics.js";
 import{summarize}from"./labs/observatory.js";
@@ -32,8 +32,7 @@ function fit(){const nw=innerWidth,nh=innerHeight;dpr=Math.min(devicePixelRatio|
 function freezeNetwork(g){if(!g)return g;for(const n of g.nodes)Object.freeze(n);for(const c of g.connections)Object.freeze(c);Object.freeze(g.nodes);Object.freeze(g.connections);return Object.freeze(g)}
 function reset(){
  if(activeScenario){resetScenario();return}
- world=createWorld(worldW,worldH,settings.population,Math.floor(Math.random()*999999));
- world.fusions=[];world.fusionEvents=[];world.nextFusionId=1;
+ world=ensureRuntimeWorldShape(createWorld(worldW,worldH,settings.population,Math.floor(Math.random()*999999)));
  habitat=createEnvironment(worldW,worldH,world.seed,{cols:48,rows:Math.max(1,Math.round(48*worldH/worldW)),preset:settings.environment,nightCooling:settings.nightCooling});terrainCanvas=null;habitat.clock=dawnClock(habitat.dayLength);waterTargets=habitat.fields.map((f,i)=>f.water?{id:-100000-i,x:((i%habitat.cols)+.5)*worldW/habitat.cols,y:(Math.floor(i/habitat.cols)+.5)*worldH/habitat.rows,vx:0,vy:0,radius:7,kind:"water"}:null).filter(Boolean);waterGrid=buildSpatialGrid(waterTargets,96);habitat.plants=[];habitat.spores=[];habitat.sporesReleased=0;habitat.sporesGerminated=0;habitat.asexualBuds=0;habitat.plantDeaths=0;history=createHistory({capacity:360,interval:45});
  const randomLandPoint=()=>{let x=worldW*.5,y=worldH*.5;for(let attempt=0;attempt<40;attempt++){x=worldW*(.09+randomWorld(world)*.82);y=worldH*(.09+randomWorld(world)*.82);if(!sampleEnvironment(habitat,x,y).water)break}return{x,y}};
  const clusterCount=8+Math.floor(randomWorld(world)*13);
@@ -90,7 +89,7 @@ function updateScenarioTides(force=false){
 function resetScenario(){
  const scenario=activeScenario,definitions=scenario.population.centipedes;
  worldW=scenario.world.width;worldH=scenario.world.height;
- world=createWorld(worldW,worldH,definitions.length,scenario.seed);
+ world=ensureRuntimeWorldShape(createWorld(worldW,worldH,definitions.length,scenario.seed));
  world.agents=definitions.map((definition,index)=>{
   const a={...world.agents[index],...structuredClone(definition)};
   a.traits={...createTraits(()=>randomWorld(world)),...(definition.traits||{})};
@@ -229,7 +228,7 @@ function parameterPanelHTML(){
  return `<h2>SIMULATION PARAMETERS</h2><div class="control"><label for="worldScale">World size · viewport multiplier</label><select id="worldScale">${[4,6,8,10,12,16].map(v=>`<option value="${v}" ${settings.worldScale===v?"selected":""}>${v}× viewport</option>`).join("")}</select><p class="muted">Changing world size reseeds the field at the selected dimensions.</p></div><p class="muted">Drag a slider to change its value. Long-press the minimum or maximum at either end to edit that bound. Changes are saved on this device.</p>${groups}<p class="muted">Starting population applies when the field is reseeded. Other values update the running simulation.</p><button id="resetParameters">Reset all custom parameters</button>`;
 }
 function restoreRuntimeSave(save){
- const snapshot=save.snapshot;activeScenario=snapshot.activeScenario?structuredClone(snapshot.activeScenario):null;world=structuredClone(snapshot.world);habitat=structuredClone(snapshot.habitat);history=structuredClone(snapshot.history);
+ const snapshot=save.snapshot;activeScenario=snapshot.activeScenario?structuredClone(snapshot.activeScenario):null;world=ensureRuntimeWorldShape(structuredClone(snapshot.world));habitat=structuredClone(snapshot.habitat);history=structuredClone(snapshot.history);
  settings=resolveSettings(snapshot.settings||{});persistSettings();worldW=world.width;worldH=world.height;
  for(const agent of world.agents)if(agent.neural)agent.neural=freezeNetwork(agent.neural);
  waterTargets=habitat.fields.map((field,index)=>field.water?{id:-100000-index,x:((index%habitat.cols)+.5)*worldW/habitat.cols,y:(Math.floor(index/habitat.cols)+.5)*worldH/habitat.rows,vx:0,vy:0,radius:7,kind:"water"}:null).filter(Boolean);
