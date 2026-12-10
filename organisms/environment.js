@@ -1,5 +1,8 @@
 // Procedural landscape, branching watershed, latitude, seasons and day/night climate.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hashNoise=(x,y,seed)=>{const n=Math.sin(x*127.1+y*311.7+seed*74.7)*43758.5453;return n-Math.floor(n)};
+const valueNoise=(x,y,seed)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),a=hashNoise(ix,iy,seed),b=hashNoise(ix+1,iy,seed),c=hashNoise(ix,iy+1,seed),d=hashNoise(ix+1,iy+1,seed);return(a+(b-a)*sx)+((c+(d-c)*sx)-(a+(b-a)*sx))*sy};
+const fbm=(x,y,seed)=>valueNoise(x,y,seed)*.56+valueNoise(x*2.03,y*2.03,seed+17)*.28+valueNoise(x*4.07,y*4.07,seed+37)*.16;
 export const ENVIRONMENT_PRESETS=Object.freeze({
  temperate:{temperature:0,moisture:0,nutrients:0,coast:.13,tributaries:3},
  tropical:{temperature:.14,moisture:.1,nutrients:.08,coast:.16,tributaries:3},
@@ -25,11 +28,14 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
   const inLake=lakes.some(l=>{const dx=(nx*width-l.x)/l.rx,dy=(ny*height-l.y)/l.ry,angle=Math.atan2(dy,dx),edge=1+.105*Math.sin(angle*3+l.phase)+.055*Math.sin(angle*5-l.phase*.7)+.025*Math.sin(angle*9+l.phase*1.3);return Math.hypot(dx,dy)<edge});
   const land=isLand(nx,ny);
   const water=!land||mainDistance<.018||(nx>.14&&tributaryDistance<.009)||inLake;
-  const elevation=clamp(.28+latitude*.2+mainDistance*.62+(random()-.5)*.12,0,1);
-  const baseTemperature=clamp(0.98-latitude*.88+profile.temperature+(random()-.5)*.06,0,1);
-  const baseMoisture=clamp((.24+(1-latitude)*.52)+(water?.28:Math.max(0,.34-Math.min(mainDistance,tributaryDistance)*3.2))+profile.moisture+(random()-.5)*.08,0,1);
-  const coastAngle=Math.atan2((ny-.5)/.48,(nx-.5)/.48),coastRadiusAtPoint=coastRadius(coastAngle),coastMargin=coastRadiusAtPoint-Math.hypot((nx-.5)/.48,(ny-.5)/.48),coastal=land&&coastMargin<.09,sheltered= Math.sin(coastAngle*3+seed*.013)>-.25;
-  const biome=water?"water":coastal&&coastMargin<.035&&baseMoisture>.48&&elevation<.58&&sheltered?"mangrove":coastal&&coastMargin<.06&&elevation<.62?"beach":preset==="alpine"?(latitude>.48||elevation>.58?"alpine":"montane"):preset==="arid"?(baseMoisture<.32?(elevation>.48?"rocky-arid":"desert"):"dry-scrub"):preset==="tropical"?(latitude<.2&&baseMoisture>.58?"equatorial-rainforest":baseMoisture>.62?"tropical":"tropical-seasonal"):preset==="wetland"?(baseMoisture>.58?"wetland":"floodplain"):latitude<.2&&baseMoisture>.62?"equatorial-rainforest":latitude>.28&&latitude<.62&&baseMoisture>.48?"temperate-rainforest":latitude>.78?"alpine":baseMoisture>.72?"wetland":baseMoisture<.25?(elevation>.48?"rocky-arid":"dry-scrub"):"temperate";fields.push({elevation,latitude,water,coastal,coastMargin,biome,baseTemperature,baseMoisture,temperature:baseTemperature,moisture:baseMoisture,nutrients:clamp(.2+(water?.2:0)+profile.nutrients+random()*.45,0,1),light:.5});
+  const broad=fbm(nx*5.2+3,ny*5.2-2,seed),regional=fbm(nx*11+19,ny*11+7,seed+91),detail=fbm(nx*27-4,ny*27+13,seed+173);
+  const elevation=clamp(.24+latitude*.13+mainDistance*.48+(broad-.5)*.42+(regional-.5)*.18+(detail-.5)*.07,0,1);
+  const riverWet=Math.max(0,.34-Math.min(mainDistance,tributaryDistance)*3.2);
+  const baseTemperature=clamp(.98-latitude*.88+(broad-.5)*.19+(regional-.5)*.07+profile.temperature*.38,0,1);
+  const baseMoisture=clamp(.19+(1-latitude)*.34+riverWet+(broad-.5)*.38+(regional-.5)*.22+(detail-.5)*.08+profile.moisture*.42+(water?.12:0),0,1);
+  const coastAngle=Math.atan2((ny-.5)/.48,(nx-.5)/.48),coastRadiusAtPoint=coastRadius(coastAngle),coastMargin=coastRadiusAtPoint-Math.hypot((nx-.5)/.48,(ny-.5)/.48),coastal=land&&coastMargin<.105,sheltered=Math.sin(coastAngle*3+seed*.013)>-.25;
+  const biome=water?"water":coastal&&coastMargin<.035&&baseMoisture>.43&&elevation<.58&&sheltered?"mangrove":coastal&&coastMargin<.065&&elevation<.61?"beach":elevation>.76&&baseTemperature<.48?"alpine":elevation>.61&&baseMoisture<.43?"rocky-arid":baseMoisture<.2?"desert":baseMoisture<.34?"dry-scrub":baseMoisture>.72&&riverWet>.12?"wetland":baseMoisture>.61&&latitude<.27?"equatorial-rainforest":baseMoisture>.57&&latitude>.2&&latitude<.72?"temperate-rainforest":baseMoisture>.66?"tropical":baseMoisture>.48?"temperate":"floodplain";
+  fields.push({elevation,latitude,water,coastal,coastMargin,biome,baseTemperature,baseMoisture,temperature:baseTemperature,moisture:baseMoisture,nutrients:clamp(.18+(water?.16:0)+profile.nutrients*.35+broad*.22+random()*.24,0,1),light:.5});
  }
  for(let i=0;i<cols;i++){const x=i/(cols-1),y=mainY(x);if(isLand(x,y))river.push({x:x*width,y:y*height})}
  const starts=[.16,.86,.32,.72],merges=[.48,.69,.84,.58],curves=[.08,-.09,.055,-.045];
