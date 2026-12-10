@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06121b">
+<title>BOIDS // Field Guide</title>
+<style>
+:root{color-scheme:dark;--bg:#050d13;--panel:#091821;--panel2:#0d222b;--line:#24434c;--muted:#86a2ab;--text:#d8e8e6;--mint:#80ddca;--cyan:#00d9ff;--amber:#e9c27c;--red:#f18c88;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#10313a 0,transparent 42%),var(--bg);color:var(--text)}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:5;background:#050d13eF;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.top{max-width:1240px;margin:auto;padding:12px 22px;display:flex;align-items:center;gap:18px}.brand{font-weight:900;letter-spacing:.24em;color:#00f5c4}.brand small{display:block;font-size:9px;letter-spacing:.16em;color:var(--muted);font-weight:500}.links{margin-left:auto;display:flex;gap:8px}.links a,.action{border:1px solid #31545a;background:#102a31;padding:8px 12px;color:var(--text);font:inherit;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+main{max-width:1240px;margin:auto;padding:32px 22px 80px}.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);gap:24px;align-items:end;padding:26px 0 30px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.22em;text-transform:uppercase}.hero h1{font-size:clamp(32px,6vw,66px);line-height:.98;letter-spacing:-.065em;margin:12px 0}.hero p{max-width:760px;color:#a9c0c5;margin:0}.hero-aside{border:1px solid var(--line);background:linear-gradient(145deg,#0d242d,#07131c);padding:18px}.hero-aside b{color:var(--mint);font-size:25px;display:block}.hero-aside span{color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 28px}.stat{padding:14px;border:1px solid var(--line);background:#081820}.stat b{display:block;font-size:25px;color:var(--mint)}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.toolbar{position:sticky;top:57px;z-index:4;display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:10px;padding:12px 0;background:#050d13ed;backdrop-filter:blur(12px);border-block:1px solid var(--line)}
+input[type=search]{width:100%;padding:12px 14px;background:#081820;border:1px solid #31545a;color:var(--text);font:inherit;outline:none}input:focus{border-color:var(--mint)}
+.filters{display:flex;gap:6px;overflow:auto;max-width:100%;padding-bottom:2px}.filter{white-space:nowrap;padding:9px 11px;border:1px solid var(--line);background:#0b2029;color:#a9c0c5;font:inherit;font-size:10px;text-transform:uppercase;cursor:pointer}.filter[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#12332f}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;margin-top:22px}.side{align-self:start;position:sticky;top:142px;border:1px solid var(--line);background:#081820;padding:12px}.side h3{margin:4px 8px 10px;font-size:10px;color:var(--muted);letter-spacing:.16em;text-transform:uppercase}.side button{display:flex;width:100%;justify-content:space-between;padding:9px 8px;border:0;background:transparent;color:#a9c0c5;text-align:left;font:inherit;font-size:11px;cursor:pointer}.side button:hover,.side button.active{background:#12302f;color:var(--mint)}.side small{color:#66858e}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}.section-head h2{font-size:17px;letter-spacing:.12em;text-transform:uppercase;margin:0;color:var(--mint)}.section-head span{color:var(--muted);font-size:11px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.feature{border:1px solid var(--line);background:linear-gradient(145deg,#0a1d26,#07131b);min-width:0}.feature[hidden]{display:none}.feature summary{list-style:none;cursor:pointer;padding:15px;display:grid;grid-template-columns:1fr auto;gap:7px 12px}.feature summary::-webkit-details-marker{display:none}.feature summary:after{content:"+";color:var(--mint);font-size:19px;grid-column:2;grid-row:1}.feature[open] summary:after{content:"−"}.feature h3{font-size:13px;margin:0;color:#e0eeeb;letter-spacing:.025em}.feature .desc{grid-column:1/-1;color:#9db6bc;font-size:11px;line-height:1.55}.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:3px 6px;border:1px solid #31545a;color:#9ab9c1}.tag.live{border-color:#397c69;color:#8ce0bf}.tag.limited{border-color:#826c42;color:#e9c27c}.tag.experimental{border-color:#526f8a;color:#a9c8ef}.feature .body{padding:0 15px 15px;color:#b4c9cd;font-size:11px}.feature .body p{margin:0 0 8px}.feature .body ul{margin:8px 0 0;padding-left:17px}.feature .body li{margin:4px 0}.empty{display:none;padding:30px;border:1px dashed var(--line);color:var(--muted);text-align:center}.empty.show{display:block}
+footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:10px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.hero-aside{display:flex;align-items:center;gap:14px}.hero-aside b{font-size:22px}.toolbar{grid-template-columns:1fr;top:54px}.layout{grid-template-columns:1fr}.side{position:static;display:flex;overflow:auto;gap:4px}.side h3{display:none}.side button{white-space:nowrap;width:auto;flex:0 0 auto}.side small{margin-left:8px}.cards{grid-template-columns:1fr}}
+@media(max-width:480px){.top{padding:10px 13px}.links a{padding:7px 8px;font-size:9px}.links a:first-child{display:none}main{padding:22px 13px 60px}.stats{grid-template-columns:repeat(2,1fr)}.hero{padding-top:20px}.hero h1{font-size:42px}}
+</style>
+</head>
+<body>
+<header><div class="top"><a class="brand" href="./">BOIDS<small>FIELD GUIDE / FEATURE INDEX</small></a><nav class="links"><a href="https://github.com/gemquota/boids">SOURCE REPOSITORY ↗</a><a href="./">OPEN SIMULATION ↗</a></nav></div></header>
+<main>
+<section class="hero"><div><div class="eyebrow">A living systems simulation</div><h1>THE FIELD<br>IS THE GAME.</h1><p>Explore the systems that make up Boids: organisms that perceive, compete, reproduce, evolve, fuse and reshape their environment. This catalogue describes features present in the current Scenario Lab-based build, with experimental and limited systems identified rather than quietly promoted to finished.</p></div><aside class="hero-aside"><div><b id="totalCount">—</b><span>catalogued features</span></div><div><b id="liveCount">—</b><span>implemented systems</span></div></aside></section>
+<section class="stats"><div class="stat"><b id="categoryCount">—</b><span>system groups</span></div><div class="stat"><b>05</b><span>fusion architectures</span></div><div class="stat"><b>06 × 06</b><span>morphology branches / variants</span></div><div class="stat"><b>02</b><span>save types</span></div></section>
+<section class="toolbar"><input id="search" type="search" placeholder="Search features, mechanics, parameters…" aria-label="Search features"><div class="filters" id="statusFilters"><button class="filter" data-status="all" aria-pressed="true">All</button><button class="filter" data-status="live" aria-pressed="false">Implemented</button><button class="filter" data-status="limited" aria-pressed="false">Limited</button><button class="filter" data-status="experimental" aria-pressed="false">Experimental</button></div></section>
+<div class="layout"><aside class="side" id="categoryNav"><h3>Systems</h3></aside><section><div class="section-head"><h2 id="activeTitle">All systems</h2><span id="resultCount" aria-live="polite"></span></div><div class="cards" id="cards"></div><div class="empty" id="empty">No features match that search. Try a broader term.</div></section></div>
+<footer><span>BOIDS / EVOLUTIONARY FIELD · FEATURE INDEX</span><span>Statuses reflect the inspected repository implementation, not a promise of future behaviour.</span></footer>
+</main>
+<script>
+const groups=[
+{name:"World & terrain",items:[
+["Continuous world map","One continuous simulated landscape with a generated coastline, ocean, land interior, rivers, tributaries and irregular lakes.","live","The field is a single map. Biomes are local environmental regions, not separate world screens."],
+["Procedural terrain & relief","Terrain elevation is generated from layered deterministic noise fields and rendered with crisp biome colours and elevation-derived directional shading.","live","The renderer uses 2D bump-style shading from neighbouring elevation samples, not a full 3D terrain engine."],
+["Regional biome mosaic","Local temperature, moisture, elevation, latitude, river proximity and coastal exposure determine regional biome patches.","live","Includes temperate and tropical vegetation, equatorial and temperate rainforest, mangrove, beach, wetland, floodplain, dry scrub, desert, rocky-arid, montane and alpine classifications."],
+["Coastal and watershed geography","Irregular coast contours, shallow shore bands, branching tributaries, river corridors and non-circular lake outlines shape habitat distribution.","live","The current world generator provides a procedural baseline; it is not a user-authored GIS editor."],
+["Climate presets","Temperate coast, tropical estuary, arid coast, alpine catchment and wetland delta presets bias the generated environment.","live","A preset changes the broad climate bias while regional fields still vary across the same map."],
+["Day/night cycle","A repeating solar cycle drives daylight, temperature changes and organism heat recovery.","live","The environment tracks day, season and year counters. The clock currently uses a 14,400-tick day."],
+["Seasonal climate","Four seasonal phases influence temperature and rainfall/moisture variation.","live","Season progression is part of the environment simulation."],
+["Clouds and rainfall visuals","Cloud entities drift across the map; high-moisture clouds display precipitation strokes.","limited","Rain is currently a visual/weather representation, not a complete hydrological water-budget simulation."],
+["Water access & drinking","Water locations are represented as sensory targets; organisms can seek water and reduce thirst when drinking.","live","Water targets are spatially indexed for local perception."],
+["World scale & camera","World size is configurable; the camera supports drag panning, wheel zoom and two-finger pinch zoom, with a reset-camera control.","live","The current default world scale is reduced from the earlier build. The camera is clamped to the map."]
+]},
+{name:"Organisms & behaviour",items:[
+["Centipede-like body plan","Agents have articulated multi-segment bodies with a retained movement trail and segment-age data.","live","Body geometry follows movement history and updates as organisms grow."],
+["Segment growth","Feeding can increase segment count, with segment ages and mass scaling updated as the organism develops.","live","Growth is bounded by the current simulation cap."],
+["Heritable morphology","Centipede appearance is encoded through a three-stage morphology tree with six branch families and six deeper variants per family.","live","Families include armour, locomotion structures, spines, photosynthetic structures, sensory lenses and mineral lattices."],
+["Movement & flock dynamics","The core simulation provides movement integration and spatially local interactions, with speed and perception limits.","live","Core movement is kept separate from organism and laboratory extensions."],
+["Individual perception","Organisms cast configurable vision rays within a field of view and retain decaying private sensory memories.","live","Vision includes range, ray count, precision, update interval, memory persistence and detection noise."],
+["Behavioural neural controller","Neural networks map sensory inputs to behavioural outputs; organisms carry heritable network genomes.","live","The runtime evaluates the network for organism behaviour."],
+["Energy economics","Energy costs are tracked across basal metabolism, tissue, brain/network, vision, movement, aggression, attacks, reproduction and maintenance.","live","Costs are explicit rather than hidden inside one metabolism multiplier."],
+["Thirst and hydration","Thirst accumulates over time; drinking from water targets reduces thirst and provides a small energy benefit.","live","Hydration interacts with movement and local water availability."],
+["Thermal stress & huddling","Cold stress, body heat loss, daylight recovery and warmth from nearby organisms affect survival.","live","Huddling uses a bounded local neighbour set and configurable radius, spacing and warmth."],
+["Injury, ageing & death","Organisms track age, health, injury and death state; population telemetry records births and deaths.","live","Age and condition also constrain reproduction and fusion eligibility."]
+]},
+{name:"Evolution & genetics",items:[
+["Chromosome encoding","Traits and structural gene records are encoded in a typed hexadecimal chromosome format.","live","The genome codec supports trait, node, connection and regulatory records."],
+["Trait inheritance & mutation","Offspring inherit traits from parents with mutation and bounded trait ranges.","live","Traits influence physical form, movement, metabolism, perception, fertility, combat and fusion."],
+["Neural network evolution","Neural genomes support weight mutation, structural node/connection mutation and crossover with innovation tracking.","live","Innovation identifiers help align inherited network structures."],
+["Species classification","Organisms can be assigned to species using compatibility distance across neural and physical trait differences.","live","Species state is tracked in the simulation and exposed in population insights."],
+["Selection models","Natural, environmental, sexual, frequency-dependent, kin, group, artificial and neutral selection functions are available in the selection module.","limited","The current in-game selector exposes Natural, Environmental and Neutral drift; the broader selection module provides additional models."],
+["Pedigree & kinship","Parent records are used to calculate pedigree-aware kinship coefficients and lineage relationships.","live","Mate choice can reject close relatives; inbreeding coefficients and rejection counts are observable."],
+["Lineage analysis","Population records can be analysed for founders, parent counts and descendant counts.","live","Lineage analysis is available in the insights/analysis tooling."],
+["Fitness and shared success","Species-level shared fitness can contribute to reproductive selection.","live","Selection and inheritance are separated from the core movement engine."]
+]},
+{name:"Reproduction & lifecycle",items:[
+["Mate choice & courtship","Mature organisms evaluate partners and enter a courtship process before reproduction.","live","Reproductive state is tracked, including partner and courtship progress."],
+["Gestation & birth","Conception snapshots parental genetic state; offspring are produced after gestation and initialized with inherited traits and genomes.","live","The stored sire snapshot prevents later parent-state changes from rewriting an existing pregnancy."],
+["Brood size & reproduction interval","Reproduction timing and brood size are adjustable simulation parameters.","live","The current controls expose interval and offspring count."],
+["Parental care","Parental-care traits are part of the inherited organism trait set and reproduction system.","limited","A heritable parental-care trait exists; the extent of active care behaviour is limited compared with the full reproduction loop."],
+["Reproductive compatibility","Pregnancy, mating state, maturity, energy and health are checked as part of fusion eligibility.","live","Reproduction and fusion avoid conflicting states."]
+]},
+{name:"Combat & ecology",items:[
+["Collision-based combat","Combat resolves local physical encounters, hits, injuries and kills using spatially indexed nearby entities.","live","Combat events are retained for recent visual feedback."],
+["Predation & carnivory","Predator/prey resolution supports attack intent, damage, consumption and meat-resource generation.","live","Carnivory is a heritable trait and combat outcomes contribute to telemetry."],
+["Herbivory & plant feeding","Organisms seek plant food, feed from plant growth nodes and gain energy from consumed biomass.","live","Fruit-bearing nodes provide a different nutritional return from ordinary plant tissue."],
+["Feeding-site contests","Multiple organisms feeding at the same plant node can contest access, shove and cause minor injury.","live","This is a bounded local conflict system, separate from full combat resolution."],
+["Corpses & detritus","Dead organisms can contribute corpse biomass and detritus; decay and sickness events are tracked.","live","The observatory reports corpse biomass, rotting corpses, detritus and sickness events."],
+["Spatial indexing","Agents, plants, water targets and combat neighbourhoods use spatial grids to avoid all-pairs work in hot loops.","live","The implementation uses local cell buckets for nearby queries."],
+["Ecological resource loop","Plant growth, grazing, predation, death and biomass measurements feed into the evolving population.","live","Resource availability and organism energy are coupled."]
+]},
+{name:"Flora & plant genetics",items:[
+["Independent plant genomes","Plants carry their own chromosomes and heritable plant trait sets, separate from organism genomes.","live","Traits include growth, branching, rooting, shade and drought tolerance, spore rate, dispersal, water/light affinity, pigment, leaf size and longevity."],
+["Procedural plant morphology","Plant growth creates branching node structures driven by inherited traits and environmental conditions.","live","Plants are rendered from their growth-node structure."],
+["Plant lifecycle stages","Plants progress through seedling, juvenile, mature and senescent stages.","live","Age, energy and longevity influence plant survival."],
+["Flowering & phenology","Plant phenology advances through a repeating day-linked cycle with flowering and spore-release timing.","live","Flowering progression can produce visible flowering structures."],
+["Spore dispersal & germination","Plants release drifting spores carrying inherited genomes; viable spores can germinate in suitable land, moisture and light.","live","The runtime caps the spore and plant populations to bound simulation cost."],
+["Clonal propagation","Mature plants can produce genetically inherited asexual buds near the parent.","live","Bud events and plant deaths are tracked."],
+["Plant competition","Organisms contest feeding access at shared plant nodes; plants also compete through finite local food availability.","limited","Organism feeding contests are explicit; a full plant-versus-plant canopy competition model is not currently exposed."]
+]},
+{name:"Fusion architectures",items:[
+["1A · Parallel fusion","Two compatible mature organisms coordinate as a parallel composite while retaining distinct bodies.","live","One of five implemented fusion topologies. The scenario suite includes a dedicated preview setup."],
+["1B · Shared-trunk fusion","Two organisms form a composite with a shared trunk geometry.","live","Shared-trunk geometry is updated during simulation."],
+["2C · Hierarchical fusion","A hierarchical composite architecture coordinates members in a parent/branch arrangement.","live","A dedicated fusion update path is integrated into the runtime."],
+["4C · Serial fusion","Members form a serial, end-to-end composite architecture.","live","A distinct topology with its own contact and update handling."],
+["7C · Modular fusion","Members form a modular composite architecture with distributed organization.","live","A distinct topology with its own contact and update handling."],
+["Fusion eligibility & coordination","Fusion checks maturity, health, energy, affinity, coordination, mass ratio and reproductive-state conflicts.","live","Fusion events and active memberships are recorded."],
+["Fusion preview cohorts","The test suite seeds mature, fusion-ready pairs so each architecture can be observed without waiting for natural evolution.","live","Preview cohorts are a test harness, not a normal-world population rule."]
+]},
+{name:"Scenario lab & saves",items:[
+["Five-architecture fusion test suite","Preconfigured scenarios seed compatible organisms for each of the five fusion architectures.","live","The suite is generated from a deterministic seed."],
+["Deterministic scenario seeds","Scenario configurations carry explicit seeds for repeatable test setup.","live","The scenario schema preserves seed and configuration data."],
+["Mini-world sizing","Scenario worlds can be configured independently of the standard world dimensions.","live","The structured editor exposes width and height."],
+["Scenario population editor","The structured editor adjusts scenario name, seed, dimensions, centipede count and plant count.","live","It also exposes plants, climate, reproduction and combat system toggles."],
+["Advanced JSON scenario editor","Full scenario JSON can be edited, validated and applied.","live","Supports exact world geometry, entity coordinates, segment ages, genes, neural nodes/connections, system toggles and mechanic parameters."],
+["Scenario landmass & terrain data","Scenario schema stores landmass geometry and terrain elevation data, including polygonal shapes and heightmaps.","limited","The data model supports custom geometry; the current compact UI is not yet a full visual map-painting editor."],
+["Scenario template library","Scenario templates can be saved, listed, opened and deleted in local browser storage.","live","Templates are distinct from runtime snapshots."],
+["Runtime world saves","A runtime snapshot stores the world, habitat, history, settings, camera, species state, evolution state and active scenario.","live","Saved snapshots can be listed, loaded and deleted."],
+["Import & export","Scenario JSON and runtime-save JSON can be imported and exported as files.","live","The importer distinguishes scenario documents from runtime-save documents."],
+["Live scenario telemetry","The lab displays current scenario world size, population, plant count and fusion/event activity.","live","Scenario observation can pause when configured fusion-event thresholds are reached."]
+]},
+{name:"Controls, insights & presentation",items:[
+["Parameter controls","Grouped sliders expose population, movement, perception, vegetation, survival, climate and reproduction parameters.","live","Parameter bounds can be edited; settings persist in local storage."],
+["Parameter presets & explanations","The current build groups core settings and provides controls for custom slider ranges.","limited","A full interactive encyclopedia of parameter synergies and behaviour presets is not currently implemented."],
+["World overlays","Optional vegetation, moisture/habitat, movement-vector and vision-cone/ray overlays can be enabled.","live","Overlays are controlled from the World panel."],
+["Organism inspection","Tap an organism to select it and inspect population-genetic and individual information.","live","The panel reports individual energy, age and trait values."],
+["Evolutionary observatory","Live population, energy, age, births, deaths, species, lineage, combat, biomass, climate, plant and phenotype summaries are exposed.","live","The observatory aggregates current simulation state."],
+["Historical trend analysis","Bounded history samples provide means, ranges, deltas and time-series charts for population and ecology metrics.","live","History is sampled at intervals and retains a fixed capacity."],
+["Neural network inspector","The Neural panel shows an organism's network node types and weighted connections.","live","Selecting an organism can focus the network inspector on that organism."],
+["FPS & runtime telemetry","The interface reports measured frame rate, simulation population and zoom percentage.","live","FPS is smoothed over recent frames."],
+["Mobile interaction","The simulation supports touch pan, pinch zoom, tap-to-select and responsive floating panels.","live","No hover interaction is required for core navigation."]
+]}
+];
+const all=groups.flatMap(g=>g.items.map((x,i)=>({name:x[0],description:x[1],status:x[2],detail:x[3],category:g.name,id:g.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+i})));
+const cards=document.querySelector("#cards"),nav=document.querySelector("#categoryNav"),search=document.querySelector("#search"),empty=document.querySelector("#empty");
+let activeCategory="All systems",activeStatus="all",query="";
+document.querySelector("#totalCount").textContent=all.length;
+document.querySelector("#liveCount").textContent=all.filter(x=>x.status==="live").length;
+document.querySelector("#categoryCount").textContent=groups.length;
+for(const g of groups){const b=document.createElement("button");b.innerHTML="<span>"+g.name+"</span><small>"+g.items.length+"</small>";b.addEventListener("click",()=>{activeCategory=g.name;render()});nav.append(b)}
+function render(){
+ nav.querySelectorAll("button").forEach(b=>{b.classList.toggle("active",b.querySelector("span")?.textContent===activeCategory)});
+ document.querySelector("#activeTitle").textContent=activeCategory;
+ const q=query.trim().toLowerCase(),shown=all.filter(f=>(activeCategory==="All systems"||f.category===activeCategory)&&(activeStatus==="all"||f.status===activeStatus)&&(!q||[f.name,f.description,f.detail,f.category].join(" ").toLowerCase().includes(q)));
+ cards.innerHTML="";
+ for(const f of shown){const d=document.createElement("details");d.className="feature";d.innerHTML='<summary><h3></h3><div class="meta"><span class="tag"></span><span class="tag"></span></div><span class="desc"></span></summary><div class="body"><p></p><p></p></div>';d.querySelector("h3").textContent=f.name;const tags=d.querySelectorAll(".tag");tags[0].textContent=f.status==="live"?"Implemented":f.status==="limited"?"Limited":"Experimental";tags[0].classList.add(f.status);tags[1].textContent=f.category;d.querySelector(".desc").textContent=f.description;d.querySelectorAll(".body p")[0].textContent=f.detail;d.querySelectorAll(".body p")[1].textContent="System group: "+f.category;cards.append(d)}
+ document.querySelector("#resultCount").textContent=shown.length+" / "+all.length+" features";
+ empty.classList.toggle("show",shown.length===0);
+}
+search.addEventListener("input",()=>{query=search.value;render()});
+document.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>{activeStatus=b.dataset.status;document.querySelectorAll("[data-status]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
+const allButton=document.createElement("button");allButton.innerHTML="<span>All systems</span><small>"+all.length+"</small>";allButton.addEventListener("click",()=>{activeCategory="All systems";render()});nav.insertBefore(allButton,nav.children[1]);render();
+</script>
+</body></html>
