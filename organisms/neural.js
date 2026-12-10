@@ -1,12 +1,13 @@
 // Optional-by-contract, enabled-by-default neural evolution module.
 // Node identifiers and innovation identifiers are integers; only weights/biases are floats.
 // Shared innovation ledger keeps matching structural mutations homologous across a population.
-export function createInnovationLedger({nextNodeId=0,nextInnovation=0}={}){
- const connections=new Map(),splits=new Map();
+export function createInnovationLedger({nextNodeId=0,nextInnovation=0,connectionEntries=[],splitEntries=[]}={}){
+ const connections=new Map(connectionEntries),splits=new Map(splitEntries);
  return{
   connection(source,destination){const key=source+":"+destination;if(!connections.has(key))connections.set(key,nextInnovation++);return connections.get(key)},
   split(connection){if(!splits.has(connection.innovation)){const nodeId=nextNodeId++,incoming=this.connection(connection.source,nodeId),outgoing=this.connection(nodeId,connection.destination);splits.set(connection.innovation,{nodeId,incoming,outgoing})}return splits.get(connection.innovation)},
-  get nextNodeId(){return nextNodeId},get nextInnovation(){return nextInnovation}
+  get nextNodeId(){return nextNodeId},get nextInnovation(){return nextInnovation},
+  snapshot(){return{nextNodeId,nextInnovation,connectionEntries:[...connections],splitEntries:[...splits]}}
  }
 }
 

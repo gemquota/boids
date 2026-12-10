@@ -8,6 +8,8 @@ export function createEvolutionAdapter({selection={models:["natural"]},random=Ma
  let activeSelection=selection,ledger=innovationLedger;
  return{
   setSelection(config){activeSelection=config},
+  snapshot(){return{selection:structuredClone(activeSelection),ledger:ledger?.snapshot()??null}},
+  restore(snapshot){if(!snapshot)return;activeSelection=structuredClone(snapshot.selection||activeSelection);ledger=snapshot.ledger?createInnovationLedger(snapshot.ledger):null},
   selectParents(population){return selectParents(population,{...activeSelection,random})},
   inherit(a,b){
    const genesA=decodeChromosome(a.genome||"").filter(g=>g.type!=="node"&&g.type!=="connection"),genesB=decodeChromosome(b.genome||"").filter(g=>g.type!=="node"&&g.type!=="connection");
