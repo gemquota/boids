@@ -10,16 +10,18 @@ The activity HUD is a read-only, tick-driven overlay anchored at the centipede h
 - **Social glyph:** one solid pulsing symbol at the head origin. Speech bubble = socializing/huddling; heart = mating; plus = fusion.
 - All radial marks use one origin and camera-zoom compensation. No activity gets its own displaced circle.
 
-## Condition bars
+## Context-sensitive radial condition arcs
 
-| Position | Signal | Colour | Mapping |
-|---|---|---|---|
-| Left vertical | Hunger pressure | Orange | Uses `agent.hunger` if present; otherwise estimates pressure from low energy reserve. |
-| Right vertical | Thirst | Blue | Normalized from the current `agent.thirst` range. |
-| Top horizontal | Energy | Yellow | Normalized from the current energy reserve. |
-| Second top horizontal | Stage progression | Purple | Display-only age bands: juvenile → adult → elder → ancient. |
-| Underneath | Health | Red | Normalized from `agent.health`. |
-| Bottom bidirectional | Mood | Green / pink | Uses `agent.mood` in [-1,1] when present; otherwise a display-only valence estimate from energy, thirst, health, thermal stress and socializing. Centre is neutral. |
+Condition indicators are compact arc segments inside the shared head-centred radial HUD. The old rectangular bars and outlines are removed.
+
+- Energy: yellow upper arc appears as reserve falls below the comfortable range.
+- Development: a smaller violet upper-left arc shows progress through the current display-only age band.
+- Hunger pressure: orange left arc appears only when elevated.
+- Thirst: blue right arc appears only when elevated.
+- Health: red lower arc appears only when health is below full.
+- Mood: a smaller pink lower-right arc appears only when the valence estimate meaningfully departs from neutral.
+
+Each arc uses a faint track and a coloured value segment. Its opacity and length communicate state without labels, boxes or separate panels. Healthy/neutral conditions stay visually quiet; overlapping low-priority indicators are suppressed by their thresholds. These arcs share the intent circle's centre and never extend into a second dashboard around the organism.
 
 The age bands and fallback hunger/mood calculations are presentation proxies, not new authoritative simulation variables. They must not affect reproduction, growth, lifespan, metabolism, behaviour or saves. If independent hunger and mood state are added to the simulation later, the renderer will automatically prefer those fields.
 
