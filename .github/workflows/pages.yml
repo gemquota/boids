@@ -5,6 +5,7 @@ on:
     branches:
       - reboot/ecosystem-evolution
       - reboot/fusion-7c-modular
+      - reboot/centipede-realism-beta
     paths:
       - 'app.js'
       - 'index.html'
@@ -12,6 +13,8 @@ on:
       - 'organisms/**'
       - 'labs/**'
       - 'art/**'
+      - 'tests/**'
+      - 'docs/CENTIPEDE-REALISM-ROADMAP.md'
       - 'v2/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -39,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: reboot-src
-          ref: reboot/ecosystem-evolution
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
       - name: Test v2
         working-directory: reboot-src
