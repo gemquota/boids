@@ -36,7 +36,9 @@ function ring(ctx,r,start,end,color,width=1.2,alpha=1){
 }
 function conditionArc(ctx,r,value,color,center,span,width,alpha=1){
  const v=clamp(value,0,1);
- if(v<=.015)return;
+ // Small on-screen organisms can collapse the inner HUD rings. Canvas arc()
+ // rejects negative radii, so skip invalid geometry before touching the context.
+ if(!Number.isFinite(r)||r<=0||!Number.isFinite(width)||width<=0||v<=.015)return;
  const start=center-span*.5;
  ctx.save();ctx.lineCap="round";
  ctx.globalAlpha=alpha*.16;ctx.strokeStyle=color;ctx.lineWidth=width;
@@ -115,13 +117,13 @@ function drawHeadHud(ctx,agent,tick,scale){
  const mood=(moodScore+1)*.5;
  // Context-sensitive condition arcs sit inside the radial HUD rather than forming
  // a second rectangular dashboard around the organism.
- const inner=outer-11.2*inv,arcWidth=1.55*inv,arcSpan=.76;
+ const inner=Math.max(2.5*inv,outer-11.2*inv),secondary=Math.max(1.25*inv,inner-2.4*inv),arcWidth=Math.min(1.55*inv,inner*.32),arcSpan=.76;
  if(energy<.88)conditionArc(ctx,inner,1-energy,"#f0d35f",-Math.PI/2,arcSpan,arcWidth,.9);
- if(stage>.035)conditionArc(ctx,inner-2.4*inv,stage,"#b99aff",-Math.PI/2- .73,arcSpan*.82,arcWidth*.82,.72);
+ if(stage>.035)conditionArc(ctx,secondary,stage,"#b99aff",-Math.PI/2- .73,arcSpan*.82,arcWidth*.82,.72);
  if(hunger>.12)conditionArc(ctx,inner,hunger,"#f0a04b",Math.PI,arcSpan,arcWidth,.92);
  if(thirst>.12)conditionArc(ctx,inner,thirst,"#54a9f5",0,arcSpan,arcWidth,.92);
  if(health<.985)conditionArc(ctx,inner,1-health,"#ed626b",Math.PI/2,arcSpan,arcWidth,1);
- if(Math.abs(moodScore)>.18)conditionArc(ctx,inner-2.4*inv,Math.abs(moodScore),"#ed8fbd",Math.PI/2+.78,arcSpan*.82,arcWidth*.82,.78);
+ if(Math.abs(moodScore)>.18)conditionArc(ctx,secondary,Math.abs(moodScore),"#ed8fbd",Math.PI/2+.78,arcSpan*.82,arcWidth*.82,.78);
  ctx.restore();
 }
 export function deriveActivitySignals(agent){
