@@ -40,7 +40,13 @@ function bar(ctx,x,y,width,height,value,color,origin="left"){
  ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.fillRect(left,y,width*v,height);
  ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.strokeRect(x,y,width,height);
 }
-function verticalBar(ctx,x,y,width,height,value,color){\n const v=clamp(value,0,1);ctx.globalAlpha=.28;ctx.fillStyle="#8aa5ad";ctx.fillRect(x,y,width,height);ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.fillRect(x,y+height*(1-v),width,height*v);ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.strokeRect(x,y,width,height);\n}\nfunction drawChevron(ctx,angle,r,size,color,alpha){
+function verticalBar(ctx,x,y,width,height,value,color){
+ const v=clamp(value,0,1);
+ ctx.globalAlpha=.28;ctx.fillStyle="#8aa5ad";ctx.fillRect(x,y,width,height);
+ ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.fillRect(x,y+height*(1-v),width,height*v);
+ ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.strokeRect(x,y,width,height);
+}
+function drawChevron(ctx,angle,r,size,color,alpha){
  ctx.save();ctx.rotate(angle);ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=1.15;ctx.lineCap="round";ctx.lineJoin="round";
  ctx.beginPath();ctx.moveTo(r-size,-size*.72);ctx.lineTo(r,r*0);ctx.lineTo(r-size,size*.72);ctx.stroke();ctx.restore();
 }
