@@ -13,3 +13,24 @@ export function resolveTerrainContact(body,terrain,{iterations=2,margin=0}={}){l
 export function resolvePlantContact(agent,plant){const contact=circleContact(agent,plant);if(!contact)return null;const softness=clamp(plant.softness??.65,0,1),effective=contact.depth*(1-softness*.75);agent.x-=contact.normal.x*effective*.65;agent.y-=contact.normal.y*effective*.65;agent.vx=(agent.vx||0)-contact.normal.x*effective*.015;agent.vy=(agent.vy||0)-contact.normal.y*effective*.015;plant.bendX=(plant.bendX||0)+contact.normal.x*effective*.04;plant.bendY=(plant.bendY||0)+contact.normal.y*effective*.04;return{...contact,depth:effective};}
 export function segmentCollisionPairs(bodies,cellSize=32){const grid=new Map(),key=(x,y)=>Math.floor(x/cellSize)+':'+Math.floor(y/cellSize),pairs=[];for(let bi=0;bi<bodies.length;bi++){const body=bodies[bi];for(let si=0;si<body.points.length;si++){const p=body.points[si],k=key(p.x,p.y);if(!grid.has(k))grid.set(k,[]);grid.get(k).push({bi,si,body,p});}}for(const cell of grid.values())for(let i=0;i<cell.length;i++)for(let j=i+1;j<cell.length;j++){const a=cell[i],b=cell[j];if(a.bi===b.bi&&Math.abs(a.si-b.si)<=1)continue;pairs.push([a,b]);}return pairs;}
 export function contactDamage(impulse,threshold=.5,scale=.08){return clamp((Math.max(0,impulse)-threshold)*scale,0,.5);}
+
+/**
+ * Apply terrain-dependent traction to the authoritative organism velocity.
+ * This is deliberately a small bounded response, not a second movement solver.
+ */
+export function applySubstrateResponse(agent,surface,dt=1){
+ if(!agent||agent.dead||!surface)return{traction:1,slip:0};
+ const traction=clamp(surface.traction??.8,.08,1),slip=1-traction,step=clamp(dt,0,2);
+ const damping=clamp(1-slip*.075*step,.82,1);
+ agent.vx=(agent.vx||0)*damping;agent.vy=(agent.vy||0)*damping;
+ // A slight downhill bias lets steep terrain influence movement without
+ // inventing a separate vertical physics state in this top-down world.
+ const slope=Math.min(.004,Math.max(0,surface.slope||0)*.8),speed=Math.hypot(agent.vx,agent.vy);
+ if(speed>.015&&slope>.00001){
+  const uphill=(agent.vx*(surface.slopeX||0)+agent.vy*(surface.slopeY||0))/speed;
+  if(uphill>0){const load=clamp(uphill*220,0,.22);agent.vx*=1-load*step*.12;agent.vy*=1-load*step*.12}
+  else if(surface.slopeX||surface.slopeY){agent.vx-=(surface.slopeX||0)/Math.max(1e-6,surface.slope)*slope*slip*step;agent.vy-=(surface.slopeY||0)/Math.max(1e-6,surface.slope)*slope*slip*step}
+ }
+ agent.surfaceTraction=traction;agent.surfaceSlip=slip;
+ return{traction,slip};
+}
