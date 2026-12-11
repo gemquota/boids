@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { centipedeAppendageGeometry } from '../organisms/centipede-anatomy.js';
+import { TRAIT_KEYS } from '../organisms/genetics.js';
 
 function makeAgent(overrides = {}) {
   return {
@@ -50,4 +51,9 @@ test('dead organisms do not produce active appendage geometry', () => {
   const anatomy = centipedeAppendageGeometry(makeAgent({ dead: true }));
   assert.equal(anatomy.legs.length, 0);
   assert.equal(anatomy.antennae.length, 0);
+});
+
+test('new anatomy genes are appended without shifting existing chromosome trait loci', () => {
+  assert.equal(TRAIT_KEYS.indexOf('aggression'), 8);
+  assert.deepEqual(TRAIT_KEYS.slice(-3), ['legLength', 'antennaLength', 'bodyFlexibility']);
 });
