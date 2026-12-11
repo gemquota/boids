@@ -115,4 +115,4 @@ Validation additions:
 - Bilinear interpolation is tested.
 - Substrate response preserves movement direction and distinguishes low- from high-grip surfaces.
 
-This is the first terrain/physics integration slice, not a complete rigid-body or deformable-terrain solver. Segment-to-terrain contact, foot placement and explicit water buoyancy remain separate follow-on work.
+The articulated body solver now also accepts optional terrain and shoreline projection callbacks. Trailing segments that cross into water are projected toward nearby land during constraint iterations, preventing long bodies from visually/physically cutting straight across the shoreline. The head retains its existing authoritative shoreline handling. This is still not a complete rigid-body or deformable-terrain solver; explicit foot-ground contact, water buoyancy and body-ground normal forces remain follow-on work.
