@@ -101,3 +101,18 @@ Implemented in `organisms/activity-visualization.js` and drawn after each organi
 - The renderer remains read-only and tick-driven.
 
 Data limitations are explicit: the current runtime has no independent hunger accumulator, so hunger is estimated from energy reserve; mood uses an authoritative `agent.mood` when present and otherwise a display-only valence estimate from energy, thirst, health, thermal stress and socializing. Juvenile/adult/elder/ancient progress is an age-band display only; it does not change reproduction, growth or lifespan. These proxies must not be treated as new simulation state. The existing 26-entry activity catalogue remains the canonical event vocabulary; entries without producers remain catalogued, not active.
+
+## Series 6 — Terrain-coupled locomotion (first integrated slice)
+
+Integrated into the near-beta runtime:
+- `terrainSurfaceAt` provides bilinear elevation and moisture sampling, local slope estimates, biome-aware traction and roughness.
+- The terrain renderer uses continuous hillshading and moisture modulation instead of coarse 1/8-step lighting bands.
+- The authoritative movement tick applies a bounded substrate response to organism velocity. Wetlands, saturated ground and water reduce traction; rocky and dry surfaces retain more grip; slopes add a small bounded load/downhill bias.
+- The response reuses existing environment fields and authoritative organism velocity. It does not introduce a parallel movement state or a second collision solver.
+
+Validation additions:
+- Terrain sampling remains finite and bounded at map edges.
+- Bilinear interpolation is tested.
+- Substrate response preserves movement direction and distinguishes low- from high-grip surfaces.
+
+This is the first terrain/physics integration slice, not a complete rigid-body or deformable-terrain solver. Segment-to-terrain contact, foot placement and explicit water buoyancy remain separate follow-on work.
