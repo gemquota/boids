@@ -34,17 +34,16 @@ function ring(ctx,r,start,end,color,width=1.2,alpha=1){
  ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";
  ctx.beginPath();ctx.arc(0,0,r,start,end);ctx.stroke();
 }
-function bar(ctx,x,y,width,height,value,color,origin="left"){
- const v=clamp(value,0,1),left=origin==="right"?x+width*(1-v):x;
- ctx.globalAlpha=.28;ctx.fillStyle="#8aa5ad";ctx.fillRect(x,y,width,height);
- ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.fillRect(left,y,width*v,height);
- ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.strokeRect(x,y,width,height);
-}
-function verticalBar(ctx,x,y,width,height,value,color){
+function conditionArc(ctx,r,value,color,center,span,width,alpha=1){
  const v=clamp(value,0,1);
- ctx.globalAlpha=.28;ctx.fillStyle="#8aa5ad";ctx.fillRect(x,y,width,height);
- ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.fillRect(x,y+height*(1-v),width,height*v);
- ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.strokeRect(x,y,width,height);
+ if(v<=.015)return;
+ const start=center-span*.5;
+ ctx.save();ctx.lineCap="round";
+ ctx.globalAlpha=alpha*.16;ctx.strokeStyle=color;ctx.lineWidth=width;
+ ctx.beginPath();ctx.arc(0,0,r,start,start+span);ctx.stroke();
+ ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width*1.12;
+ ctx.beginPath();ctx.arc(0,0,r,start,start+span*v);ctx.stroke();
+ ctx.restore();
 }
 function drawChevron(ctx,angle,r,size,color,alpha){
  ctx.save();ctx.rotate(angle);ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=1.15;ctx.lineCap="round";ctx.lineJoin="round";
@@ -114,17 +113,15 @@ function drawHeadHud(ctx,agent,tick,scale){
  // Prefer an authoritative mood value; otherwise show a clearly display-only valence estimate from current needs and condition.
  const moodScore=Number.isFinite(agent.mood)?clamp(agent.mood,-1,1):clamp((finite(agent.energy,1)-.9)*.55-finite(agent.thirst)*.42-(1-health)*.65-Math.max(finite(agent.thermalStress),finite(agent.coldStress))*.3+(agent.activity==="huddling"?.12:0),-1,1);
  const mood=(moodScore+1)*.5;
- const half=19*inv,thick=2.3*inv,offset=outer+4.8*inv;
- bar(ctx,-half,-offset-4.1*inv,half*2,thick,energy,"#f0d35f");
- bar(ctx,-half,-offset,half*2,thick,stage,"#b99aff");
- bar(ctx,-half,offset+1.7*inv,half*2,thick,health,"#ed626b");
- // Bidirectional mood bar: neutral centre, positive right, negative left.
- ctx.globalAlpha=.3;ctx.fillStyle="#8aa5ad";ctx.fillRect(-half,offset+8*inv,half*2,thick);
- ctx.globalAlpha=.95;ctx.fillStyle=mood>=.5?"#83d58d":"#ed8fbd";
- const moodWidth=Math.abs(mood-.5)*2*half;
- ctx.fillRect(mood>=.5?0:-moodWidth,offset+8*inv,moodWidth,thick);
- verticalBar(ctx,-offset-4.2*inv,-10*inv,thick,20*inv,hunger,"#f0a04b");
- verticalBar(ctx,offset+1.9*inv,-10*inv,thick,20*inv,thirst,"#54a9f5");
+ // Context-sensitive condition arcs sit inside the radial HUD rather than forming
+ // a second rectangular dashboard around the organism.
+ const inner=outer-11.2*inv,arcWidth=1.55*inv,arcSpan=.76;
+ if(energy<.88)conditionArc(ctx,inner,1-energy,"#f0d35f",-Math.PI/2,arcSpan,arcWidth,.9);
+ if(stage>.035)conditionArc(ctx,inner-2.4*inv,stage,"#b99aff",-Math.PI/2-.58,arcSpan*.82,arcWidth*.82,.72);
+ if(hunger>.12)conditionArc(ctx,inner,hunger,"#f0a04b",Math.PI,arcSpan,arcWidth,.92);
+ if(thirst>.12)conditionArc(ctx,inner,thirst,"#54a9f5",0,arcSpan,arcWidth,.92);
+ if(health<.985)conditionArc(ctx,inner,1-health,"#ed626b",Math.PI/2,arcSpan,arcWidth,1);
+ if(Math.abs(moodScore)>.18)conditionArc(ctx,inner-2.4*inv,Math.abs(moodScore),"#ed8fbd",Math.PI/2+.58,arcSpan*.82,arcWidth*.82,.78);
  ctx.restore();
 }
 export function deriveActivitySignals(agent){
