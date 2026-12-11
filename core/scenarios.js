@@ -121,13 +121,13 @@ export function createFusionScenarioSuite(seed = 7301) {
 
 export function createFightCageScenarioSuite(seed = 9101) {
   const specs = [
-    { id: "cage-duel", name: "Ultra-tiny · Head-to-head duel", width: 96, height: 72, count: 2, teams: 2, size: "matched", toughness: "elite", description: "Two heavily armoured adults in a pocket-sized arena. Tests sustained contact and injury recovery." },
-    { id: "cage-pairs", name: "Ultra-tiny · Two-on-two scrum", width: 112, height: 80, count: 4, teams: 2, size: "matched", toughness: "elite", description: "Two durable pairs collide in a narrow arena. Tests target switching and multi-attacker pressure." },
-    { id: "cage-pack", name: "Ultra-tiny · Pack melee", width: 128, height: 92, count: 12, teams: 2, size: "mixed", toughness: "heavy", description: "Twelve tough adults start in opposing formations. Tests crowd contact, knockback and opportunistic predation." },
-    { id: "cage-apex", name: "Ultra-tiny · Apex gauntlet", width: 144, height: 104, count: 13, teams: 2, size: "apex", toughness: "heavy", description: "One oversized armoured apex faces twelve durable, fast attackers. Tests size advantage and coordinated pressure." },
-    { id: "cage-chaos", name: "Ultra-tiny · No-exit chaos", width: 144, height: 104, count: 20, teams: 4, size: "mixed", toughness: "heavy", description: "Four close-packed factions in a tiny enclosure. Tests repeated collisions, cascading injuries and survival under extreme density." },
-    { id: "cage-gauntlet-24", name: "Ultra-tiny · 24-body gauntlet", width: 176, height: 128, count: 24, teams: 4, size: "mixed", toughness: "elite", description: "Twenty-four armoured combatants in four squads. Tests sustained multi-front engagements." },
-    { id: "cage-gauntlet-32", name: "Ultra-tiny · 32-body swarm gauntlet", width: 208, height: 144, count: 32, teams: 4, size: "mixed", toughness: "elite", description: "Thirty-two durable combatants in a dense four-faction melee. Stress-tests target selection, collisions and survival." }
+    { id: "cage-duel", name: "Ultra-tiny · Head-to-head duel", width: 48, height: 36, count: 2, teams: 2, size: "matched", toughness: "elite", description: "Two heavily armoured adults in a pocket-sized arena. Tests sustained contact and injury recovery." },
+    { id: "cage-pairs", name: "Ultra-tiny · Two-on-two scrum", width: 56, height: 40, count: 4, teams: 2, size: "matched", toughness: "elite", description: "Two durable pairs collide in a narrow arena. Tests target switching and multi-attacker pressure." },
+    { id: "cage-pack", name: "Ultra-tiny · Pack melee", width: 64, height: 46, count: 12, teams: 2, size: "mixed", toughness: "heavy", description: "Twelve tough adults start in opposing formations. Tests crowd contact, knockback and opportunistic predation." },
+    { id: "cage-apex", name: "Ultra-tiny · Apex gauntlet", width: 72, height: 52, count: 13, teams: 2, size: "apex", toughness: "heavy", description: "One oversized armoured apex faces twelve durable, fast attackers. Tests size advantage and coordinated pressure." },
+    { id: "cage-chaos", name: "Ultra-tiny · No-exit chaos", width: 72, height: 52, count: 20, teams: 4, size: "mixed", toughness: "heavy", description: "Four close-packed factions in a tiny enclosure. Tests repeated collisions, cascading injuries and survival under extreme density." },
+    { id: "cage-gauntlet-24", name: "Ultra-tiny · 24-body gauntlet", width: 88, height: 64, count: 24, teams: 4, size: "mixed", toughness: "elite", description: "Twenty-four armoured combatants in four squads. Tests sustained multi-front engagements." },
+    { id: "cage-gauntlet-32", name: "Ultra-tiny · 32-body swarm gauntlet", width: 104, height: 72, count: 32, teams: 4, size: "mixed", toughness: "elite", description: "Thirty-two durable combatants in a dense four-faction melee. Stress-tests target selection, collisions and survival." }
   ];
   return specs.map((spec, scenarioIndex) => {
     const random = seededRandom(seed + scenarioIndex * 97);
@@ -139,14 +139,14 @@ export function createFightCageScenarioSuite(seed = 9101) {
       const lane = Math.floor(index / spec.teams);
       const apex = spec.size === "apex" && index === 0;
       const size = apex ? 1.8 : spec.size === "matched" ? 1.12 + random() * 0.12 : spec.size === "mixed" ? 0.88 + random() * 0.62 : 0.68 + random() * 0.42;
-      const formationRadius = apex ? 25 : 16 + random() * 12;
-      const laneOffset = (lane - Math.floor(spec.count / spec.teams / 2)) * (spec.size === "matched" ? 9 : 7);
+      const formationRadius = apex ? 12.5 : 8 + random() * 6;
+      const laneOffset = (lane - Math.floor(spec.count / spec.teams / 2)) * (spec.size === "matched" ? 4.5 : 3.5);
       const x = spec.width / 2 + Math.cos(teamAngle) * formationRadius - Math.sin(teamAngle) * laneOffset;
       const y = spec.height / 2 + Math.sin(teamAngle) * formationRadius + Math.cos(teamAngle) * laneOffset;
       const architecture = Object.values(FUSION_ARCHITECTURES)[index % 5];
       const traits = {
         maturity: 1, fusionAffinity: 0.08, coordination: 0.45 + random() * 0.5,
-        fusionArchitecture: architecture, size, speed: apex ? 0.42 : 0.72 + random() * 0.48,
+        fusionArchitecture: architecture, size, speed: (apex ? 0.42 : 0.72 + random() * 0.48) * 0.25, acceleration: 0.12,
         metabolism: 0.38 + random() * 0.35, fertility: 0.1,
         carnivory: 0.72 + random() * 0.25, aggression: 0.82 + random() * 0.18,
         attack: apex ? 2.25 : 1.35 + random() * 0.8,
@@ -164,15 +164,15 @@ export function createFightCageScenarioSuite(seed = 9101) {
         health: 1, segments,
         segmentAges: Array.from({ length: segments }, () => 1400 + random() * 1800),
         radius: 2.5 * size, mass: size ** 3 * (apex ? 1.45 : 1.18), baseMass: size ** 3 * (apex ? 1.45 : 1.18),
-        massScale: size, juvenileScale: 1, vx: -Math.cos(teamAngle) * (apex ? 0.18 : 0.62 + random() * 0.3),
-        vy: -Math.sin(teamAngle) * (apex ? 0.18 : 0.62 + random() * 0.3), sex: index % 2 ? "male" : "female",
+        massScale: size, juvenileScale: 1, vx: -Math.cos(teamAngle) * (apex ? 0.18 : 0.62 + random() * 0.3) * 0.25,
+        vy: -Math.sin(teamAngle) * (apex ? 0.18 : 0.62 + random() * 0.3) * 0.25, sex: index % 2 ? "male" : "female",
         traits
       });
     });
     return {
       kind: SCENARIO_KIND, schemaVersion: SCENARIO_SCHEMA_VERSION,
       id: spec.id, name: spec.name, description: spec.description,
-      tags: ["combat", "fight-cage", "ultra-tiny", "deterministic"],
+      tags: ["combat", "fight-cage", "ultra-tiny", "deterministic", "no-background"],
       seed: seed + scenarioIndex * 97, createdAt: null,
       simulation: {
         tickRate: 20, timeScale: 1, startPaused: false, maxTicks: 12000,
