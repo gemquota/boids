@@ -88,3 +88,16 @@ The new physics module is currently an isolated, tested foundation. It is not ye
 - Integrate new primitives into the authoritative simulation update before claiming live behaviour changes.
 - Preserve existing five fusion topologies, scenario editor data, neural genome compatibility and save migration.
 - Profile dense contact scenarios on Android Adreno 710; broadphase must avoid all-pairs segment collision and per-frame unbounded allocations.
+
+
+## Series 5 — Activity visualization circles
+Implemented as `organisms/activity-visualization.js` and integrated into the main organism render loop:
+- Canonical activity visual catalogue with 26 signal types spanning behaviour, physiology, movement, senses, social interaction, reproduction and fusion.
+- Live circle rendering for feeding progress, drinking, huddling, injury, low energy, thirst, thermal stress, locomotion, collision impact and death.
+- Stable concentric ordering, category colour semantics, progress arcs, directional vectors and tick-driven pulses.
+- Extensible persistent `agent.activityVisuals` and transient `agent.visualEvents` interfaces for future system producers.
+- Renderer is read-only and derives visuals from authoritative state; it does not alter physics or organism state.
+- Existing feeding-to-plant connector is retained.
+- Full status-aware catalogue documented in `docs/ACTIVITY-VISUALIZATION-CATALOG.md`.
+
+Catalogue entries without live event producers are explicitly marked as catalogued, not active. Terrain/plant/body contact rings, hunting, fleeing, probing, defence, fusion, mating, reproduction and pheromone/vibration visuals become live only when their authoritative systems publish those events.
