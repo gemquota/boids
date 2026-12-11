@@ -15,6 +15,7 @@ on:
       - 'art/**'
       - 'tests/**'
       - 'docs/CENTIPEDE-REALISM-ROADMAP.md'
+      - 'docs/ACTIVITY-VISUALIZATION-CATALOG.md'
       - 'v2/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
