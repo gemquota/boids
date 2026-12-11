@@ -207,7 +207,7 @@ export function sampleCentipedeTrail(trail, distance, spacing = 10) {
 
 // Build a distance-spaced articulated body and resolve segment/body contacts.
 // Sprite overlap is intentional: smaller body plates sit close together behind the larger head.
-export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0 } = {}) {
+export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0, terrainAt = null, projectToLand = null, terrainProjection = .72 } = {}) {
   const bodies = [];
   for (const agent of agents) {
     if (agent.dead) continue;
@@ -305,6 +305,19 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
       const margin = body.radius * 1.2, point = body.points[i];
       point.x = Number.isFinite(width) ? clamp(point.x, margin, Math.max(margin, width - margin)) : point.x;
       point.y = Number.isFinite(height) ? clamp(point.y, margin, Math.max(margin, height - margin)) : point.y;
+      // The head has its own authoritative shoreline response. Trailing
+      // segments also need ground contact or long bodies can cut across water.
+      if (terrainAt && projectToLand) {
+        const surface = terrainAt(point.x, point.y);
+        if (surface?.water) {
+          const land = projectToLand(point.x, point.y);
+          if (land && Number.isFinite(land.x) && Number.isFinite(land.y)) {
+            const amount = clamp(terrainProjection, 0, 1);
+            point.x += (land.x - point.x) * amount;
+            point.y += (land.y - point.y) * amount;
+          }
+        }
+      }
     }
   }
   return bodies.length;
