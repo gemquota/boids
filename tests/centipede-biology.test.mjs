@@ -30,7 +30,7 @@ test('pheromone deposition diffuses by decay and yields a gradient', () => {
   assert.ok(field.get('1:0') < before);
 });
 test('paired ocelli report intensity and left-right light direction', () => {
-  const result = sampleOcelli({ x: 0, y: 0, vx: 1, vy: 0 }, x => x > 0 ? 0.9 : 0.1);
+  const result = sampleOcelli({ x: 0, y: 0, vx: 1, vy: 0 }, (x, y) => y > 0 ? 0.9 : 0.1);
   assert.ok(result.intensity > 0); assert.notEqual(result.direction, 0);
 });
 test('feeding mechanics only grip nearby living prey', () => {
