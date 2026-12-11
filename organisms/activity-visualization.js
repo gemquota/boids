@@ -29,6 +29,7 @@ export const ACTIVITY_VISUAL_CATALOG = Object.freeze([
  {id:"death",label:"Death",group:"physiology",color:"#87949b",shape:"fading-ring",source:"dead",status:"derived"}
 ]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+const tickSafe=(agent,event)=>Math.max(0,(agent._visualTick??event.tick??0)-(event.tick??0));
 const TAU=Math.PI*2;
 function arc(ctx,r,start,end,color,width=1.2,alpha=1){ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.beginPath();ctx.arc(0,0,r,start,end);ctx.stroke();}
 export function deriveActivitySignals(agent){
@@ -46,6 +47,8 @@ export function deriveActivitySignals(agent){
  if(agent.activity==="hunting")signals.push({id:"hunting",strength:.8});
  if(agent.activity==="mating")signals.push({id:"mating",strength:.8});
  if(agent.nesting)signals.push({id:"nesting",strength:.8});
+ for(const signal of agent.activityVisuals||[])if(ACTIVITY_VISUAL_CATALOG.some(item=>item.id===signal.id))signals.push({...signal});
+ for(const event of agent.visualEvents||[])if(ACTIVITY_VISUAL_CATALOG.some(item=>item.id===event.id)){const age=Math.max(0,tickSafe(agent,event));if(age<18)signals.push({...event,age,strength:clamp(event.strength??1,0,1)*(1-age/18)});}
  return signals;
 }
 export function drawActivityVisualization(ctx,agent,tick,{scale=1,enabled=true,detail=1}={}){
@@ -68,6 +71,7 @@ export function drawActivityVisualization(ctx,agent,tick,{scale=1,enabled=true,d
   else if(s.id==="collision"){const age=s.age||0,fade=clamp(1-age/8,0,1),wave=r+2+age*1.5;arc(ctx,wave,0,TAU,"#f2f7ff",1.1,fade*.8);}
   else if(s.id==="death"){arc(ctx,r,0,TAU,"#87949b",1,.35);}
   else if(s.id==="hunting"||s.id==="mating"||s.id==="nesting"){const color=ACTIVITY_VISUAL_CATALOG.find(v=>v.id===s.id).color;arc(ctx,r,-Math.PI*.65,Math.PI*.65,color,1.4,.7);arc(ctx,r+2,Math.PI*.35,Math.PI*1.3,color,.8,.35);}
+  else {const item=ACTIVITY_VISUAL_CATALOG.find(v=>v.id===s.id),color=item?.color||"#dce8ee",age=s.age||0;arc(ctx,r+Math.min(8,age*.35),-.8,2.8,color,1.15,.25+strength*.55);if(detail>0.7){for(let dot=0;dot<3;dot++){const theta=dot*TAU/3+tick*.025;ctx.globalAlpha=.45*strength;ctx.fillStyle=color;ctx.beginPath();ctx.arc(Math.cos(theta)*(r+3),Math.sin(theta)*(r+3),.7,0,TAU);ctx.fill();}}}
   ctx.restore();
  }
  ctx.restore();return signals;
