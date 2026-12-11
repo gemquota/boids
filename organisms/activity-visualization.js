@@ -117,11 +117,11 @@ function drawHeadHud(ctx,agent,tick,scale){
  // a second rectangular dashboard around the organism.
  const inner=outer-11.2*inv,arcWidth=1.55*inv,arcSpan=.76;
  if(energy<.88)conditionArc(ctx,inner,1-energy,"#f0d35f",-Math.PI/2,arcSpan,arcWidth,.9);
- if(stage>.035)conditionArc(ctx,inner-2.4*inv,stage,"#b99aff",-Math.PI/2-.58,arcSpan*.82,arcWidth*.82,.72);
+ if(stage>.035)conditionArc(ctx,inner-2.4*inv,stage,"#b99aff",-Math.PI/2- .73,arcSpan*.82,arcWidth*.82,.72);
  if(hunger>.12)conditionArc(ctx,inner,hunger,"#f0a04b",Math.PI,arcSpan,arcWidth,.92);
  if(thirst>.12)conditionArc(ctx,inner,thirst,"#54a9f5",0,arcSpan,arcWidth,.92);
  if(health<.985)conditionArc(ctx,inner,1-health,"#ed626b",Math.PI/2,arcSpan,arcWidth,1);
- if(Math.abs(moodScore)>.18)conditionArc(ctx,inner-2.4*inv,Math.abs(moodScore),"#ed8fbd",Math.PI/2+.58,arcSpan*.82,arcWidth*.82,.78);
+ if(Math.abs(moodScore)>.18)conditionArc(ctx,inner-2.4*inv,Math.abs(moodScore),"#ed8fbd",Math.PI/2+.78,arcSpan*.82,arcWidth*.82,.78);
  ctx.restore();
 }
 export function deriveActivitySignals(agent){
