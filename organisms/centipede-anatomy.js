@@ -10,7 +10,6 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
   const legLength = clamp(Number(traits.legLength ?? 1), 0.5, 2);
   const antennaLength = clamp(Number(traits.antennaLength ?? 1), 0.5, 2);
   const bodyFlexibility = clamp(Number(traits.bodyFlexibility ?? 1), 0.4, 1.8);
-  const bodyFlexibility = clamp(Number(traits.bodyFlexibility ?? 1), 0.4, 1.8);
   const radius = Math.max(1.2, Number(agent.phenotype?.radius ?? agent.radius ?? 2) * (agent.massScale || 1));
   const legs = [];
 
