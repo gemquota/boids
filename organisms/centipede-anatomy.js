@@ -9,6 +9,7 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
   const traits = agent.traits || {};
   const legLength = clamp(Number(traits.legLength ?? 1), 0.5, 2);
   const antennaLength = clamp(Number(traits.antennaLength ?? 1), 0.5, 2);
+  const bodyFlexibility = clamp(Number(traits.bodyFlexibility ?? 1), 0.4, 1.8);
   const radius = Math.max(1.2, Number(agent.phenotype?.radius ?? agent.radius ?? 2) * (agent.massScale || 1));
   const legs = [];
 
@@ -24,7 +25,7 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
       : Math.atan2((body[index - 1]?.y ?? agent.y) - point.y, (body[index - 1]?.x ?? agent.x) - point.x);
     for (const side of [-1, 1]) {
       const phase = tick * 0.31 - index * 0.72 + (side > 0 ? Math.PI : 0) + (agent.id || 0) * 0.17;
-      const stride = Math.cos(phase);
+      const stride = Math.cos(phase) * (0.75 + bodyFlexibility * 0.25);
       const lift = Math.max(0, Math.sin(phase));
       const s = segmentRadius;
       const points = [
