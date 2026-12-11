@@ -51,11 +51,16 @@ export function updateCombat(world,dt=1,{random=Math.random,collisionRestitution
 
 function applyConstriction(agents,world,dt,nearby){
  const living=agents.filter(a=>!a.dead&&a.kind==="centipede"&&(a.bodySegments||[]).length>=5);
- const active=new Set();
+ const active=new Set(),maxReach=Math.max(7,...living.map(a=>(a.radius||3)*2.7));
  for(const hunter of living){
-  const body=hunter.bodySegments||[];
-  for(const prey of living){
-   if(prey===hunter||((hunter.mass||1)<(prey.mass||1)*1.45)||((hunter.segments||1)<(prey.segments||1)*1.2))continue;
+  const body=hunter.bodySegments||[],candidates=new Set();
+  // Query the combat spatial hash around the hunter's body instead of comparing
+  // every hunter with every other organism on every simulation tick.
+  for(let i=1;i<body.length;i++)for(const candidate of nearby(body[i].x,body[i].y,maxReach)){
+   if(candidate!==hunter&&!candidate.dead&&candidate.kind==="centipede")candidates.add(candidate);
+  }
+  for(const prey of candidates){
+   if((hunter.mass||1)<(prey.mass||1)*1.45||(hunter.segments||1)<(prey.segments||1)*1.2)continue;
    const reach=Math.max(7,(prey.radius||3)*2.7),bins=new Set(),angles=[];
    for(let i=1;i<body.length;i++){
     const part=body[i],dx=part.x-prey.x,dy=part.y-prey.y,d=Math.hypot(dx,dy);
@@ -82,7 +87,6 @@ function applyConstriction(agents,world,dt,nearby){
  }
  for(const prey of living)if(prey.constriction&&!active.has(prey.id))prey.constriction=null;
 }
-
 function strike(attacker,prey,random,multiplier=1,tick=0,world=null,motive="predation"){
  const at=attacker.traits||{},pt=prey.traits||{},fusionProtection=prey.fusionTopology==="7C-modular" ? 0.72 : prey.fusionTopology==="4C-serial" ? 0.76 : prey.fusionTopology==="2C-hierarchical" ? 0.78 : prey.fusionTopology==="1B-shared-trunk" ? 0.82 : prey.fusionTopology==="1A-parallel" ? 0.88 : 1,damage=Math.max(.008,(at.damage||.4)*(at.attack||1)*multiplier*(motive==="bite"?.34:.24)*fusionProtection/(1+(pt.defense||1)*.55));
  prey.health=Math.max(0,(prey.health??1)-damage);prey.injury=Math.min(1,(prey.injury||0)+damage*.8);prey.lastDamage=damage;prey.lastAttacker=attacker.id;
