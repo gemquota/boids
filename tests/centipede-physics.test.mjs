@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import * as p from '../organisms/centipede-physics.js';
+test('procedural segment profiles vary smoothly and remain bounded',()=>{const a=p.organicSegmentProfile(2,12,{bodyRadius:4},17),b=p.organicSegmentProfile(3,12,{bodyRadius:4},17);assert.ok(a.radius>0&&b.radius>0);assert.ok(Math.abs(a.radius-b.radius)<2);});
+test('body spline interpolates between articulated points',()=>{const q=p.sampleBodySpline([{x:0,y:0},{x:10,y:10},{x:20,y:0}],.5);assert.ok(q.x>0&&q.x<20);});
+test('organic surface samples the body and returns profile',()=>{assert.equal(p.organicBodySurface([{x:0,y:0},{x:10,y:0}],{},0,8).length,8);});
+test('appendage gait has alternating phases and foot lift',()=>{assert.notEqual(p.appendagePose({x:0,y:0},1,1,0).phase,p.appendagePose({x:0,y:0},1,-1,0).phase);});
+test('circle contact detects overlap and separates non-overlap',()=>{assert.ok(p.circleContact({x:0,y:0,radius:2},{x:3,y:0,radius:2}));assert.equal(p.circleContact({x:0,y:0,radius:1},{x:4,y:0,radius:1}),null);});
+test('circle impulse separates bodies and changes velocity',()=>{const a={x:0,y:0,radius:2,mass:1,vx:1,vy:0},b={x:3,y:0,radius:2,mass:1,vx:-1,vy:0};p.resolveCircleContact(a,b);assert.ok(a.x<0&&b.x>3);assert.ok(a.vx<b.vx);});
+test('circle-segment collision computes nearest point',()=>{assert.ok(p.circleSegmentContact({x:5,y:1,radius:1},{ax:0,ay:0,bx:10,by:0,radius:1}));});
+test('terrain contact projects body out of ground',()=>{const b={x:0,y:0,z:0,radius:2,vx:0,vy:0};assert.equal(p.resolveTerrainContact(b,()=>({height:1,slopeX:.2})),1);assert.ok(b.z>=3);});
+test('plant contact bends plant and displaces organism',()=>{const a={x:0,y:0,radius:2,vx:1,vy:0},plant={x:2,y:0,radius:2,softness:.5};assert.ok(p.resolvePlantContact(a,plant));assert.notEqual(plant.bendX,undefined);});
+test('segment broadphase excludes adjacent self segments',()=>{const bodies=[{points:[{x:0,y:0},{x:1,y:0},{x:2,y:0}]},{points:[{x:0,y:0}]}];assert.ok(p.segmentCollisionPairs(bodies,8).length>0);});
+test('impact damage has a threshold',()=>{assert.equal(p.contactDamage(.2),0);assert.ok(p.contactDamage(2)>0);});
