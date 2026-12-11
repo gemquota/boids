@@ -1,78 +1,145 @@
-// Activity visualization catalogue and deterministic canvas renderer.
-// Signals are derived from authoritative organism state; this module never mutates it.
+// Head-centred centipede HUD. Read-only: all values come from the organism or explicit display-only proxies.
 export const ACTIVITY_VISUAL_CATALOG = Object.freeze([
- {id:"feeding",label:"Feeding",group:"behaviour",color:"#8dff9b",shape:"progress-ring",source:"activity + feedProgress",status:"live"},
- {id:"drinking",label:"Drinking",group:"behaviour",color:"#63d8ff",shape:"double-pulse",source:"activity + thirst",status:"live"},
- {id:"huddling",label:"Huddling",group:"social",color:"#c6a5ff",shape:"shared-halo",source:"activity",status:"live"},
- {id:"hunting",label:"Hunting",group:"behaviour",color:"#ff9a61",shape:"target-ring",source:"predatory target state",status:"catalogued"},
- {id:"mating",label:"Mating",group:"reproduction",color:"#ff83b8",shape:"paired-orbit",source:"reproduction pair state",status:"catalogued"},
- {id:"nesting",label:"Nesting",group:"reproduction",color:"#e5c77c",shape:"concentric-nest",source:"nesting state",status:"catalogued"},
- {id:"fleeing",label:"Fleeing",group:"behaviour",color:"#ff6969",shape:"outward-chevron",source:"threat response",status:"catalogued"},
- {id:"exploring",label:"Exploring",group:"behaviour",color:"#80e4cf",shape:"dashed-orbit",source:"exploration state",status:"catalogued"},
- {id:"probing",label:"Sensory probing",group:"senses",color:"#7de7ff",shape:"antenna-arcs",source:"active probe state",status:"catalogued"},
- {id:"defending",label:"Defending",group:"behaviour",color:"#ff795f",shape:"shield-ring",source:"defensive posture",status:"catalogued"},
- {id:"fusing",label:"Fusion",group:"fusion",color:"#d6a0ff",shape:"converging-rings",source:"fusion transition",status:"catalogued"},
- {id:"resting",label:"Resting",group:"behaviour",color:"#a7b7c8",shape:"slow-breath",source:"low-activity state",status:"catalogued"},
- {id:"injury",label:"Injury",group:"physiology",color:"#ff5757",shape:"broken-ring",source:"injury / health",status:"derived"},
- {id:"low-energy",label:"Low energy",group:"physiology",color:"#ffcf70",shape:"depleting-arc",source:"energy",status:"derived"},
- {id:"thirst",label:"Thirst",group:"physiology",color:"#63caff",shape:"droplet-ring",source:"thirst",status:"derived"},
- {id:"thermal-stress",label:"Thermal stress",group:"physiology",color:"#ff9b70",shape:"heat-wave",source:"thermal stress",status:"derived"},
- {id:"cold-stress",label:"Cold stress",group:"physiology",color:"#91caff",shape:"frost-ring",source:"cold stress",status:"derived"},
- {id:"locomotion",label:"Locomotion",group:"movement",color:"#9be5c1",shape:"velocity-vector",source:"velocity",status:"derived"},
- {id:"collision",label:"Collision",group:"interaction",color:"#f2f7ff",shape:"impact-wave",source:"impactFlash",status:"live"},
- {id:"terrain-contact",label:"Terrain contact",group:"interaction",color:"#c5b28a",shape:"ground-arc",source:"foot contact events",status:"catalogued"},
- {id:"plant-contact",label:"Plant contact",group:"interaction",color:"#8dff9b",shape:"bending-ripple",source:"plant collision events",status:"catalogued"},
- {id:"organism-contact",label:"Organism contact",group:"interaction",color:"#ffb477",shape:"contact-pulse",source:"body collision events",status:"catalogued"},
- {id:"vibration",label:"Substrate vibration",group:"senses",color:"#b6a0ff",shape:"wavefront",source:"vibration memory",status:"catalogued"},
- {id:"chemical-trail",label:"Chemical trail",group:"senses",color:"#a4ef8e",shape:"gradient-orbit",source:"pheromone gradient",status:"catalogued"},
- {id:"reproduction",label:"Reproduction",group:"reproduction",color:"#ff91c7",shape:"paired-pulse",source:"reproduction event",status:"catalogued"},
- {id:"death",label:"Death",group:"physiology",color:"#87949b",shape:"fading-ring",source:"dead",status:"derived"}
+ {id:"feeding",label:"Feeding",group:"behaviour",source:"activity + feedProgress",status:"live"},
+ {id:"drinking",label:"Drinking",group:"behaviour",source:"activity + thirst",status:"live"},
+ {id:"huddling",label:"Socializing",group:"social",source:"activity",status:"live"},
+ {id:"hunting",label:"Hunting",group:"behaviour",source:"predatory target state",status:"catalogued"},
+ {id:"mating",label:"Mating",group:"reproduction",source:"reproduction pair state",status:"live"},
+ {id:"nesting",label:"Nesting",group:"reproduction",source:"nesting state",status:"catalogued"},
+ {id:"fleeing",label:"Fleeing",group:"behaviour",source:"threat response",status:"catalogued"},
+ {id:"exploring",label:"Exploring",group:"behaviour",source:"exploration state",status:"catalogued"},
+ {id:"probing",label:"Sensory probing",group:"senses",source:"active probe state",status:"catalogued"},
+ {id:"defending",label:"Defending",group:"behaviour",source:"defensive posture",status:"catalogued"},
+ {id:"fusing",label:"Fusion",group:"fusion",source:"fusion transition",status:"catalogued"},
+ {id:"resting",label:"Resting",group:"behaviour",source:"low-activity state",status:"catalogued"},
+ {id:"injury",label:"Injury",group:"physiology",source:"injury / health",status:"derived"},
+ {id:"low-energy",label:"Low energy",group:"physiology",source:"energy",status:"derived"},
+ {id:"thirst",label:"Thirst",group:"physiology",source:"thirst",status:"derived"},
+ {id:"thermal-stress",label:"Thermal stress",group:"physiology",source:"thermal stress",status:"derived"},
+ {id:"cold-stress",label:"Cold stress",group:"physiology",source:"cold stress",status:"derived"},
+ {id:"locomotion",label:"Locomotion",group:"movement",source:"velocity",status:"derived"},
+ {id:"collision",label:"Collision",group:"interaction",source:"impactFlash",status:"live"},
+ {id:"terrain-contact",label:"Terrain contact",group:"interaction",source:"foot contact events",status:"catalogued"},
+ {id:"plant-contact",label:"Plant contact",group:"interaction",source:"plant collision events",status:"catalogued"},
+ {id:"organism-contact",label:"Organism contact",group:"interaction",source:"body collision events",status:"catalogued"},
+ {id:"vibration",label:"Substrate vibration",group:"senses",source:"vibration memory",status:"catalogued"},
+ {id:"chemical-trail",label:"Chemical trail",group:"senses",source:"pheromone gradient",status:"catalogued"},
+ {id:"reproduction",label:"Reproduction",group:"reproduction",source:"reproduction event",status:"catalogued"},
+ {id:"death",label:"Death",group:"physiology",source:"dead",status:"derived"}
 ]);
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
-const tickSafe=(agent,event)=>Math.max(0,(agent._visualTick??event.tick??0)-(event.tick??0));
 const TAU=Math.PI*2;
-function arc(ctx,r,start,end,color,width=1.2,alpha=1){ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.beginPath();ctx.arc(0,0,r,start,end);ctx.stroke();}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+const finite=(v,fallback=0)=>Number.isFinite(v)?v:fallback;
+function ring(ctx,r,start,end,color,width=1.2,alpha=1){
+ ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";
+ ctx.beginPath();ctx.arc(0,0,r,start,end);ctx.stroke();
+}
+function bar(ctx,x,y,width,height,value,color,origin="left"){
+ const v=clamp(value,0,1),left=origin==="right"?x+width*(1-v):x;
+ ctx.globalAlpha=.28;ctx.fillStyle="#8aa5ad";ctx.fillRect(x,y,width,height);
+ ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.fillRect(left,y,width*v,height);
+ ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.strokeRect(x,y,width,height);
+}
+function drawChevron(ctx,angle,r,size,color,alpha){
+ ctx.save();ctx.rotate(angle);ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=1.15;ctx.lineCap="round";ctx.lineJoin="round";
+ ctx.beginPath();ctx.moveTo(r-size,-size*.72);ctx.lineTo(r,r*0);ctx.lineTo(r-size,size*.72);ctx.stroke();ctx.restore();
+}
+function drawSocialGlyph(ctx,kind,pulse){
+ const s=3.1+pulse*.65;ctx.save();ctx.globalAlpha=.9+pulse*.1;ctx.strokeStyle="#f08fbd";ctx.fillStyle="#f08fbd";ctx.lineWidth=.9;
+ if(kind==="mating"){
+  ctx.beginPath();ctx.moveTo(0,s*1.35);ctx.bezierCurveTo(-s*.55,s*.8,-s*1.55,s*.05,-s*.9,-s*.65);ctx.bezierCurveTo(-s*.45,-s*1.1,0,-s*.65,0,-s*.35);ctx.bezierCurveTo(0,-s*.65,s*.45,-s*1.1,s*.9,-s*.65);ctx.bezierCurveTo(s*1.55,s*.05,s*.55,s*.8,0,s*1.35);ctx.fill();
+ }else if(kind==="fusing"){
+  ctx.fillRect(-s*.22,-s, s*.44,s*2);ctx.fillRect(-s,-s*.22,s*2,s*.44);
+ }else{
+  ctx.beginPath();ctx.roundRect(-s,-s*.7,s*2,s*1.35,s*.28);ctx.moveTo(-s*.45,s*.65);ctx.lineTo(-s*.8,s*1.12);ctx.lineTo(s*.05,s*.65);ctx.closePath();ctx.stroke();
+ }
+ ctx.restore();
+}
+function activityProgress(agent){
+ if(agent.activity==="feeding"&&Number.isFinite(agent.feedProgress))return clamp(agent.feedProgress,0,1);
+ if(agent.activity==="mating"&&Number.isFinite(agent.courtshipProgress))return clamp(agent.courtshipProgress,0,1);
+ if(agent.activity==="fusing"&&Number.isFinite(agent.fusionProgress))return clamp(agent.fusionProgress,0,1);
+ return null;
+}
+function stageProgress(agent){
+ // Display-only age bands aligned to the current juvenile/adult transition at age 900.
+ // These bands do not alter reproduction, growth, lifespan or simulation state.
+ const age=Math.max(0,finite(agent.age));
+ const bounds=[900,6000,12000,18000];
+ const index=age<bounds[0]?0:age<bounds[1]?1:age<bounds[2]?2:3;
+ const start=index===0?0:bounds[index-1],end=bounds[index]??24000;
+ return clamp((age-start)/Math.max(1,end-start),0,1);
+}
+function drawHeadHud(ctx,agent,tick,scale){
+ const inv=1/Math.max(.35,scale),radius=Math.max(2,finite(agent.radius,3)),outer=Math.max(13,radius*2.8)*inv;
+ const phase=tick*.16+(agent.id||0)*.71,pulse=.5+.5*Math.sin(phase);
+ const speed=Math.hypot(finite(agent.vx),finite(agent.vy)),moveAngle=Math.atan2(finite(agent.vy),finite(agent.vx));
+ const senses=agent.senses||[],senseStrength=clamp(senses.reduce((sum,s)=>sum+clamp(s.confidence??0,0,1),0)/Math.max(1,senses.length),0,1);
+ const active=!!agent.activity&&!agent.dead,progress=activityProgress(agent);
+ const intentColor="#83d58d",social=agent.activity==="mating"?"mating":(agent.activity==="fusing"||agent.fusionTransition||agent.fusionProgress>0)?"fusing":(agent.activity==="huddling"||agent.socialGroupId!=null)?"social":null;
+ ctx.save();ctx.translate(agent.x,agent.y);
+ // Movement V marks occupy an implied outer circle; sensing ticks share it, slightly inward.
+ if(speed>.025){
+  const count=clamp(Math.round(2+speed*2),2,5);
+  for(let i=0;i<count;i++)drawChevron(ctx,moveAngle+(i-(count-1)/2)*.28,outer,2.3*inv,"#65d9d2",.48+clamp(speed/2,0,1)*.45);
+ }
+ const senseCount=Math.min(5,Math.max(2,senses.length?Math.ceil(senses.length/3):3));
+ for(let i=0;i<senseCount;i++){
+  const a=moveAngle+(i-(senseCount-1)/2)*.34;
+  ctx.save();ctx.rotate(a);ctx.globalAlpha=.24+senseStrength*.65;ctx.strokeStyle="#b99aff";ctx.lineWidth=.9;
+  ctx.beginPath();ctx.moveTo(outer-4.2*inv,-1.1*inv);ctx.lineTo(outer-4.2*inv,1.1*inv);ctx.stroke();ctx.restore();
+ }
+ // Green intent ring: measured progress when available, breathing pulse otherwise.
+ if(active){
+  const r=outer-7*inv,alpha=.52+pulse*.32;
+  ring(ctx,r,0,TAU,"#83d58d",.75*inv,.18);
+  if(progress!==null)ring(ctx,r,-Math.PI/2,-Math.PI/2+TAU*progress,intentColor,1.7*inv,alpha);
+  else ring(ctx,r,-Math.PI/2,-Math.PI/2+TAU*(.22+.18*pulse),intentColor,1.6*inv,alpha);
+ }
+ // Social state is one solid, pulsing glyph at the shared head origin.
+ if(social){ctx.save();ctx.scale(inv,inv);ctx.translate(0,0);drawSocialGlyph(ctx,social,pulse);ctx.restore();}
+ // Compact condition bars. Hunger is a pressure estimate from the existing energy reserve,
+ // because the live model has no independent hunger accumulator yet.
+ const energy=clamp(finite(agent.energy,1)/2.8,0,1);
+ const hunger=Number.isFinite(agent.hunger)?clamp(agent.hunger,0,1):clamp((.82-finite(agent.energy,1))/.82,0,1);
+ const thirst=clamp(finite(agent.thirst)/1.5,0,1);
+ const health=clamp(finite(agent.health,1),0,1);
+ const stage=stageProgress(agent);
+ // Mood accepts a future authoritative agent.mood in [-1,1]. Until then, neutral is shown.
+ const mood=Number.isFinite(agent.mood)?clamp((agent.mood+1)/2,0,1):.5;
+ const half=19*inv,thick=2.3*inv,offset=outer+4.8*inv;
+ bar(ctx,-half,-offset-4.1*inv,half*2,thick,energy,"#f0d35f");
+ bar(ctx,-half,-offset,half*2,thick,stage,"#b99aff");
+ bar(ctx,-half,offset+1.7*inv,half*2,thick,health,"#ed626b");
+ // Bidirectional mood bar: neutral centre, positive right, negative left.
+ ctx.globalAlpha=.3;ctx.fillStyle="#8aa5ad";ctx.fillRect(-half,offset+8*inv,half*2,thick);
+ ctx.globalAlpha=.95;ctx.fillStyle=mood>=.5?"#83d58d":"#ed8fbd";
+ const moodWidth=Math.abs(mood-.5)*2*half;
+ ctx.fillRect(mood>=.5?0:-moodWidth,offset+8*inv,moodWidth,thick);
+ bar(ctx,-offset-4.2*inv,-10*inv,thick,20*inv,hunger,"#f0a04b","right");
+ bar(ctx,offset+1.9*inv,-10*inv,thick,20*inv,thirst,"#54a9f5");
+ ctx.restore();
+}
 export function deriveActivitySignals(agent){
  const signals=[];
- if(agent.dead){signals.push({id:"death",strength:1});return signals;}
- if(["feeding","drinking","huddling"].includes(agent.activity))signals.push({id:agent.activity,strength:1,progress:agent.activity==="feeding"?clamp(agent.feedProgress||0,0,1):clamp(agent.thirst||0,0,1)});
+ if(agent.dead)return[{id:"death",strength:1}];
+ if(agent.activity)signals.push({id:agent.activity,strength:1,progress:activityProgress(agent)});
  if((agent.injury||0)>.04||(agent.health??1)<.82)signals.push({id:"injury",strength:clamp(Math.max(agent.injury||0,1-(agent.health??1)),0,1)});
  if((agent.energy??1)<.55)signals.push({id:"low-energy",strength:clamp((.55-(agent.energy??1))/.55,0,1)});
- if((agent.thirst||0)>.45)signals.push({id:"thirst",strength:clamp((agent.thirst-.45)/.8,0,1)});
+ if((agent.thirst||0)>.45)signals.push({id:"thirst",strength:clamp((agent.thirst-.45)/1.05,0,1)});
  const thermal=Math.max(agent.thermalStress||0,agent.coldStress||0);
  if(thermal>.12)signals.push({id:agent.coldStress>agent.thermalStress?"cold-stress":"thermal-stress",strength:clamp(thermal,0,1)});
  const speed=Math.hypot(agent.vx||0,agent.vy||0);
  if(speed>.12&&!agent.nesting)signals.push({id:"locomotion",strength:clamp(speed/2,0,1),angle:Math.atan2(agent.vy||0,agent.vx||0)});
  if(agent.impactFlash)signals.push({id:"collision",strength:clamp(agent.impactFlash.impulse||.5,0,1),age:Math.max(0,(agent._visualTick??agent.impactFlash.tick)-agent.impactFlash.tick)});
- if(agent.activity==="hunting")signals.push({id:"hunting",strength:.8});
- if(agent.activity==="mating")signals.push({id:"mating",strength:.8});
- if(agent.nesting)signals.push({id:"nesting",strength:.8});
  for(const signal of agent.activityVisuals||[])if(ACTIVITY_VISUAL_CATALOG.some(item=>item.id===signal.id))signals.push({...signal});
- for(const event of agent.visualEvents||[])if(ACTIVITY_VISUAL_CATALOG.some(item=>item.id===event.id)){const age=Math.max(0,tickSafe(agent,event));if(age<18)signals.push({...event,age,strength:clamp(event.strength??1,0,1)*(1-age/18)});}
+ for(const event of agent.visualEvents||[])if(ACTIVITY_VISUAL_CATALOG.some(item=>item.id===event.id)){const age=Math.max(0,(agent._visualTick??event.tick??0)-(event.tick??0));if(age<18)signals.push({...event,age,strength:clamp(event.strength??1,0,1)*(1-age/18)});}
  return signals;
 }
-export function drawActivityVisualization(ctx,agent,tick,{scale=1,enabled=true,detail=1}={}){
+export function drawActivityVisualization(ctx,agent,tick,{scale=1,enabled=true}={}){
  if(!enabled||!ctx||!agent)return[];
  const signals=deriveActivitySignals({...agent,_visualTick:tick});
- if(!signals.length)return signals;
- const base=Math.max(3,(agent.radius||3)+3)/Math.max(.35,scale);
- ctx.save();ctx.translate(agent.x,agent.y);
- for(let i=0;i<signals.length;i++){
-  const s=signals[i],r=base+2+i*2.5,pulse=.5+.5*Math.sin(tick*.13+i*1.7),strength=clamp(s.strength??.5,0,1);
-  ctx.save();
-  if(s.id==="feeding"){arc(ctx,r,0,TAU,"rgba(0,0,0,.8)",1.5);arc(ctx,r,-Math.PI/2,-Math.PI/2+TAU*clamp(s.progress||0,0,1),"#8dff9b",1.8,.55+strength*.4);if(agent.feedPulse>0)arc(ctx,r+2,0,TAU,"#8dff9b",1.2,clamp(agent.feedPulse,0,1)*pulse);}
-  else if(s.id==="drinking"){arc(ctx,r,-Math.PI*.8,Math.PI*.8,"#63d8ff",1.4,.35+strength*.55);arc(ctx,r+2,Math.PI*.15,Math.PI*.85,"#b5efff",.9,pulse*.65);}
-  else if(s.id==="huddling"){arc(ctx,r,-Math.PI*.2,Math.PI*1.2,"#c6a5ff",1.2,.35+pulse*.35);arc(ctx,r+3,0,TAU,"#c6a5ff",.7,.2);}
-  else if(s.id==="injury"){arc(ctx,r, -.7,2.5,"#ff5757",2,.35+strength*.6);arc(ctx,r+2,2.9,5.1,"#ff9a9a",.8,.3);}
-  else if(s.id==="low-energy"){arc(ctx,r,-Math.PI/2,-Math.PI/2+TAU*(1-strength),"#ffcf70",2,.8); }
-  else if(s.id==="thirst"){arc(ctx,r,-Math.PI/2,-Math.PI/2+TAU*strength,"#63caff",1.8,.7); }
-  else if(s.id==="thermal-stress"||s.id==="cold-stress"){arc(ctx,r,-Math.PI*.75,Math.PI*.75,s.id==="cold-stress"?"#91caff":"#ff9b70",1.3,.25+strength*.55); }
-  else if(s.id==="locomotion"){ctx.globalAlpha=.35+strength*.3;ctx.strokeStyle="#9be5c1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Math.cos(s.angle||0)*r,Math.sin(s.angle||0)*r);ctx.lineTo(Math.cos(s.angle||0)*(r+5+strength*5),Math.sin(s.angle||0)*(r+5+strength*5));ctx.stroke();}
-  else if(s.id==="collision"){const age=s.age||0,fade=clamp(1-age/8,0,1),wave=r+2+age*1.5;arc(ctx,wave,0,TAU,"#f2f7ff",1.1,fade*.8);}
-  else if(s.id==="death"){arc(ctx,r,0,TAU,"#87949b",1,.35);}
-  else if(s.id==="hunting"||s.id==="mating"||s.id==="nesting"){const color=ACTIVITY_VISUAL_CATALOG.find(v=>v.id===s.id).color;arc(ctx,r,-Math.PI*.65,Math.PI*.65,color,1.4,.7);arc(ctx,r+2,Math.PI*.35,Math.PI*1.3,color,.8,.35);}
-  else {const item=ACTIVITY_VISUAL_CATALOG.find(v=>v.id===s.id),color=item?.color||"#dce8ee",age=s.age||0;arc(ctx,r+Math.min(8,age*.35),-.8,2.8,color,1.15,.25+strength*.55);if(detail>0.7){for(let dot=0;dot<3;dot++){const theta=dot*TAU/3+tick*.025;ctx.globalAlpha=.45*strength;ctx.fillStyle=color;ctx.beginPath();ctx.arc(Math.cos(theta)*(r+3),Math.sin(theta)*(r+3),.7,0,TAU);ctx.fill();}}}
-  ctx.restore();
- }
- ctx.restore();return signals;
+ if(agent.dead){drawHeadHud(ctx,agent,tick,scale);return signals;}
+ drawHeadHud(ctx,agent,tick,scale);
+ return signals;
 }
