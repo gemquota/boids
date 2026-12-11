@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import * as
 test('predictive motion and error update are deterministic',()=>{const s=p.createPredictiveState(),body={x:0,y:0,vx:1,vy:0},pred=p.predictMotion(s,body,{turn:.2,throttle:1});const r=p.updatePrediction(s,pred,{x:pred.x+.5,y:pred.y});assert.ok(r.error>0);assert.equal(s.observations,1);});
 test('prediction scoring penalizes distance, cost and uncertainty',()=>{assert.ok(p.predictionActionScore({x:0,y:0},{x:1,y:0},2,1)>p.predictionActionScore({x:0,y:0},{x:1,y:0},0,0));});
 test('segment ganglia propagate local reflexes',()=>{const g=p.createSegmentGanglia(5);p.updateSegmentGanglia(g,[1,0,0,0,0],.2);assert.ok(g[0].activation>0);});
-test('active probing rises with uncertainty and falls with danger',()=>{assert.ok(p.activeProbeAction(1,0,1).probe>p.activeProbeAction(1,1,1).probe);});
+test('active probing rises with uncertainty and falls with danger',()=>{assert.ok(p.activeProbeAction(1,0,.2).probe>p.activeProbeAction(1,1,.2).probe);});
 test('probe direction resolves left-right evidence',()=>{assert.ok(p.chooseProbeDirection(0,1,1)>0);});
 test('ecological memory decays and prunes weak vibration',()=>{const m=p.createEcologicalMemory();p.writeChemicalMemory(m,'a',.8);m.vibration.push({age:0,strength:.001});p.decayEcologicalMemory(m,.5);assert.ok(m.chemical.get('a')<.8);assert.equal(m.vibration.length,0);});
 test('developmental plasticity changes local physical phenotype',()=>{const n=p.developmentalPlasticity({},1,0,100);assert.ok(n.muscleTone>1);});
