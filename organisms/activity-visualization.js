@@ -51,7 +51,7 @@ function drawSocialGlyph(ctx,kind,pulse){
  }else if(kind==="fusing"){
   ctx.fillRect(-s*.22,-s, s*.44,s*2);ctx.fillRect(-s,-s*.22,s*2,s*.44);
  }else{
-  ctx.beginPath();ctx.moveTo(-s,-s*.65);ctx.lineTo(s,-s*.65);ctx.lineTo(s,s*.45);ctx.lineTo(-s*.25,s*.45);ctx.lineTo(-s*.75,s*1.0);ctx.lineTo(-s*.55,s*.45);ctx.lineTo(-s,s*.45);ctx.closePath();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-s,-s*.65);ctx.lineTo(s,-s*.65);ctx.lineTo(s,s*.45);ctx.lineTo(-s*.25,s*.45);ctx.lineTo(-s*.75,s*1.0);ctx.lineTo(-s*.55,s*.45);ctx.lineTo(-s,s*.45);ctx.closePath();ctx.fill();
  }
  ctx.restore();
 }
