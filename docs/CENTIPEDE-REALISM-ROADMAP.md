@@ -90,14 +90,14 @@ The new physics module is currently an isolated, tested foundation. It is not ye
 - Profile dense contact scenarios on Android Adreno 710; broadphase must avoid all-pairs segment collision and per-frame unbounded allocations.
 
 
-## Series 5 — Activity visualization circles
-Implemented as `organisms/activity-visualization.js` and integrated into the main organism render loop:
-- Canonical activity visual catalogue with 26 signal types spanning behaviour, physiology, movement, senses, social interaction, reproduction and fusion.
-- Live circle rendering for feeding progress, drinking, huddling, injury, low energy, thirst, thermal stress, locomotion, collision impact and death.
-- Stable concentric ordering, category colour semantics, progress arcs, directional vectors and tick-driven pulses.
-- Extensible persistent `agent.activityVisuals` and transient `agent.visualEvents` interfaces for future system producers.
-- Renderer is read-only and derives visuals from authoritative state; it does not alter physics or organism state.
-- Existing feeding-to-plant connector is retained.
-- Full status-aware catalogue documented in `docs/ACTIVITY-VISUALIZATION-CATALOG.md`.
+## Series 5 — Head-centred organism HUD
+Implemented in `organisms/activity-visualization.js` and drawn after each organism's head/body render:
+- All indicators share the centipede head as their origin.
+- Movement uses cyan V chevrons on an implied outer circumference; purple sensory ticks share that circumference slightly inward.
+- A green intent ring fills when an authoritative action progress value exists and pulses for active actions without a numeric progress field.
+- A single solid social glyph pulses at the centre: speech bubble for socializing, heart for mating, plus for fusion.
+- Compact status bars: hunger pressure (orange, left), thirst (blue, right), energy (yellow, top), age-stage progression (purple, second top), health (red, underneath), and bidirectional mood (bottom).
+- HUD sizing is compensated for camera zoom and is rendered over the head sprite.
+- The renderer remains read-only and tick-driven.
 
-Catalogue entries without live event producers are explicitly marked as catalogued, not active. Terrain/plant/body contact rings, hunting, fleeing, probing, defence, fusion, mating, reproduction and pheromone/vibration visuals become live only when their authoritative systems publish those events.
+Data limitations are explicit: the current runtime has no independent hunger accumulator, so hunger is estimated from energy reserve; mood uses an authoritative `agent.mood` when present and otherwise a display-only valence estimate from energy, thirst, health, thermal stress and socializing. Juvenile/adult/elder/ancient progress is an age-band display only; it does not change reproduction, growth or lifespan. These proxies must not be treated as new simulation state. The existing 26-entry activity catalogue remains the canonical event vocabulary; entries without producers remain catalogued, not active.
