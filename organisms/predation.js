@@ -83,6 +83,6 @@ function dropTailSegments(world,prey,count=1,selfConsume=false){
  prey.segments=before-loss;prey.lostSegments=(prey.lostSegments||0)+loss;prey.mass=Math.max(.02,(prey.mass||prey.baseMass||1)-mass);prey.acquiredMass=Math.max(0,(prey.acquiredMass||0)-mass);const keep=Math.max(1,prey.segments);prey.segmentTrail=prey.segmentTrail?.slice(0,Math.max(2,Math.floor(prey.segmentTrail.length*keep/before)));prey.bodySegments=points.slice(0,keep);
  if(selfConsume){prey.energy=Math.min(.24,(prey.energy||0)+mass*.8);prey.selfCannibalisedMass=(prey.selfCannibalisedMass||0)+mass}return loss;
 }
-function damageBody(prey,attacker,damage,world){if(prey.kind!=="centipede"||(prey.segments||1)<=1||damage<.10)return 0;const loss=Math.min(prey.segments-1,Math.max(1,Math.floor(damage*prey.segments*1.1)));return dropTailSegments(world,prey,loss)}
+function damageBody(prey,attacker,damage,world){if(prey.kind!=="centipede"||(prey.segments||1)<=1||damage<.025)return 0;const loss=Math.min(prey.segments-1,Math.max(1,Math.floor(damage*prey.segments*1.1)));return dropTailSegments(world,prey,loss)}
 
 export function combatSummary(agents){const living=agents.filter(a=>!a.dead),dead=agents.filter(a=>a.dead),mean=k=>living.length?living.reduce((n,a)=>n+(a.traits?.[k]||0),0)/living.length:0;return{living:living.length,dead:dead.length,injured:living.filter(a=>a.injury>.05).length,meanHealth:living.length?living.reduce((n,a)=>n+(a.health??1),0)/living.length:0,meanAttack:mean("attack"),meanDefense:mean("defense"),meanAggression:mean("aggression")}}
