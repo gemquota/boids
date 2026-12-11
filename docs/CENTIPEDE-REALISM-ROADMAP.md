@@ -50,3 +50,41 @@ The goal is not to bolt on another list of behaviours. Replace the current mostl
 - No allocations proportional to world area per frame.
 - Scenario JSON and runtime saves round-trip without losing existing traits or fusion provenance.
 - Android Adreno 710 visual/performance soak before calling a slice release-ready.
+
+
+## Series 3 — Embodied Predictive Ecology (implemented primitives)
+A new deterministic module, `organisms/embodied-ecology.js`, provides ten independently testable foundations:
+1. Predictive motion and prediction-error updates.
+2. Action scoring by goal error, cost and uncertainty.
+3. Segment ganglia with neighbour coupling and local reflex state.
+4. Active probing driven by uncertainty and contact risk.
+5. Directional probe selection from bilateral evidence.
+6. Decaying ecological memory for chemical traces and vibration pulses.
+7. Local developmental plasticity from mechanical loading and injury.
+8. Explicit action-energy cost and energy-aware effort scaling.
+9. Niche-construction traces on environment state.
+10. Fusion signal aggregation and comparable evolutionary trial metrics.
+
+These are controller primitives, not yet a replacement for the live legacy controller. Integration must use a versioned controller adapter and preserve saved neural genome input/output contracts. Paired-seed evaluation is required before changing defaults.
+
+## Series 4 — Organic morphology and physical world interaction (implemented primitives)
+A new deterministic module, `organisms/centipede-physics.js`, provides:
+1. Seeded segment-by-segment organic body profiles with bounded variation.
+2. Catmull-Rom body spline sampling.
+3. Smooth procedural body-surface sampling.
+4. Travelling appendage gait phase and articulated leg poses.
+5. Circle-circle contact geometry.
+6. Mass-weighted impulse resolution with restitution and friction.
+7. Circle-to-segment contact for elongated entities.
+8. Terrain projection and slope-aware velocity response.
+9. Soft plant contact with organism displacement and plant bending.
+10. Spatial-cell segment collision candidate generation and impact-damage response.
+
+The new physics module is currently an isolated, tested foundation. It is not yet wired into the authoritative world tick; existing `updateCentipedeBodies` remains the live body/collision path. Do not enable both solvers on the same contacts. Integration should consolidate contact generation and resolution into one owner, add terrain/plant/organism collision ordering, and validate stability under dense fusion scenarios.
+
+## Release gates
+- Run all Node tests and syntax checks on the branch.
+- Inspect failures rather than weakening tests.
+- Integrate new primitives into the authoritative simulation update before claiming live behaviour changes.
+- Preserve existing five fusion topologies, scenario editor data, neural genome compatibility and save migration.
+- Profile dense contact scenarios on Android Adreno 710; broadphase must avoid all-pairs segment collision and per-frame unbounded allocations.
