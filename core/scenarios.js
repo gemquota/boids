@@ -134,12 +134,15 @@ export function createFightCageScenarioSuite(seed = 9101) {
     const center = spec.width / 2;
     const centipedes = Array.from({ length: spec.count }, (_, index) => {
       const team = index % spec.teams;
-      const side = team === 0 ? -1 : 1;
+      const teamAngle = team / spec.teams * Math.PI * 2;
+      const side = Math.cos(teamAngle);
       const lane = Math.floor(index / spec.teams);
       const apex = spec.size === "apex" && index === 0;
       const size = apex ? 1.8 : spec.size === "matched" ? 1.12 + random() * 0.12 : spec.size === "mixed" ? 0.88 + random() * 0.62 : 0.68 + random() * 0.42;
-      const x = spec.width / 2 + side * (apex ? 25 : 16 + random() * 12);
-      const y = spec.height / 2 + (lane - Math.floor(spec.count / spec.teams / 2)) * (spec.size === "matched" ? 9 : 7);
+      const formationRadius = apex ? 25 : 16 + random() * 12;
+      const laneOffset = (lane - Math.floor(spec.count / spec.teams / 2)) * (spec.size === "matched" ? 9 : 7);
+      const x = spec.width / 2 + Math.cos(teamAngle) * formationRadius - Math.sin(teamAngle) * laneOffset;
+      const y = spec.height / 2 + Math.sin(teamAngle) * formationRadius + Math.cos(teamAngle) * laneOffset;
       const architecture = Object.values(FUSION_ARCHITECTURES)[index % 5];
       const traits = {
         maturity: 1, fusionAffinity: 0.08, coordination: 0.45 + random() * 0.5,
@@ -161,8 +164,8 @@ export function createFightCageScenarioSuite(seed = 9101) {
         health: 1, segments,
         segmentAges: Array.from({ length: segments }, () => 1400 + random() * 1800),
         radius: 2.5 * size, mass: size ** 3 * (apex ? 1.45 : 1.18), baseMass: size ** 3 * (apex ? 1.45 : 1.18),
-        massScale: size, juvenileScale: 1, vx: side * (apex ? 0.22 : 0.58 + random() * 0.25),
-        vy: (random() - 0.5) * 0.3, sex: index % 2 ? "male" : "female",
+        massScale: size, juvenileScale: 1, vx: -Math.cos(teamAngle) * (apex ? 0.18 : 0.62 + random() * 0.3),
+        vy: -Math.sin(teamAngle) * (apex ? 0.18 : 0.62 + random() * 0.3), sex: index % 2 ? "male" : "female",
         traits
       });
     });
