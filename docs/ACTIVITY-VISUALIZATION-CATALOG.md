@@ -1,67 +1,67 @@
 # BOIDS Activity Visualization Catalogue
 
-The activity circles are a compact visual language around each organism. They are overlays, not hitboxes and not physics. They read authoritative organism state and never modify it. All animation is driven by the simulation tick so replay and pause remain deterministic.
+The activity HUD is a read-only, tick-driven overlay anchored at the centipede head. It is drawn after the body so the social glyph and status indicators remain visible. The HUD is not a hitbox and does not modify physics or organism state.
 
-## Circle grammar
+## Head-centred radial grammar
 
-- **Inner ring:** current activity or immediate event.
-- **Middle ring:** physiological condition.
-- **Outer ring:** transient interaction, sensory or locomotion cue.
-- **Progress arc:** bounded progress such as feeding or resource depletion.
-- **Pulse / wavefront:** short-lived event such as impact or contact.
-- **Dashed / partial orbit:** exploratory, predictive or social state.
-- **Colour:** category identity, not severity. Severity is conveyed by arc length, opacity and pulse amplitude.
-- **Concentric ordering:** stable priority order, so indicators do not jump around when state changes.
+- **Implied outer circumference:** cyan V-shaped chevrons show movement direction and intensity. The circumference itself is not drawn.
+- **Shared sensory circumference:** short violet marks sit slightly inward from the movement chevrons. Their opacity reflects available sensory confidence.
+- **Intent ring:** a green progress arc fills when the current action exposes a numeric progress value. Otherwise it breathes/pulses while the action is active.
+- **Social glyph:** one solid pulsing symbol at the head origin. Speech bubble = socializing/huddling; heart = mating; plus = fusion.
+- All radial marks use one origin and camera-zoom compensation. No activity gets its own displaced circle.
 
-## Complete catalogue
+## Condition bars
 
-| ID | Label | Group | Shape / visual language | Data source | Status |
-|---|---|---|---|---|---|
-| `feeding` | Feeding | Behaviour | Green progress ring and bite pulse | `activity`, `feedProgress`, `feedPulse` | Live |
-| `drinking` | Drinking | Behaviour | Cyan paired pulse arcs | `activity`, `thirst` | Live |
-| `huddling` | Huddling | Social | Violet shared halo | `activity` | Live |
-| `hunting` | Hunting | Behaviour | Amber target orbit | Predatory target state | Catalogued; awaits producer |
-| `mating` | Mating | Reproduction | Pink paired orbit | Reproduction pair state | Catalogued; awaits producer |
-| `nesting` | Nesting | Reproduction | Gold concentric nest rings | `nesting` | Derived when set |
-| `fleeing` | Fleeing | Behaviour | Red outward pulse | Threat response | Catalogued; awaits producer |
-| `exploring` | Exploring | Behaviour | Teal dashed orbit | Exploration state | Catalogued; awaits producer |
-| `probing` | Sensory probing | Senses | Blue antenna arcs | Active probe state | Catalogued; awaits producer |
-| `defending` | Defending | Behaviour | Coral shield ring | Defensive posture | Catalogued; awaits producer |
-| `fusing` | Fusion | Fusion | Lavender converging rings | Fusion transition | Catalogued; awaits producer |
-| `resting` | Resting | Behaviour | Slow breathing halo | Low-activity state | Catalogued; awaits producer |
-| `injury` | Injury | Physiology | Broken red ring | `injury`, `health` | Derived |
-| `low-energy` | Low energy | Physiology | Depleting amber arc | `energy` | Derived |
-| `thirst` | Thirst | Physiology | Cyan droplet / depletion ring | `thirst` | Derived |
-| `thermal-stress` | Heat stress | Physiology | Orange heat arc | `thermalStress` | Derived |
-| `cold-stress` | Cold stress | Physiology | Ice-blue arc | `coldStress` | Derived |
-| `locomotion` | Locomotion | Movement | Directional velocity vector | `vx`, `vy` | Derived |
-| `collision` | Collision | Interaction | Expanding pale impact wave | `impactFlash` | Live |
-| `terrain-contact` | Terrain contact | Interaction | Ground-contact arc | Foot / terrain contact event | Catalogued; awaits producer |
-| `plant-contact` | Plant contact | Interaction | Green bending ripple | Plant collision event | Catalogued; awaits producer |
-| `organism-contact` | Organism contact | Interaction | Amber contact pulse | Body collision event | Catalogued; awaits producer |
-| `vibration` | Substrate vibration | Senses | Violet wavefront | Vibration memory | Catalogued; awaits producer |
-| `chemical-trail` | Chemical trail | Senses | Green gradient orbit | Pheromone gradient | Catalogued; awaits producer |
-| `reproduction` | Reproduction | Reproduction | Pink paired pulse | Birth / reproductive event | Catalogued; awaits producer |
-| `death` | Death | Physiology | Fading grey ring | `dead` | Derived |
+| Position | Signal | Colour | Mapping |
+|---|---|---|---|
+| Left vertical | Hunger pressure | Orange | Uses `agent.hunger` if present; otherwise estimates pressure from low energy reserve. |
+| Right vertical | Thirst | Blue | Normalized from the current `agent.thirst` range. |
+| Top horizontal | Energy | Yellow | Normalized from the current energy reserve. |
+| Second top horizontal | Stage progression | Purple | Display-only age bands: juvenile → adult → elder → ancient. |
+| Underneath | Health | Red | Normalized from `agent.health`. |
+| Bottom bidirectional | Mood | Green / pink | Uses `agent.mood` in [-1,1] when present; otherwise a display-only valence estimate from energy, thirst, health, thermal stress and socializing. Centre is neutral. |
 
-## Runtime integration contract
+The age bands and fallback hunger/mood calculations are presentation proxies, not new authoritative simulation variables. They must not affect reproduction, growth, lifespan, metabolism, behaviour or saves. If independent hunger and mood state are added to the simulation later, the renderer will automatically prefer those fields.
 
-- `ACTIVITY_VISUAL_CATALOG` is the canonical ID, label, category, colour, shape, source and status registry.
-- `deriveActivitySignals(agent)` maps currently available authoritative fields to visual signals.
-- `drawActivityVisualization(ctx, agent, tick)` renders the signals in world space.
-- New systems can publish `agent.activityVisuals = [{ id, strength, progress? }]` for persistent state indicators.
-- Transient events can publish `agent.visualEvents = [{ id, strength, tick }]`; they decay over 18 simulation ticks.
-- Event producers must use canonical IDs. Unknown IDs are ignored.
-- The renderer is read-only. It must not update physics, health, energy, activity state or event age.
-- No `performance.now()` or wall-clock animation: tick-based visuals stay deterministic.
-- The renderer currently consumes live feeding, drinking, huddling, injury, energy, thirst, thermal stress, locomotion, impact and death data. The other catalogue entries define the visual contract but must not be presented as active simulation behaviours until their event producers exist.
+## Activity catalogue
 
-## Display and performance rules
+The canonical 26-entry catalogue remains the event vocabulary for current and future producers:
 
-- Only render signals that are active; do not draw empty placeholder rings.
-- Use a fixed maximum number of rings per organism and stable ordering.
-- Cull with the same camera bounds as organism rendering.
-- Avoid per-frame allocations in the hot path where possible; move catalogue lookups to static maps if profiling shows measurable cost.
-- Keep the base body silhouette readable. Circles are thin overlays, not opaque status badges.
-- Dense-world mode should allow the activity overlay to be disabled or reduced to primary activity + impact only.
-- Validate legibility at mobile scale and at the Adreno 710 target frame budget.
+| ID | Label | Group | Data source / status |
+|---|---|---|---|
+| `feeding` | Feeding | Behaviour | `activity`, `feedProgress` / live |
+| `drinking` | Drinking | Behaviour | `activity`, `thirst` / live |
+| `huddling` | Socializing | Social | `activity` / live |
+| `hunting` | Hunting | Behaviour | Predatory target state / catalogued |
+| `mating` | Mating | Reproduction | Reproduction pair state / live when active |
+| `nesting` | Nesting | Reproduction | `nesting` / catalogued |
+| `fleeing` | Fleeing | Behaviour | Threat response / catalogued |
+| `exploring` | Exploring | Behaviour | Exploration state / catalogued |
+| `probing` | Sensory probing | Senses | Active probe state / catalogued |
+| `defending` | Defending | Behaviour | Defensive posture / catalogued |
+| `fusing` | Fusion | Fusion | Fusion transition / catalogued |
+| `resting` | Resting | Behaviour | Low-activity state / catalogued |
+| `injury` | Injury | Physiology | `injury`, `health` / derived |
+| `low-energy` | Low energy | Physiology | `energy` / derived |
+| `thirst` | Thirst | Physiology | `thirst` / derived |
+| `thermal-stress` | Heat stress | Physiology | `thermalStress` / derived |
+| `cold-stress` | Cold stress | Physiology | `coldStress` / derived |
+| `locomotion` | Locomotion | Movement | `vx`, `vy` / derived |
+| `collision` | Collision | Interaction | `impactFlash` / live |
+| `terrain-contact` | Terrain contact | Interaction | Foot / terrain contact event / catalogued |
+| `plant-contact` | Plant contact | Interaction | Plant collision event / catalogued |
+| `organism-contact` | Organism contact | Interaction | Body collision event / catalogued |
+| `vibration` | Substrate vibration | Senses | Vibration memory / catalogued |
+| `chemical-trail` | Chemical trail | Senses | Pheromone gradient / catalogued |
+| `reproduction` | Reproduction | Reproduction | Birth / reproductive event / catalogued |
+| `death` | Death | Physiology | `dead` / derived |
+
+## Runtime and performance contract
+
+- `deriveActivitySignals(agent)` reads current state and known event channels; unknown IDs are ignored.
+- `drawActivityVisualization(ctx, agent, tick, { scale })` draws in world coordinates, with zoom-compensated HUD dimensions.
+- Persistent producers may publish `agent.activityVisuals = [{ id, strength, progress? }]`.
+- Transient producers may publish `agent.visualEvents = [{ id, strength, tick }]`; these decay over 18 simulation ticks.
+- Rendering must remain read-only and tick-driven. Never use wall-clock time or mutate action state.
+- Keep the HUD compact, cull with organism camera bounds, and profile on the Adreno 710 target.
+- Catalogue entries without authoritative event producers remain documented only; do not present them as live behaviours.
