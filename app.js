@@ -123,6 +123,7 @@ function growScenarioFusions(dt){
  world.agents.push(recruit);fusionRecruitCount++;
 }
 function resetScenario(){
+ fusionRecruitClock=0;fusionRecruitCount=0;
  const scenario=activeScenario,definitions=scenario.population.centipedes;
  worldW=scenario.world.width;worldH=scenario.world.height;
  world=ensureRuntimeWorldShape(createWorld(worldW,worldH,definitions.length,scenario.seed));
