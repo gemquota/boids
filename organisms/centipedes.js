@@ -213,6 +213,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     if (agent.dead) continue;
     const count = Math.max(1, Math.min(128, Number(agent.segments) || 1));
     const radius = Math.max(1.5, (agent.phenotype?.radius || agent.radius || 2) * (agent.massScale || 1));
+    const flexibility = clamp(Number(agent.traits?.bodyFlexibility ?? 1), 0.4, 1.8);
     const spacing = radius * .56;
     const trail = agent.segmentTrail?.length ? agent.segmentTrail : [{ x: agent.x, y: agent.y }];
     const points = [{ x: agent.x, y: agent.y, angle: Math.atan2(agent.vy || 0, agent.vx || 1) }];
@@ -221,7 +222,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
       points.push({ x: point.x, y: point.y, angle: point.angle });
     }
     agent.bodySegments = points;
-    bodies.push({ agent, points, radius, spacing });
+    bodies.push({ agent, points, radius, spacing, flexibility });
   }
 
   const parts = [];
@@ -293,7 +294,8 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     for (let i = 1; i < body.points.length; i++) {
       const previous = body.points[i - 1], point = body.points[i];
       let dx = point.x - previous.x, dy = point.y - previous.y, distance = Math.hypot(dx, dy) || .001;
-      const minimum = body.spacing * (1.25 / 1.65), maximum = body.spacing * (1.85 / 1.65);
+      const minimum = body.spacing * (1.25 / 1.65) * (1 + (1 - body.flexibility) * 0.08);
+      const maximum = body.spacing * (1.85 / 1.65) * (1 + (body.flexibility - 1) * 0.08);
       if (distance >= minimum && distance <= maximum) continue;
       const target = distance < minimum ? minimum : maximum, correction = (distance - target) / distance;
       point.x -= dx * correction;
