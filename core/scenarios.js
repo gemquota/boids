@@ -45,32 +45,32 @@ function makeFusionScenario(topologies, { seed = 7301, name, description } = {})
   const random = seededRandom(seed);
   const width = 360, height = 260;
   const centipedes = [];
-  const perTopology = 12;
-  const clusterSize = 4;
+  const perTopology = 20;
+  const clusterSize = 5;
   const clusterCount = perTopology / clusterSize;
   let id = 1;
   for (let topologyIndex = 0; topologyIndex < topologies.length; topologyIndex++) {
     const topology = topologies[topologyIndex];
     const architecture = FUSION_ARCHITECTURES[topology];
     const formations = {
-      "1A-parallel": [[-5,0],[5,0],[-5,18],[5,18]],
-      "1B-shared-trunk": [[-5,0],[5,0],[-5,18],[5,18]],
-      "2C-hierarchical": [[0,0],[6,0],[0,12],[-6,0]],
-      "4C-serial": [[-9,0],[-3,0],[3,0],[9,0]],
-      "7C-modular": [[0,0],[6,0],[12,0],[6,10.4]]
+      "1A-parallel": [[-8,-3],[8,-3],[-8,3],[8,3],[0,13]],
+      "1B-shared-trunk": [[-8,-3],[8,-3],[-8,3],[8,3],[0,13]],
+      "2C-hierarchical": [[0,-7],[7,0],[0,7],[-7,0],[0,0]],
+      "4C-serial": [[-14,0],[-7,0],[0,0],[7,0],[14,0]],
+      "7C-modular": [[-7,-6],[7,-6],[-7,6],[7,6],[0,0]]
     }[topology];
     for (let cluster = 0; cluster < clusterCount; cluster++) {
-      const centerX = 58 + cluster * 118;
-      const centerY = topologies.length === 1 ? 130 : 26 + topologyIndex * 48;
+      const centerX = width * (0.14 + (cluster + 0.5) / clusterCount * 0.72);
+      const centerY = topologies.length === 1 ? height * 0.5 : 22 + topologyIndex * 43;
       for (let member = 0; member < clusterSize; member++) {
         const [offsetX, offsetY] = formations[member];
-        const jitter = (random() - 0.5) * 0.25;
+        const jitter = (random() - 0.5) * 0.8;
         centipedes.push(makeCentipede(
           id++,
           centerX + offsetX + jitter,
           centerY + offsetY - jitter,
           architecture,
-          { vx: 1, vy: 0 }
+          { vx: 0.7 + random() * 0.5, vy: (random() - 0.5) * 0.22, age: 1500 + random() * 4200, energy: 1.25 + random() * 1.1, health: 0.72 + random() * 0.28, segments: 7 + Math.floor(random() * 13), segmentAges: Array.from({ length: 7 + Math.floor(random() * 13) }, () => 900 + random() * 2400), traits: { maturity: 1, fusionAffinity: 0.8 + random() * 0.2, coordination: 0.72 + random() * 0.28, fusionArchitecture: architecture, size: 0.72 + random() * 0.56, speed: 0.38 + random() * 0.55, metabolism: 0.35 + random() * 0.45, fertility: 0.25 + random() * 0.7, aggression: 0.2 + random() * 0.7, attack: 0.65 + random() * 0.8, defense: 0.65 + random() * 0.8 } }
         ));
       }
     }
@@ -81,7 +81,7 @@ function makeFusionScenario(topologies, { seed = 7301, name, description } = {})
     schemaVersion: SCENARIO_SCHEMA_VERSION,
     id: `fusion-${slug}`,
     name: name || (topologies.length === 1 ? `${topologies[0]} fusion test` : "All five fusion architectures"),
-    description: description || "Compact, deterministic fusion stress-test world.",
+    description: description || "Compact, deterministic fusion stress-test world with five-member cohorts, varied maturity, body size and neural/behavioural traits.",
     tags: ["fusion", "stress-test", "deterministic"],
     seed,
     createdAt: null,
@@ -92,7 +92,7 @@ function makeFusionScenario(topologies, { seed = 7301, name, description } = {})
         spores: false, climate: false, weather: false, predation: false
       },
       enabledFusionTopologies: [...topologies],
-      fusionOptions: { contactTicks: 12, minContactTicks: 6, contactDistance: 20 }
+      fusionOptions: { contactTicks: 8, minContactTicks: 3, contactDistance: 24, maxHeadingDifference: 1.65 }
     },
     world: {
       width, height, wrap: false,
@@ -116,6 +116,74 @@ export function createFusionScenarioSuite(seed = 7301) {
     ...topologies.map((topology, index) => makeFusionScenario([topology], { seed: seed + index })),
     makeFusionScenario(topologies, { seed: seed + 5 })
   ];
+}
+
+
+export function createFightCageScenarioSuite(seed = 9101) {
+  const specs = [
+    { id: "cage-duel", name: "Ultra-tiny · Head-to-head duel", width: 88, height: 64, count: 2, teams: 2, size: "matched", description: "Two evenly matched adults in a pocket-sized arena. Tests contact, attack cooldowns and injury exchange." },
+    { id: "cage-pairs", name: "Ultra-tiny · Two-on-two scrum", width: 104, height: 72, count: 4, teams: 2, size: "matched", description: "Two compact pairs collide in a narrow arena. Tests target switching and multi-attacker pressure." },
+    { id: "cage-pack", name: "Ultra-tiny · Pack melee", width: 112, height: 80, count: 8, teams: 2, size: "mixed", description: "Eight aggressive adults start in opposing clusters. Tests crowd contact, knockback and opportunistic predation." },
+    { id: "cage-apex", name: "Ultra-tiny · Apex gauntlet", width: 120, height: 84, count: 7, teams: 2, size: "apex", description: "One oversized armoured adult faces six smaller, fast attackers. Tests size advantage, coordinated pressure and survivability." },
+    { id: "cage-chaos", name: "Ultra-tiny · No-exit chaos", width: 96, height: 72, count: 12, teams: 3, size: "mixed", description: "Three close-packed factions in a tiny enclosure. Tests repeated collisions, cascading injuries and survival under extreme density." }
+  ];
+  return specs.map((spec, scenarioIndex) => {
+    const random = seededRandom(seed + scenarioIndex * 97);
+    const center = spec.width / 2;
+    const centipedes = Array.from({ length: spec.count }, (_, index) => {
+      const team = index % spec.teams;
+      const side = team === 0 ? -1 : 1;
+      const lane = Math.floor(index / spec.teams);
+      const apex = spec.size === "apex" && index === 0;
+      const size = apex ? 1.65 : spec.size === "matched" ? 1 : spec.size === "mixed" ? 0.72 + random() * 0.68 : 0.55 + random() * 0.38;
+      const x = spec.width / 2 + side * (apex ? 18 : 13 + random() * 8);
+      const y = spec.height / 2 + (lane - Math.floor(spec.count / spec.teams / 2)) * (spec.size === "matched" ? 8 : 6);
+      const architecture = Object.values(FUSION_ARCHITECTURES)[index % 5];
+      const traits = {
+        maturity: 1, fusionAffinity: 0.08, coordination: 0.45 + random() * 0.5,
+        fusionArchitecture: architecture, size, speed: apex ? 0.42 : 0.72 + random() * 0.48,
+        metabolism: 0.38 + random() * 0.35, fertility: 0.1,
+        carnivory: 0.72 + random() * 0.25, aggression: 0.82 + random() * 0.18,
+        attack: apex ? 1.7 : 0.95 + random() * 0.7,
+        damage: apex ? 1.55 : 0.9 + random() * 0.75,
+        defense: apex ? 2.1 : 0.62 + random() * 0.65,
+        attackSpeed: apex ? 0.72 : 1.05 + random() * 0.55,
+        attackCost: 0.45 + random() * 0.35, tracking: 1.2 + random() * 0.5,
+        flee: apex ? 0.15 : 0.35 + random() * 0.3, visionRange: 1.6, visionArc: 1.8,
+        maneuverability: apex ? 0.62 : 1.1 + random() * 0.4
+      };
+      const segments = apex ? 24 : spec.size === "matched" ? 12 : 7 + Math.floor(random() * 8);
+      return makeCentipede(index + 1, x, y, architecture, {
+        age: 2600 + random() * 2400, energy: 1.8 + random() * 0.65,
+        health: 0.9 + random() * 0.1, segments,
+        segmentAges: Array.from({ length: segments }, () => 1400 + random() * 1800),
+        radius: 2.2 * size, mass: size ** 3, baseMass: size ** 3,
+        massScale: size, juvenileScale: 1, vx: side * (apex ? 0.22 : 0.58 + random() * 0.25),
+        vy: (random() - 0.5) * 0.3, sex: index % 2 ? "male" : "female",
+        traits
+      });
+    });
+    return {
+      kind: SCENARIO_KIND, schemaVersion: SCENARIO_SCHEMA_VERSION,
+      id: spec.id, name: spec.name, description: spec.description,
+      tags: ["combat", "fight-cage", "ultra-tiny", "deterministic"],
+      seed: seed + scenarioIndex * 97, createdAt: null,
+      simulation: {
+        tickRate: 20, timeScale: 1, startPaused: false, maxTicks: 6000,
+        enabledSystems: { fusion: false, vision: true, reproduction: false, combat: true, needs: false, plants: false, spores: false, climate: false, weather: false, predation: false },
+        enabledFusionTopologies: Object.keys(FUSION_ARCHITECTURES),
+        fusionOptions: { contactTicks: 999999, minContactTicks: 999999, contactDistance: 0 }
+      },
+      world: {
+        width: spec.width, height: spec.height, wrap: false,
+        terrain: { mode: "uniform", elevation: 0.5, moisture: 0.35, temperature: 0.62 },
+        landmasses: [{ id: "cage-floor", type: "polygon", points: [[0,0],[spec.width,0],[spec.width,spec.height],[0,spec.height]] }],
+        tides: { enabled: false, meanLevel: 0, amplitude: 0, period: 2400, phase: 0 }
+      },
+      population: { centipedes, plants: [], entities: [] },
+      observation: { camera: { x: spec.width / 2, y: spec.height / 2, zoom: 1 }, selectedEntityIds: [], telemetry: ["fps","population","combatHits","combatKills","injuries"], stopAfterFusionEvents: 999999 }
+    };
+  });
 }
 
 export function validateScenario(input) {
