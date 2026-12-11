@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SCENARIO_SCHEMA_VERSION, FUSION_ARCHITECTURES, seededRandom,
-  createFusionScenarioSuite, validateScenario, exportScenario, importScenario, migrateScenario
+  createFusionScenarioSuite, createFightCageScenarioSuite, validateScenario, exportScenario, importScenario, migrateScenario
 } from "../core/scenarios.js";
 
 test("fusion suite contains each architecture individually and all five together", () => {
@@ -17,13 +17,41 @@ test("fusion scenarios are compact and prefilled with mature compatible populati
   const suite = createFusionScenarioSuite();
   for (const scenario of suite) {
     assert.ok(scenario.world.width < 500 && scenario.world.height < 500);
-    assert.ok(scenario.population.centipedes.length >= 12);
+    assert.ok(scenario.population.centipedes.length >= 20);
     for (const topology of scenario.simulation.enabledFusionTopologies) {
       const architecture = FUSION_ARCHITECTURES[topology];
       const cohort = scenario.population.centipedes.filter(a => a.traits.fusionArchitecture === architecture);
       assert.ok(cohort.length >= 2);
       assert.ok(cohort.every(a => a.age >= 900 && a.energy >= 0.82 && a.health >= 0.45 && a.traits.fusionAffinity >= 0.12));
     }
+  }
+});
+
+
+test("fusion suite uses larger five-member cohorts with varied mature phenotypes", () => {
+  const suite = createFusionScenarioSuite(442);
+  for (const scenario of suite) {
+    for (const topology of scenario.simulation.enabledFusionTopologies) {
+      const cohort = scenario.population.centipedes.filter(a => a.traits.fusionArchitecture === FUSION_ARCHITECTURES[topology]);
+      assert.ok(cohort.length >= 20);
+      assert.ok(cohort.some(a => a.segments >= 12));
+      assert.ok(new Set(cohort.map(a => a.traits.size)).size > 1);
+      assert.ok(cohort.every(a => a.age >= 1500 && a.energy >= 1.25 && a.traits.fusionAffinity >= 0.8));
+    }
+  }
+});
+
+test("ultra-tiny fight cages are valid, combat-enabled, vision-enabled and fusion-disabled", () => {
+  const suite = createFightCageScenarioSuite(551);
+  assert.equal(suite.length, 5);
+  assert.ok(suite.every(s => s.world.width <= 120 && s.world.height <= 84));
+  assert.deepEqual(suite.map(s => s.population.centipedes.length), [2, 4, 8, 7, 12]);
+  for (const scenario of suite) {
+    assert.equal(validateScenario(scenario).valid, true, validateScenario(scenario).errors.join("; "));
+    assert.equal(scenario.simulation.enabledSystems.combat, true);
+    assert.equal(scenario.simulation.enabledSystems.vision, true);
+    assert.equal(scenario.simulation.enabledSystems.fusion, false);
+    assert.ok(scenario.population.centipedes.every(a => a.traits.carnivory > 0.18 && a.traits.aggression > 0.8));
   }
 });
 
