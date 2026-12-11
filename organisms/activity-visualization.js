@@ -1,31 +1,31 @@
 // Head-centred centipede HUD. Read-only: all values come from the organism or explicit display-only proxies.
 export const ACTIVITY_VISUAL_CATALOG = Object.freeze([
- {id:"feeding",label:"Feeding",group:"behaviour",source:"activity + feedProgress",status:"live"},
- {id:"drinking",label:"Drinking",group:"behaviour",source:"activity + thirst",status:"live"},
- {id:"huddling",label:"Socializing",group:"social",source:"activity",status:"live"},
- {id:"hunting",label:"Hunting",group:"behaviour",source:"predatory target state",status:"catalogued"},
- {id:"mating",label:"Mating",group:"reproduction",source:"reproduction pair state",status:"live"},
- {id:"nesting",label:"Nesting",group:"reproduction",source:"nesting state",status:"catalogued"},
- {id:"fleeing",label:"Fleeing",group:"behaviour",source:"threat response",status:"catalogued"},
- {id:"exploring",label:"Exploring",group:"behaviour",source:"exploration state",status:"catalogued"},
- {id:"probing",label:"Sensory probing",group:"senses",source:"active probe state",status:"catalogued"},
- {id:"defending",label:"Defending",group:"behaviour",source:"defensive posture",status:"catalogued"},
- {id:"fusing",label:"Fusion",group:"fusion",source:"fusion transition",status:"catalogued"},
- {id:"resting",label:"Resting",group:"behaviour",source:"low-activity state",status:"catalogued"},
- {id:"injury",label:"Injury",group:"physiology",source:"injury / health",status:"derived"},
- {id:"low-energy",label:"Low energy",group:"physiology",source:"energy",status:"derived"},
- {id:"thirst",label:"Thirst",group:"physiology",source:"thirst",status:"derived"},
- {id:"thermal-stress",label:"Thermal stress",group:"physiology",source:"thermal stress",status:"derived"},
- {id:"cold-stress",label:"Cold stress",group:"physiology",source:"cold stress",status:"derived"},
- {id:"locomotion",label:"Locomotion",group:"movement",source:"velocity",status:"derived"},
- {id:"collision",label:"Collision",group:"interaction",source:"impactFlash",status:"live"},
- {id:"terrain-contact",label:"Terrain contact",group:"interaction",source:"foot contact events",status:"catalogued"},
- {id:"plant-contact",label:"Plant contact",group:"interaction",source:"plant collision events",status:"catalogued"},
- {id:"organism-contact",label:"Organism contact",group:"interaction",source:"body collision events",status:"catalogued"},
- {id:"vibration",label:"Substrate vibration",group:"senses",source:"vibration memory",status:"catalogued"},
- {id:"chemical-trail",label:"Chemical trail",group:"senses",source:"pheromone gradient",status:"catalogued"},
- {id:"reproduction",label:"Reproduction",group:"reproduction",source:"reproduction event",status:"catalogued"},
- {id:"death",label:"Death",group:"physiology",source:"dead",status:"derived"}
+ {id:"feeding",label:"Feeding",group:"behaviour",source:"activity + feedProgress",status:"live",shape:"head-hud"},
+ {id:"drinking",label:"Drinking",group:"behaviour",source:"activity + thirst",status:"live",shape:"head-hud"},
+ {id:"huddling",label:"Socializing",group:"social",source:"activity",status:"live",shape:"head-hud"},
+ {id:"hunting",label:"Hunting",group:"behaviour",source:"predatory target state",status:"catalogued",shape:"head-hud"},
+ {id:"mating",label:"Mating",group:"reproduction",source:"reproduction pair state",status:"live",shape:"head-hud"},
+ {id:"nesting",label:"Nesting",group:"reproduction",source:"nesting state",status:"catalogued",shape:"head-hud"},
+ {id:"fleeing",label:"Fleeing",group:"behaviour",source:"threat response",status:"catalogued",shape:"head-hud"},
+ {id:"exploring",label:"Exploring",group:"behaviour",source:"exploration state",status:"catalogued",shape:"head-hud"},
+ {id:"probing",label:"Sensory probing",group:"senses",source:"active probe state",status:"catalogued",shape:"head-hud"},
+ {id:"defending",label:"Defending",group:"behaviour",source:"defensive posture",status:"catalogued",shape:"head-hud"},
+ {id:"fusing",label:"Fusion",group:"fusion",source:"fusion transition",status:"catalogued",shape:"head-hud"},
+ {id:"resting",label:"Resting",group:"behaviour",source:"low-activity state",status:"catalogued",shape:"head-hud"},
+ {id:"injury",label:"Injury",group:"physiology",source:"injury / health",status:"derived",shape:"head-hud"},
+ {id:"low-energy",label:"Low energy",group:"physiology",source:"energy",status:"derived",shape:"head-hud"},
+ {id:"thirst",label:"Thirst",group:"physiology",source:"thirst",status:"derived",shape:"head-hud"},
+ {id:"thermal-stress",label:"Thermal stress",group:"physiology",source:"thermal stress",status:"derived",shape:"head-hud"},
+ {id:"cold-stress",label:"Cold stress",group:"physiology",source:"cold stress",status:"derived",shape:"head-hud"},
+ {id:"locomotion",label:"Locomotion",group:"movement",source:"velocity",status:"derived",shape:"head-hud"},
+ {id:"collision",label:"Collision",group:"interaction",source:"impactFlash",status:"live",shape:"head-hud"},
+ {id:"terrain-contact",label:"Terrain contact",group:"interaction",source:"foot contact events",status:"catalogued",shape:"head-hud"},
+ {id:"plant-contact",label:"Plant contact",group:"interaction",source:"plant collision events",status:"catalogued",shape:"head-hud"},
+ {id:"organism-contact",label:"Organism contact",group:"interaction",source:"body collision events",status:"catalogued",shape:"head-hud"},
+ {id:"vibration",label:"Substrate vibration",group:"senses",source:"vibration memory",status:"catalogued",shape:"head-hud"},
+ {id:"chemical-trail",label:"Chemical trail",group:"senses",source:"pheromone gradient",status:"catalogued",shape:"head-hud"},
+ {id:"reproduction",label:"Reproduction",group:"reproduction",source:"reproduction event",status:"catalogued",shape:"head-hud"},
+ {id:"death",label:"Death",group:"physiology",source:"dead",status:"derived",shape:"head-hud"}
 ]);
 const TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
@@ -40,7 +40,7 @@ function bar(ctx,x,y,width,height,value,color,origin="left"){
  ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.fillRect(left,y,width*v,height);
  ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.strokeRect(x,y,width,height);
 }
-function drawChevron(ctx,angle,r,size,color,alpha){
+function verticalBar(ctx,x,y,width,height,value,color){\n const v=clamp(value,0,1);ctx.globalAlpha=.28;ctx.fillStyle="#8aa5ad";ctx.fillRect(x,y,width,height);ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.fillRect(x,y+height*(1-v),width,height*v);ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.strokeRect(x,y,width,height);\n}\nfunction drawChevron(ctx,angle,r,size,color,alpha){
  ctx.save();ctx.rotate(angle);ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=1.15;ctx.lineCap="round";ctx.lineJoin="round";
  ctx.beginPath();ctx.moveTo(r-size,-size*.72);ctx.lineTo(r,r*0);ctx.lineTo(r-size,size*.72);ctx.stroke();ctx.restore();
 }
@@ -51,7 +51,7 @@ function drawSocialGlyph(ctx,kind,pulse){
  }else if(kind==="fusing"){
   ctx.fillRect(-s*.22,-s, s*.44,s*2);ctx.fillRect(-s,-s*.22,s*2,s*.44);
  }else{
-  ctx.beginPath();ctx.roundRect(-s,-s*.7,s*2,s*1.35,s*.28);ctx.moveTo(-s*.45,s*.65);ctx.lineTo(-s*.8,s*1.12);ctx.lineTo(s*.05,s*.65);ctx.closePath();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-s,-s*.65);ctx.lineTo(s,-s*.65);ctx.lineTo(s,s*.45);ctx.lineTo(-s*.25,s*.45);ctx.lineTo(-s*.75,s*1.0);ctx.lineTo(-s*.55,s*.45);ctx.lineTo(-s,s*.45);ctx.closePath();ctx.stroke();
  }
  ctx.restore();
 }
