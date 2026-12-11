@@ -31,8 +31,8 @@ export function updateCombat(world,dt=1,{random=Math.random,collisionRestitution
    const aIntent=getCombatIntent(a,b,world.tick),bIntent=getCombatIntent(b,a,world.tick);
    const aPredation=(aTarget||aBodyContact)&&(ta.carnivory||0)>.18;
    const bPredation=(bTarget||bBodyContact)&&(tb.carnivory||0)>.18;
-   if((aPredation||canEngageCombat(a,b,aIntent,world.tick))&&a.attackCooldown<=0&&!b.dead){strike(a,b,random,1,world.tick,world,aIntent?.motive||"predation");const severed=damageBody(b,a,b.lastDamage||0,world);if(severed)markSevered(world,b,severed,world.tick);a.attackCooldown=1/Math.max(.2,ta.attackSpeed||1);if(aIntent)clearCombatIntent(a,b.id);hits++}
-   if((bPredation||canEngageCombat(b,a,bIntent,world.tick))&&b.attackCooldown<=0&&!a.dead){strike(b,a,random,1,world.tick,world,bIntent?.motive||"predation");const severed=damageBody(a,b,a.lastDamage||0,world);if(severed)markSevered(world,a,severed,world.tick);b.attackCooldown=1/Math.max(.2,tb.attackSpeed||1);if(bIntent)clearCombatIntent(b,a.id);hits++}
+   if((aPredation||canEngageCombat(a,b,aIntent,world.tick))&&a.attackCooldown<=0&&!b.dead){strike(a,b,random,1,world.tick,world,aIntent?.motive||"predation");const severed=damageBody(b,a,b.lastDamage||0,world);if(severed)markSevered(world,b,severed,world.tick);a.attackCooldown=14/Math.max(.35,ta.attackSpeed||1);if(aIntent)clearCombatIntent(a,b.id);hits++}
+   if((bPredation||canEngageCombat(b,a,bIntent,world.tick))&&b.attackCooldown<=0&&!a.dead){strike(b,a,random,1,world.tick,world,bIntent?.motive||"predation");const severed=damageBody(a,b,a.lastDamage||0,world);if(severed)markSevered(world,a,severed,world.tick);b.attackCooldown=14/Math.max(.35,tb.attackSpeed||1);if(bIntent)clearCombatIntent(b,a.id);hits++}
    // Head-on defensive clashes: both commit to the contact; the better attack/defence balance wins probabilistically.
    if((ta.carnivory||0)>.18&&(tb.carnivory||0)>.18&&aAgg>.55&&bAgg>.55&&((a.vx*nx+a.vy*ny)/(Math.hypot(a.vx,a.vy)||1)>.5)&&((b.vx*-nx+b.vy*-ny)/(Math.hypot(b.vx,b.vy)||1)>.5)&&randOf(random)<.22){
     const sa=(ta.attack||1)*(0.5+randOf(random))-(tb.defense||1)*.35,sb=(tb.attack||1)*(0.5+randOf(random))-(ta.defense||1)*.35;
@@ -48,7 +48,7 @@ export function updateCombat(world,dt=1,{random=Math.random,collisionRestitution
  return world.combat;
 }
 function strike(attacker,prey,random,multiplier=1,tick=0,world=null,motive="predation"){
- const at=attacker.traits||{},pt=prey.traits||{},fusionProtection=prey.fusionTopology==="7C-modular" ? 0.72 : prey.fusionTopology==="4C-serial" ? 0.76 : prey.fusionTopology==="2C-hierarchical" ? 0.78 : prey.fusionTopology==="1B-shared-trunk" ? 0.82 : prey.fusionTopology==="1A-parallel" ? 0.88 : 1,damage=Math.max(.012,(at.damage||.4)*(at.attack||1)*multiplier*.82*fusionProtection/(1+(pt.defense||1)*.55));
+ const at=attacker.traits||{},pt=prey.traits||{},fusionProtection=prey.fusionTopology==="7C-modular" ? 0.72 : prey.fusionTopology==="4C-serial" ? 0.76 : prey.fusionTopology==="2C-hierarchical" ? 0.78 : prey.fusionTopology==="1B-shared-trunk" ? 0.82 : prey.fusionTopology==="1A-parallel" ? 0.88 : 1,damage=Math.max(.008,(at.damage||.4)*(at.attack||1)*multiplier*.24*fusionProtection/(1+(pt.defense||1)*.55));
  prey.health=Math.max(0,(prey.health??1)-damage);prey.injury=Math.min(1,(prey.injury||0)+damage*.8);prey.lastDamage=damage;prey.lastAttacker=attacker.id;
  // A strike is a real momentum exchange: the target is knocked away, the attacker
  // recoils, and an off-centre body hit adds angular velocity instead of a canned shove.
