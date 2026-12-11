@@ -105,8 +105,9 @@ function drawHeadHud(ctx,agent,tick,scale){
  const thirst=clamp(finite(agent.thirst)/1.5,0,1);
  const health=clamp(finite(agent.health,1),0,1);
  const stage=stageProgress(agent);
- // Mood accepts a future authoritative agent.mood in [-1,1]. Until then, neutral is shown.
- const mood=Number.isFinite(agent.mood)?clamp((agent.mood+1)/2,0,1):.5;
+ // Prefer an authoritative mood value; otherwise show a clearly display-only valence estimate from current needs and condition.
+ const moodScore=Number.isFinite(agent.mood)?clamp(agent.mood,-1,1):clamp((finite(agent.energy,1)-.9)*.55-finite(agent.thirst)*.42-(1-health)*.65-Math.max(finite(agent.thermalStress),finite(agent.coldStress))*.3+(agent.activity==="huddling"?.12:0),-1,1);
+ const mood=(moodScore+1)*.5;
  const half=19*inv,thick=2.3*inv,offset=outer+4.8*inv;
  bar(ctx,-half,-offset-4.1*inv,half*2,thick,energy,"#f0d35f");
  bar(ctx,-half,-offset,half*2,thick,stage,"#b99aff");
