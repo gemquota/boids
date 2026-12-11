@@ -90,6 +90,7 @@ function updateScenarioTides(force=false){
  for(const field of habitat.fields){const water=!field.scenarioLand||(enabled&&field.scenarioElevation<=level);if(field.water!==water){field.water=water;field.biome=water?"water":"scenario-land";changed=true}}
  if(force||changed){waterTargets=habitat.fields.map((field,index)=>field.water?{id:-100000-index,x:((index%habitat.cols)+.5)*worldW/habitat.cols,y:(Math.floor(index/habitat.cols)+.5)*worldH/habitat.rows,vx:0,vy:0,radius:7,kind:"water"}:null).filter(Boolean);waterGrid=buildSpatialGrid(waterTargets,96)}
 }
+// Scenario templates are projected into the active phone viewport before runtime creation.
 function fitScenarioToViewport(scenario){
  const sourceWidth=scenario.world.width,sourceHeight=scenario.world.height,targetWidth=Math.max(64,Math.round(w)),targetHeight=Math.max(64,Math.round(h)),sx=targetWidth/sourceWidth,sy=targetHeight/sourceHeight,bodyScale=Math.sqrt(sx*sy);
  for(const organism of scenario.population.centipedes||[]){organism.x*=sx;organism.y*=sy;if(Number.isFinite(organism.radius))organism.radius=Math.max(1,organism.radius*bodyScale);if(Number.isFinite(organism.mass))organism.mass*=bodyScale**3;if(Number.isFinite(organism.baseMass))organism.baseMass*=bodyScale**3}
