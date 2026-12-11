@@ -105,7 +105,7 @@ function makeFusionScenario(topologies, { seed = 7301, name, description } = {})
       camera: { x: width / 2, y: height / 2, zoom: 1 },
       selectedEntityIds: [],
       telemetry: ["fps", "population", "fusionEvents", "activeFusions", "fusionFailures"],
-      stopAfterFusionEvents: topologies.length === 1 ? 8 : 20
+      stopAfterFusionEvents: 999999
     }
   };
 }
