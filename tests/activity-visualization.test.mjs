@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ACTIVITY_VISUAL_CATALOG, deriveActivitySignals } from '../organisms/activity-visualization.js';
+test('catalogue has unique ids and source descriptions',()=>{const ids=ACTIVITY_VISUAL_CATALOG.map(x=>x.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ACTIVITY_VISUAL_CATALOG.every(x=>x.label&&x.group&&x.source&&x.shape&&x.status));});
+test('live feeding, drinking and huddling states map to activity signals',()=>{for(const activity of ['feeding','drinking','huddling'])assert.ok(deriveActivitySignals({activity,energy:1,thirst:0}).some(s=>s.id===activity));});
+test('physiological indicators derive from authoritative agent fields',()=>{const s=deriveActivitySignals({energy:.1,thirst:1,health:.3,injury:.8,thermalStress:.8,energy:0});const ids=s.map(x=>x.id);assert.ok(ids.includes('injury')&&ids.includes('low-energy')&&ids.includes('thirst')&&ids.includes('thermal-stress'));});
+test('collision and movement indicators reflect physical state',()=>{const s=deriveActivitySignals({vx:1,vy:0,impactFlash:{tick:10,impulse:1},energy:1,health:1});assert.ok(s.some(x=>x.id==='collision')&&s.some(x=>x.id==='locomotion'));});
+test('dead state suppresses all other signals',()=>{assert.deepEqual(deriveActivitySignals({dead:true,energy:0,activity:'feeding'}),[{id:'death',strength:1}]);});
+test('future catalogue entries are documented but not fabricated as live state',()=>{const s=deriveActivitySignals({activity:null,energy:1,health:1});assert.ok(!s.some(x=>['mating','hunting','fusing','probing'].includes(x.id)));});
