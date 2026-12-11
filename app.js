@@ -92,8 +92,10 @@ function updateScenarioTides(force=false){
 }
 // Scenario templates are projected into the active phone viewport before runtime creation.
 function fitScenarioToViewport(scenario){
- const sourceWidth=scenario.world.width,sourceHeight=scenario.world.height,targetWidth=Math.max(64,Math.round(w)),targetHeight=Math.max(64,Math.round(h)),sx=targetWidth/sourceWidth,sy=targetHeight/sourceHeight,bodyScale=Math.sqrt(sx*sy);
- for(const organism of scenario.population.centipedes||[]){organism.x*=sx;organism.y*=sy;if(Number.isFinite(organism.radius))organism.radius=Math.max(1,organism.radius*bodyScale);if(Number.isFinite(organism.mass))organism.mass*=bodyScale**3;if(Number.isFinite(organism.baseMass))organism.baseMass*=bodyScale**3}
+ const sourceWidth=scenario.world.width,sourceHeight=scenario.world.height,targetWidth=Math.max(64,Math.round(w)),targetHeight=Math.max(64,Math.round(h)),sx=targetWidth/sourceWidth,sy=targetHeight/sourceHeight;
+ // Scenario coordinates expand to the viewport, but organism anatomy stays in CSS-pixel units.
+ // Scaling radius and mass with the map made portrait fight cages produce screen-sized bodies.
+ for(const organism of scenario.population.centipedes||[]){organism.x*=sx;organism.y*=sy}
  for(const plant of scenario.population.plants||[]){plant.x*=sx;plant.y*=sy;if(Array.isArray(plant.nodes))for(const node of plant.nodes){node.x*=sx;node.y*=sy}}
  for(const shape of scenario.world.landmasses||[])for(const point of shape.points||[]){point[0]*=sx;point[1]*=sy}
  scenario.world.width=targetWidth;scenario.world.height=targetHeight;
