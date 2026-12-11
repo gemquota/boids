@@ -44,14 +44,17 @@ test("fusion suite uses larger five-member cohorts with varied mature phenotypes
 test("ultra-tiny fight cages are valid, combat-enabled, vision-enabled and fusion-disabled", () => {
   const suite = createFightCageScenarioSuite(551);
   assert.equal(suite.length, 7);
-  assert.ok(suite.every(s => s.world.width <= 208 && s.world.height <= 144));
+  assert.ok(suite.every(s => s.world.width <= 104 && s.world.height <= 72));
+  assert.deepEqual(suite.map(s => [s.world.width, s.world.height]), [[48,36],[56,40],[64,46],[72,52],[72,52],[88,64],[104,72]]);
   assert.deepEqual(suite.map(s => s.population.centipedes.length), [2, 4, 12, 13, 20, 24, 32]);
   for (const scenario of suite) {
     assert.equal(validateScenario(scenario).valid, true, validateScenario(scenario).errors.join("; "));
     assert.equal(scenario.simulation.enabledSystems.combat, true);
     assert.equal(scenario.simulation.enabledSystems.vision, true);
     assert.equal(scenario.simulation.enabledSystems.fusion, false);
+    assert.ok(scenario.tags.includes("no-background"));
     assert.ok(scenario.population.centipedes.every(a => a.traits.carnivory > 0.18 && a.traits.aggression > 0.8 && a.traits.defense >= 2.4 && a.traits.attack >= 1.35));
+    assert.ok(scenario.population.centipedes.every(a => a.traits.speed <= 0.3 && a.traits.acceleration === 0.12));
     assert.ok(scenario.population.centipedes.every(a => a.segments >= 14 && a.age >= 4200 && a.energy >= 2.45));
     assert.deepEqual(scenario.observation.camera, { x: scenario.world.width / 2, y: scenario.world.height / 2, zoom: 1 });
   }
