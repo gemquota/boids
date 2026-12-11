@@ -117,8 +117,8 @@ function drawHeadHud(ctx,agent,tick,scale){
  ctx.globalAlpha=.95;ctx.fillStyle=mood>=.5?"#83d58d":"#ed8fbd";
  const moodWidth=Math.abs(mood-.5)*2*half;
  ctx.fillRect(mood>=.5?0:-moodWidth,offset+8*inv,moodWidth,thick);
- bar(ctx,-offset-4.2*inv,-10*inv,thick,20*inv,hunger,"#f0a04b","right");
- bar(ctx,offset+1.9*inv,-10*inv,thick,20*inv,thirst,"#54a9f5");
+ verticalBar(ctx,-offset-4.2*inv,-10*inv,thick,20*inv,hunger,"#f0a04b");
+ verticalBar(ctx,offset+1.9*inv,-10*inv,thick,20*inv,thirst,"#54a9f5");
  ctx.restore();
 }
 export function deriveActivitySignals(agent){
