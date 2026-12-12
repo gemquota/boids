@@ -292,3 +292,17 @@ test("gauntlet fruit stations occupy four corners and centre and grant a five-se
   const rival = { id:2, x:agent.x+30, y:agent.y, gauntletTeam:1, dead:false };
   assert.equal(gauntletBehaviour(agent,[agent,rival],sources,20).thrust,1.5);
 });
+
+test("fruit buff doubles the configured movement speed without changing the base speed cap", async () => {
+  const { stepWorld } = await import("../core/simulation.js");
+  const makeWorld = boosted => ({
+    width:1000,height:1000,tick:0,deaths:0,energySpent:{},
+    agents:[{id:1,x:200,y:200,vx:.5,vy:0,energy:2,age:100,health:1,kind:"centipede",segments:8,traits:{speed:.5,metabolism:1},...(boosted?{speedBoostTicks:100}:{})}]
+  });
+  const normal=makeWorld(false),boosted=makeWorld(true);
+  stepWorld(normal,1,{perception:0,separation:0,alignment:0,cohesion:0,separationForce:0,maxSpeed:1,reproduction:false});
+  stepWorld(boosted,1,{perception:0,separation:0,alignment:0,cohesion:0,separationForce:0,maxSpeed:1,reproduction:false});
+  const normalSpeed=Math.hypot(normal.agents[0].vx,normal.agents[0].vy);
+  const boostedSpeed=Math.hypot(boosted.agents[0].vx,boosted.agents[0].vy);
+  assert.ok(Math.abs(boostedSpeed/normalSpeed-2)<1e-9);
+});
