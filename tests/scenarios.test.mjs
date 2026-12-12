@@ -275,7 +275,7 @@ test("gauntlet starts dispersed with real locomotion and non-duplicated body sca
   assert.equal(new Set(agents.map(a => a.gauntletTeam)).size, 4);
   assert.ok(new Set(agents.map(a => Math.round(a.x)+":"+Math.round(a.y))).size > 12);
 });
-test("gauntlet fruit stations occupy four corners and centre and grant a five-second double buff", async () => {
+test("gauntlet fruit stations occupy four corners and centre and grant a five-second double buff after eating", async () => {
   const { createGauntletFruitSources, updateGauntletFruit, gauntletBehaviour } = await import("../organisms/gauntlet.js");
   const sources = createGauntletFruitSources(500, 300);
   assert.equal(sources.length, 5);
@@ -283,14 +283,14 @@ test("gauntlet fruit stations occupy four corners and centre and grant a five-se
   assert.deepEqual([sources[4].x,sources[4].y,sources[4].readyAt,sources[4].consumed],[250,150,0,0]);
   assert.equal(sources[4].radius,6);
   const agent = { id:1, x:sources[0].x, y:sources[0].y, radius:3, massScale:1, gauntletTeam:0, vx:1, vy:0, dead:false };
-  const world = { tick:20, agents:[agent] };
-  assert.equal(updateGauntletFruit(world,sources),1);
+  const world = { tick:0, agents:[agent], combatEvents:[] };
+  for(let tick=0;tick<=100;tick++){world.tick=tick;updateGauntletFruit(world,sources)}
   assert.equal(agent.speedBoostTicks,100);
   assert.equal(agent.attackBoostTicks,100);
-  assert.equal(sources[0].readyAt,50);
-  assert.equal(updateGauntletFruit(world,sources),0);
+  assert.equal(sources[0].readyAt,300);
+  assert.equal(sources[0].consumed,1);
   const rival = { id:2, x:agent.x+30, y:agent.y, gauntletTeam:1, dead:false };
-  assert.equal(gauntletBehaviour(agent,[agent,rival],sources,20).thrust,1.5);
+  assert.equal(gauntletBehaviour(agent,[agent,rival],sources,101).thrust,1.5);
 });
 
 test("fruit buff doubles the configured movement speed without changing the base speed cap", async () => {
