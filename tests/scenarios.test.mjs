@@ -281,7 +281,7 @@ test("gauntlet fruit stations occupy four corners and centre and grant a five-se
   assert.equal(sources.length, 5);
   assert.equal(sources[4].id,"centre");
   assert.deepEqual([sources[4].x,sources[4].y,sources[4].readyAt,sources[4].consumed],[250,150,0,0]);
-  assert.ok(Math.abs(sources[4].radius-5.4)<1e-9);
+  assert.equal(sources[4].radius,6);
   const agent = { id:1, x:sources[0].x, y:sources[0].y, radius:3, massScale:1, gauntletTeam:0, vx:1, vy:0, dead:false };
   const world = { tick:20, agents:[agent] };
   assert.equal(updateGauntletFruit(world,sources),1);
