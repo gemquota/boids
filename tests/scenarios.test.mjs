@@ -266,3 +266,27 @@ test("runtime world normalization preserves existing fusion state and rejects co
   assert.throws(() => ensureRuntimeWorldShape({ agents: [], fusions: {} }), /fusions must be an array/);
   assert.throws(() => ensureRuntimeWorldShape({}), /agents array/);
 });
+
+test("gauntlet starts dispersed with real locomotion and non-duplicated body scaling", () => {
+  const scenario = createCustomGauntletScenario({ count: 16, width: 48, height: 32, size: 2.3, seed: 161209 });
+  const agents = scenario.population.centipedes;
+  assert.ok(agents.every(a => Number.isFinite(a.vx) && Number.isFinite(a.vy) && Math.hypot(a.vx, a.vy) > 0.01));
+  assert.ok(agents.every(a => a.massScale === 1));
+  assert.equal(new Set(agents.map(a => a.gauntletTeam)).size, 4);
+  assert.ok(new Set(agents.map(a => Math.round(a.x)+":"+Math.round(a.y))).size > 12);
+});
+test("gauntlet fruit stations occupy four corners and centre and grant a five-second double buff", async () => {
+  const { createGauntletFruitSources, updateGauntletFruit, gauntletBehaviour } = await import("../organisms/gauntlet.js");
+  const sources = createGauntletFruitSources(500, 300);
+  assert.equal(sources.length, 5);
+  assert.deepEqual(sources[4], { id:"centre", x:250, y:150, radius:5.4, readyAt:0, consumed:0 });
+  const agent = { id:1, x:sources[0].x, y:sources[0].y, radius:3, massScale:1, gauntletTeam:0, vx:1, vy:0, dead:false };
+  const world = { tick:20, agents:[agent] };
+  assert.equal(updateGauntletFruit(world,sources),1);
+  assert.equal(agent.speedBoostTicks,100);
+  assert.equal(agent.attackBoostTicks,100);
+  assert.equal(sources[0].readyAt,50);
+  assert.equal(updateGauntletFruit(world,sources),0);
+  const rival = { id:2, x:agent.x+30, y:agent.y, gauntletTeam:1, dead:false };
+  assert.equal(gauntletBehaviour(agent,[agent,rival],sources,20).thrust,1.5);
+});
