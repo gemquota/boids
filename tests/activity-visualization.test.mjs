@@ -21,3 +21,22 @@ test('compact radial HUD never sends a negative radius to canvas arc()',()=>{
  drawActivityVisualization(ctx,{id:1,x:0,y:0,radius:.5,vx:.1,vy:.1,energy:.2,thirst:1,health:.3,age:100,mood:-.8},10,{scale:.7,enabled:true});
  assert.ok(calls.length>0);
 });
+
+test('radial HUD grows and remains a fixed screen size across the full zoom range',()=>{
+ const firstRingRadiusAt=zoom=>{
+  const radii=[];
+  const ctx=new Proxy({},{
+   get(target,key){
+    if(key==='arc')return(_x,_y,r)=>radii.push(r);
+    return target[key]??(()=>{});
+   },
+   set(target,key,value){target[key]=value;return true;}
+  });
+  drawActivityVisualization(ctx,{id:7,x:0,y:0,radius:3,vx:0,vy:0,activity:'feeding',energy:1,health:1,thirst:0},20,{scale:zoom,enabled:true});
+  assert.ok(radii.length>0);
+  return radii[0]*zoom;
+ };
+ const sizes=[.05,.2,.7,1,4].map(firstRingRadiusAt);
+ for(const size of sizes)assert.ok(Math.abs(size-sizes[0])<1e-8,JSON.stringify(sizes));
+ assert.ok(sizes[0]>=16, `HUD ring should be visibly larger in screen pixels: ${sizes[0]}`);
+});
