@@ -306,3 +306,40 @@ test("fruit buff doubles the configured movement speed without changing the base
   const boostedSpeed=Math.hypot(boosted.agents[0].vx,boosted.agents[0].vy);
   assert.ok(Math.abs(boostedSpeed/normalSpeed-2)<1e-9);
 });
+
+
+test("gauntlet fruit requires five seconds of uninterrupted head contact and respawns ten seconds after eating", async () => {
+  const { createGauntletFruitSources, updateGauntletFruit } = await import("../organisms/gauntlet.js");
+  const sources = createGauntletFruitSources(500, 300), source = sources[0];
+  const agent = { id: 1, x: source.x, y: source.y, radius: 3, massScale: 1, energy: 1, dead: false };
+  const world = { tick: 0, agents: [agent], combatEvents: [] };
+  assert.equal(updateGauntletFruit(world, sources), 0);
+  for (let tick = 1; tick < 100; tick++) { world.tick = tick; updateGauntletFruit(world, sources); }
+  assert.equal(agent.speedBoostTicks, undefined);
+  world.tick = 100; assert.equal(updateGauntletFruit(world, sources), 1);
+  assert.equal(agent.speedBoostTicks, 100);
+  assert.equal(source.readyAt, 300);
+  assert.equal(source.consumed, 1);
+  world.tick = 299; updateGauntletFruit(world, sources);
+  assert.equal(source.eaterId, null);
+  world.tick = 300; updateGauntletFruit(world, sources);
+  assert.equal(source.eaterId, 1);
+});
+
+test("combat interrupts fruit eating and resets the full five-second timer", async () => {
+  const { createGauntletFruitSources, updateGauntletFruit } = await import("../organisms/gauntlet.js");
+  const sources = createGauntletFruitSources(500, 300), source = sources[4];
+  const agent = { id: 7, x: source.x, y: source.y, radius: 3, massScale: 1, dead: false };
+  const world = { tick: 0, agents: [agent], combatEvents: [] };
+  for (let tick = 0; tick < 60; tick++) { world.tick = tick; updateGauntletFruit(world, sources); }
+  assert.equal(source.eatingTicks, 59);
+  world.tick = 60; world.combatEvents = [{ tick: 60, attackerId: 7, targetId: 8 }];
+  updateGauntletFruit(world, sources);
+  assert.equal(source.eaterId, null);
+  assert.equal(source.eatingTicks, 0);
+  assert.equal(agent.fruitEatingTicks, 0);
+  world.tick = 61; world.combatEvents = [];
+  updateGauntletFruit(world, sources);
+  assert.equal(source.eaterId, 7);
+  assert.equal(source.eatingTicks, 0);
+});
