@@ -29,7 +29,7 @@ export function updateGauntletFruit(world,sources,dt=1){
    if(Math.hypot(agent.x-source.x,agent.y-source.y)>reach)continue;
    agent.speedBoostTicks=Math.max(agent.speedBoostTicks||0,100);
    agent.attackBoostTicks=Math.max(agent.attackBoostTicks||0,100);
-   agent.lastFruitSource=source.id;agent.fruitBuffs=(agent.fruitBuffs||0)+1;
+   agent.energy=Math.min(2.8,(agent.energy||0)+.45);agent.lastFruitSource=source.id;agent.fruitBuffs=(agent.fruitBuffs||0)+1;
    source.readyAt=world.tick+30;source.consumed=(source.consumed||0)+1;eaten++;break;
   }
  }
