@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SCENARIO_SCHEMA_VERSION, FUSION_ARCHITECTURES, seededRandom,
-  createFusionScenarioSuite, createFightCageScenarioSuite, validateScenario, exportScenario, importScenario, migrateScenario
+  createFusionScenarioSuite, createFightCageScenarioSuite, createCustomGauntletScenario, validateScenario, exportScenario, importScenario, migrateScenario
 } from "../core/scenarios.js";
 
 test("fusion suite contains each architecture individually and all five together", () => {
@@ -58,6 +58,35 @@ test("ultra-tiny fight cages are valid, combat-enabled, vision-enabled and fusio
     assert.ok(scenario.population.centipedes.every(a => a.segments >= 14 && a.age >= 4200 && a.energy >= 2.45));
     assert.deepEqual(scenario.observation.camera, { x: scenario.world.width / 2, y: scenario.world.height / 2, zoom: 1 });
   }
+});
+
+
+test("custom gauntlet generator applies configurable population, elder age, arena and combat traits", () => {
+  const scenario = createCustomGauntletScenario({
+    count: 16, age: 9000, size: 1.25, width: 112, height: 72,
+    health: 1.6, speed: 0.3, defense: 4.1, attack: 1.8,
+    acceleration: 0.09, teams: 4, seed: 161209
+  });
+  assert.equal(validateScenario(scenario).valid, true, validateScenario(scenario).errors.join("; "));
+  assert.equal(scenario.population.centipedes.length, 16);
+  assert.deepEqual([scenario.world.width, scenario.world.height], [112, 72]);
+  assert.ok(scenario.tags.includes("gauntlet"));
+  assert.ok(scenario.tags.includes("no-background"));
+  assert.ok(scenario.population.centipedes.every(a => a.age >= 8460 && a.age <= 9540));
+  assert.ok(scenario.population.centipedes.every(a => a.health === 1.6));
+  assert.ok(scenario.population.centipedes.every(a => a.traits.size >= 1.1 && a.traits.size <= 1.4));
+  assert.ok(scenario.population.centipedes.every(a => a.traits.speed >= 0.27 && a.traits.speed <= 0.33));
+  assert.ok(scenario.population.centipedes.every(a => a.traits.defense >= 3.69 && a.traits.defense <= 4.51));
+  assert.equal(scenario.simulation.enabledSystems.combat, true);
+  assert.equal(scenario.simulation.enabledSystems.fusion, false);
+});
+
+test("default gauntlet preset is a 16-elder ultra-tiny combat scenario", () => {
+  const scenario = createCustomGauntletScenario({ count: 16, age: 9000, width: 96, height: 64, seed: 161209 });
+  assert.equal(scenario.name, "Ultra-tiny · 16-elder gauntlet");
+  assert.equal(scenario.population.centipedes.length, 16);
+  assert.ok(scenario.population.centipedes.every(a => a.age >= 8460));
+  assert.deepEqual([scenario.world.width, scenario.world.height], [96, 64]);
 });
 
 test("seeded random generator is repeatable", () => {
