@@ -78,7 +78,7 @@ function stageProgress(agent){
  return clamp((age-start)/Math.max(1,end-start),0,1);
 }
 function drawHeadHud(ctx,agent,tick,scale){
- const inv=1/Math.max(.35,scale),radius=Math.max(2,finite(agent.radius,3)),outer=Math.max(13,radius*2.8)*inv;
+ const zoom=Number.isFinite(scale)&&scale>0?scale:1,inv=1/zoom,radius=Math.max(2,finite(agent.radius,3)),outer=Math.max(24,radius*3.4)*inv;
  const phase=tick*.16+(agent.id||0)*.71,pulse=.5+.5*Math.sin(phase);
  const speed=Math.hypot(finite(agent.vx),finite(agent.vy)),moveAngle=Math.atan2(finite(agent.vy),finite(agent.vx));
  const senses=agent.senses||[],senseStrength=clamp(senses.reduce((sum,s)=>sum+clamp(s.confidence??0,0,1),0)/Math.max(1,senses.length),0,1);
