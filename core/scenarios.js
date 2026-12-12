@@ -208,11 +208,10 @@ export function createCustomGauntletScenario(options = {}) {
   const seed = Math.floor(Number(options.seed) || 161209);
   const random = seededRandom(seed);
   const centipedes = Array.from({ length: count }, (_, index) => {
-    const team = index % teams, angle = team / teams * Math.PI * 2;
-    const lane = Math.floor(index / teams), laneOffset = (lane - Math.floor(count / teams / 2)) * 3;
-    const radius = Math.min(width, height) * (0.18 + random() * 0.12);
-    const x = clamp(width / 2 + Math.cos(angle) * radius - Math.sin(angle) * laneOffset, 3, width - 3);
-    const y = clamp(height / 2 + Math.sin(angle) * radius + Math.cos(angle) * laneOffset, 3, height - 3);
+    const team = index % teams, angle = index * 2.399963229728653;
+    const radius = Math.sqrt((index + 0.5) / count) * Math.min(width, height) * 0.36;
+    const x = clamp(width / 2 + Math.cos(angle) * radius, 6, width - 6);
+    const y = clamp(height / 2 + Math.sin(angle) * radius, 6, height - 6);
     const phenotypeSize = size * (0.88 + random() * 0.24);
     const segments = Math.max(8, Math.min(48, Math.round(18 * phenotypeSize)));
     const architecture = Object.values(FUSION_ARCHITECTURES)[index % 5];
@@ -232,7 +231,7 @@ export function createCustomGauntletScenario(options = {}) {
     return makeCentipede(index + 1, x, y, architecture, {
       age: age * (0.94 + random() * 0.12), energy: 2.4,
       health, segments, segmentAges: Array.from({ length: segments }, (_, part) => Math.max(0, age - part * 180)),
-      radius: 2.5 * phenotypeSize, mass, baseMass: mass, massScale: phenotypeSize,
+      radius: 2.5 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletTeam: team,
       vx: Math.cos(heading) * speed * 0.65, vy: Math.sin(heading) * speed * 0.65,
       sex: index % 2 ? "male" : "female", traits
     });
