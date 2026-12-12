@@ -88,7 +88,7 @@ function applyConstriction(agents,world,dt,nearby){
  for(const prey of living)if(prey.constriction&&!active.has(prey.id))prey.constriction=null;
 }
 function strike(attacker,prey,random,multiplier=1,tick=0,world=null,motive="predation"){
- const at=attacker.traits||{},pt=prey.traits||{},fusionProtection=prey.fusionTopology==="7C-modular" ? 0.72 : prey.fusionTopology==="4C-serial" ? 0.76 : prey.fusionTopology==="2C-hierarchical" ? 0.78 : prey.fusionTopology==="1B-shared-trunk" ? 0.82 : prey.fusionTopology==="1A-parallel" ? 0.88 : 1,damage=Math.max(.008,(at.damage||.4)*(at.attack||1)*multiplier*(motive==="bite"?.34:.24)*fusionProtection/(1+(pt.defense||1)*.55));
+ const at=attacker.traits||{},pt=prey.traits||{},fusionProtection=prey.fusionTopology==="7C-modular" ? 0.72 : prey.fusionTopology==="4C-serial" ? 0.76 : prey.fusionTopology==="2C-hierarchical" ? 0.78 : prey.fusionTopology==="1B-shared-trunk" ? 0.82 : prey.fusionTopology==="1A-parallel" ? 0.88 : 1,damage=Math.max(.008,(at.damage||.4)*(at.attack||1)*(attacker.attackBoostTicks>0?2:1)*multiplier*(motive==="bite"?.34:.24)*fusionProtection/(1+(pt.defense||1)*.55));
  prey.health=Math.max(0,(prey.health??1)-damage);prey.injury=Math.min(1,(prey.injury||0)+damage*.8);prey.lastDamage=damage;prey.lastAttacker=attacker.id;
  // A strike is a real momentum exchange: the target is knocked away, the attacker
  // recoils, and an off-centre body hit adds angular velocity instead of a canned shove.
