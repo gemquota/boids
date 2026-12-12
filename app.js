@@ -184,7 +184,7 @@ function resetScenario(){
   world[key]={...contacts};
  }
  evolution=createEvolutionAdapter({selection:{models:["neutral"],context:{optima:{speed:1,perception:1,metabolism:1,fertility:1}}},random:()=>randomWorld(world),innovationLedger:createInnovationLedger({nextNodeId:41,nextInnovation:180})});
- speciesState={species:[],nextSpeciesId:1,extinctions:[]};camera={x:worldW/2,y:worldH/2,zoom:Math.min(w/worldW,h/worldH)};clampCamera();selected=null;
+ speciesState={species:[],nextSpeciesId:1,extinctions:[]};camera={x:worldW/2,y:worldH/2,zoom:Math.min(w/worldW,h/worldH)*(scenario.tags?.includes("gauntlet")?.5:1)};clampCamera();selected=null;
  showPlants=false;showHabitat=false;showVectors=false;showTrails=false;showVision=false;
  drawPanel();
 }
