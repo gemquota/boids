@@ -192,6 +192,74 @@ export function createFightCageScenarioSuite(seed = 9101) {
   });
 }
 
+
+export function createCustomGauntletScenario(options = {}) {
+  const count = Math.max(2, Math.min(500, Math.floor(Number(options.count) || 16)));
+  const width = Math.max(32, Math.min(4096, Math.floor(Number(options.width) || 96)));
+  const height = Math.max(32, Math.min(4096, Math.floor(Number(options.height) || 64)));
+  const age = Math.max(100, Math.min(100000, Number(options.age) || 9000));
+  const size = Math.max(0.35, Math.min(4, Number(options.size) || 1.15));
+  const health = Math.max(0.1, Math.min(8, Number(options.health) || 1.4));
+  const speed = Math.max(0.02, Math.min(2, Number(options.speed) || 0.25));
+  const defense = Math.max(0.1, Math.min(8, Number(options.defense) || 3.4));
+  const attack = Math.max(0.1, Math.min(8, Number(options.attack) || 1.5));
+  const acceleration = Math.max(0.01, Math.min(1, Number(options.acceleration) || 0.12));
+  const teams = Math.max(2, Math.min(8, Math.floor(Number(options.teams) || 4)));
+  const seed = Math.floor(Number(options.seed) || 161209);
+  const random = seededRandom(seed);
+  const centipedes = Array.from({ length: count }, (_, index) => {
+    const team = index % teams, angle = team / teams * Math.PI * 2;
+    const lane = Math.floor(index / teams), laneOffset = (lane - Math.floor(count / teams / 2)) * 3;
+    const radius = Math.min(width, height) * (0.18 + random() * 0.12);
+    const x = clamp(width / 2 + Math.cos(angle) * radius - Math.sin(angle) * laneOffset, 3, width - 3);
+    const y = clamp(height / 2 + Math.sin(angle) * radius + Math.cos(angle) * laneOffset, 3, height - 3);
+    const phenotypeSize = size * (0.88 + random() * 0.24);
+    const segments = Math.max(8, Math.min(48, Math.round(18 * phenotypeSize)));
+    const architecture = Object.values(FUSION_ARCHITECTURES)[index % 5];
+    const traits = {
+      maturity: 1, fusionAffinity: 0.04, coordination: 0.55 + random() * 0.4,
+      fusionArchitecture: architecture, size: phenotypeSize, speed: speed * (0.9 + random() * 0.2),
+      acceleration, metabolism: 0.35 + random() * 0.25, fertility: 0.05,
+      carnivory: 0.8, aggression: 0.85 + random() * 0.15,
+      attack: attack * (0.9 + random() * 0.2), damage: attack * (0.75 + random() * 0.25),
+      defense: defense * (0.9 + random() * 0.2), armour: defense * (0.9 + random() * 0.2),
+      attackSpeed: 0.9 + random() * 0.25, attackCost: 0.4 + random() * 0.25,
+      tracking: 1.2, flee: 0.18, visionRange: 1.6, visionArc: 1.8,
+      maneuverability: 0.75 + random() * 0.25
+    };
+    const heading = angle + Math.PI + (random() - 0.5) * 0.4;
+    const mass = phenotypeSize ** 3 * 1.25;
+    return makeCentipede(index + 1, x, y, architecture, {
+      age: age * (0.94 + random() * 0.12), energy: 2.4,
+      health, segments, segmentAges: Array.from({ length: segments }, (_, part) => Math.max(0, age - part * 180)),
+      radius: 2.5 * phenotypeSize, mass, baseMass: mass, massScale: phenotypeSize,
+      vx: Math.cos(heading) * speed * 0.65, vy: Math.sin(heading) * speed * 0.65,
+      sex: index % 2 ? "male" : "female", traits
+    });
+  });
+  return {
+    kind: SCENARIO_KIND, schemaVersion: SCENARIO_SCHEMA_VERSION,
+    id: "custom-gauntlet-" + seed, name: `Ultra-tiny · ${count}-elder gauntlet`,
+    description: `Custom combat gauntlet: ${count} elder centipedes, ${teams} factions, ${width}×${height} arena.`,
+    tags: ["combat", "fight-cage", "gauntlet", "ultra-tiny", "deterministic", "no-background"],
+    seed, createdAt: null,
+    simulation: {
+      tickRate: 20, timeScale: 1, startPaused: false, maxTicks: 12000,
+      enabledSystems: { fusion: false, vision: true, reproduction: false, combat: true, needs: false, plants: false, spores: false, climate: false, weather: false, predation: false },
+      enabledFusionTopologies: Object.keys(FUSION_ARCHITECTURES),
+      fusionOptions: { contactTicks: 999999, minContactTicks: 999999, contactDistance: 0 }
+    },
+    world: {
+      width, height, wrap: false,
+      terrain: { mode: "uniform", elevation: 0.5, moisture: 0.35, temperature: 0.62 },
+      landmasses: [{ id: "gauntlet-floor", type: "polygon", points: [[0,0],[width,0],[width,height],[0,height]] }],
+      tides: { enabled: false, meanLevel: 0, amplitude: 0, period: 2400, phase: 0 }
+    },
+    population: { centipedes, plants: [], entities: [] },
+    observation: { camera: { x: width / 2, y: height / 2, zoom: 1 }, selectedEntityIds: [], telemetry: ["fps","population","combatHits","combatKills","injuries"], stopAfterFusionEvents: 999999 }
+  };
+}
+
 export function validateScenario(input) {
   const errors = [];
   if (!input || typeof input !== "object" || Array.isArray(input)) return { valid: false, errors: ["Scenario must be an object."] };
