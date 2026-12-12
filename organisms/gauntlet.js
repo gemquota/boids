@@ -23,10 +23,10 @@ export function gauntletBehaviour(agent,agents,sources,tick=0){
   if(d<targetDistance){target=source;targetDistance=d;targetKind="fruit"}
  }
  if(!target)for(const other of agents||[]){if(other===agent||other.dead||other.gauntletTeam===agent.gauntletTeam)continue;const d=Math.hypot(other.x-agent.x,other.y-agent.y);if(d<targetDistance){target=other;targetDistance=d;targetKind="opponent"}}
- if(!target){const heading=Math.atan2(agent.vy||0,agent.vx||1)+Math.sin(tick*.017+agent.id)*.2;return{turn:heading,thrust:.225}}
+ if(!target){const heading=Math.atan2(agent.vy||0,agent.vx||1)+Math.sin(tick*.017+agent.id)*.2;return{turn:heading,thrust:.9}}
  const dx=target.x-agent.x,dy=target.y-agent.y,turn=Math.atan2(dy,dx);
  if(targetKind==="fruit"&&targetDistance<=(agent.radius||3)*(agent.massScale||1)+target.radius)return{turn,thrust:0,stop:true}
- return{turn,thrust:targetKind==="fruit"?.3375:.375};
+ return{turn,thrust:targetKind==="fruit"?1.35:1.5};
 }
 
 /**
