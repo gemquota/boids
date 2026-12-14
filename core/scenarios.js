@@ -199,6 +199,7 @@ export function createCustomGauntletScenario(options = {}) {
   const height = Math.max(32, Math.min(4096, Math.floor(Number(options.height) || 64)));
   const age = Math.max(100, Math.min(100000, Number(options.age) || 9000));
   const size = Math.max(0.35, Math.min(4, Number(options.size) || 1.15));
+  const lengthMultiplier = Math.max(0.5, Math.min(2.5, Number(options.lengthMultiplier) || 1));
   const health = Math.max(0.1, Math.min(8, Number(options.health) || 1.4));
   const speed = Math.max(0.02, Math.min(2, Number(options.speed) || 0.25));
   const defense = Math.max(0.1, Math.min(8, Number(options.defense) || 3.4));
@@ -213,7 +214,7 @@ export function createCustomGauntletScenario(options = {}) {
     const x = clamp(width / 2 + Math.cos(angle) * radius, 6, width - 6);
     const y = clamp(height / 2 + Math.sin(angle) * radius, 6, height - 6);
     const phenotypeSize = size * (0.88 + random() * 0.24);
-    const segments = Math.max(8, Math.min(48, Math.round(18 * phenotypeSize)));
+    const segments = Math.max(8, Math.min(48, Math.round(18 * phenotypeSize * lengthMultiplier)));
     const architecture = Object.values(FUSION_ARCHITECTURES)[index % 5];
     const traits = {
       maturity: 1, fusionAffinity: 0.04, coordination: 0.55 + random() * 0.4,
