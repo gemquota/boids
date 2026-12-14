@@ -1,5 +1,5 @@
 export const DEFAULT_SETTINGS=Object.freeze({
- selectionModel:"natural",environment:"temperate",worldScale:4,separation:24,alignment:.035,cohesion:.0018,separationForce:.035,
+ selectionModel:"natural",environment:"temperate",worldScale:2,separation:24,alignment:.035,cohesion:.0018,separationForce:.035,
  population:400,perception:76,maxSpeed:10,speed:1,
  visionRays:31,visionFov:150,visionPrecision:1.35,visionMemory:.992,visionUpdate:1,visionNoise:.15,
  plantDensity:2.5,foodAbundance:2.2,
@@ -58,7 +58,7 @@ export function resolveSettings(saved={}){
  if(saved.visionMemory===.985)result.visionMemory=.992;
  if(saved.visionNoise===0)result.visionNoise=.15;
  result.bounds=bounds;
- const worldScale=Number(saved.worldScale);if([4,6,8,10,12,16].includes(worldScale))result.worldScale=worldScale;
+ const worldScale=Number(saved.worldScale);if([2,3,4,5,6,8,10,12,16].includes(worldScale))result.worldScale=worldScale;
  if(["natural","environmental","neutral"].includes(saved.selectionModel))result.selectionModel=saved.selectionModel;
  if(["temperate","tropical","arid","alpine","wetland"].includes(saved.environment))result.environment=saved.environment;
  return result;
