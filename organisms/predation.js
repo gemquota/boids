@@ -52,12 +52,15 @@ export function updateCombat(world,dt=1,{random=Math.random,collisionRestitution
        hits++;
       }
      }
-     latch.remaining-=dt;latched.jawLatch.remaining=latch.remaining;
+     latch.remaining-=dt;
+     if(latched.jawLatch?.targetId===a.id)latched.jawLatch.remaining=latch.remaining;
+     else { release(); }
      if(latch.remaining<=0)release();
     }
    }else{
-    latch.remaining-=dt;
-    if(latch.remaining<=0){a.jawLatch=null;a.jawLatchId=null}
+    // The initiator owns the shared timer. The mirrored latch is a read-only
+    // participant marker; decrementing it here makes agent iteration order
+    // consume the duration twice and can clear it before the initiator syncs.
    }
   }else a.jawLatchId=null;
  }

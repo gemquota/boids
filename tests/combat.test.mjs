@@ -104,3 +104,18 @@ test("mandible wrestling applies a mass-weighted hold and produces periodic neck
  assert.ok(a.jawLatch?.age>=5||b.jawLatch?.age>=5||world.combatEvents.some(event=>event.wrestleNeckBite));
  assert.ok((a.spin||0)!==spin||world.combatEvents.some(event=>event.wrestleNeckBite));
 });
+
+
+test("paired jaw latch timer is stable when the target is processed first", async () => {
+ const { updateCombat } = await import("../organisms/predation.js");
+ const make=(id,x,vx)=>({id,kind:"centipede",x,y:50,vx,vy:0,energy:1,health:1,mass:2,baseMass:2,radius:5,segments:6,bodySegments:[{x,y:50},{x:x-vx*5,y:50},{x:x-vx*10,y:50},{x:x-vx*15,y:50},{x:x-vx*20,y:50},{x:x-vx*25,y:50}],traits:{attack:1,damage:.6,defense:1,aggression:.8,carnivory:.5,attackSpeed:1,attackCost:1,tracking:1,flee:.1},senses:[{visible:true,targetId:id===1?2:1}]});
+ const initiator=make(1,50,1),target=make(2,58,-1),world={agents:[initiator,target],width:200,height:100,tick:1,deaths:0};
+ updateCombat(world,1,{random:()=>.1});
+ assert.equal(initiator.jawLatch?.mode,"wrestle");
+ world.agents=[target,initiator];
+ const remaining=initiator.jawLatch.remaining;
+ world.tick=2;
+ updateCombat(world,1,{random:()=>.1});
+ assert.ok(initiator.jawLatch?.remaining<remaining,"initiator advances the shared timer once");
+ assert.equal(target.jawLatch?.remaining,initiator.jawLatch.remaining,"mirrored latch stays synchronized");
+});
