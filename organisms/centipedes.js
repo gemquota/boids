@@ -229,7 +229,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   for (const body of bodies) for (let index = 0; index < body.points.length; index++) {
     const point = body.points[index];
     const taper=.94-.20*(index/Math.max(1,body.points.length-1));
-    parts.push({ ...body, point, index, radius: body.radius * taper * (index ? .24 : .9) });
+    parts.push({ ...body, point, index, radius: body.radius * 2 * taper * (index ? .24 : .9) });
   }
   const cell = Math.max(12, cellSize), grid = new Map();
   const key = (x, y) => `${Math.floor(x / cell)}:${Math.floor(y / cell)}`;
