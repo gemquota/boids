@@ -210,7 +210,7 @@ export function createCustomGauntletScenario(options = {}) {
   const random = seededRandom(seed);
   const centipedes = Array.from({ length: count }, (_, index) => {
     const col=index%4,row=Math.floor(index/4),team=(row<2?0:2)+(col<2?0:1);
-    const x=width*(.16+col*.227),y=height*(.17+row*.22);
+    const x=width*(.32+col*.12),y=height*(.30+row*(.40/3));
     const angle=Math.atan2(height/2-y,width/2-x);
     const phenotypeSize = size * (0.88 + random() * 0.24);
     const segments = Math.max(8, Math.min(48, Math.round(12 * phenotypeSize * lengthMultiplier)));
