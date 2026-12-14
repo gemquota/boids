@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { centipedeAppendageGeometry } from '../organisms/centipede-anatomy.js';
+import { centipedeAppendageGeometry, metachronalLegPose } from '../organisms/centipede-anatomy.js';
 import { TRAIT_KEYS } from '../organisms/genetics.js';
 
 function makeAgent(overrides = {}) {
@@ -56,4 +56,16 @@ test('dead organisms do not produce active appendage geometry', () => {
 test('new anatomy genes are appended without shifting existing chromosome trait loci', () => {
   assert.equal(TRAIT_KEYS.indexOf('aggression'), 8);
   assert.deepEqual(TRAIT_KEYS.slice(-3), ['legLength', 'antennaLength', 'bodyFlexibility']);
+});
+
+test('metachronal gait has a planted stance and lifted recovery swing',()=>{
+ const stance=metachronalLegPose(0);
+ const lateStance=metachronalLegPose(Math.PI*0.8);
+ const swing=metachronalLegPose(Math.PI*1.5);
+ assert.equal(stance.footContact,true);
+ assert.equal(lateStance.footContact,true);
+ assert.equal(stance.lift,0);
+ assert.equal(swing.footContact,false);
+ assert.ok(swing.lift>0);
+ assert.ok(stance.stride>lateStance.stride);
 });
