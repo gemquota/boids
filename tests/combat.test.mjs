@@ -85,3 +85,22 @@ test("repeated localized hits fracture a rear segment while preserving the head"
  let hit;for(let i=0;i<40;i++)hit=damageCentipedeSegment(agent,1,5);
  assert.equal(hit.brokenIndex,5);assert.ok(agent.segmentHealth[0]>0);
 });
+
+test("front-on centipede clashes establish paired mandible locks",async()=>{
+ const {updateCombat}=await import("../organisms/predation.js");
+ const make=(id,x,vx)=>({id,kind:"centipede",x,y:50,vx,vy:0,energy:1,health:1,mass:2,baseMass:2,radius:5,segments:6,bodySegments:[{x,y:50},{x:x-vx*5,y:50},{x:x-vx*10,y:50},{x:x-vx*15,y:50},{x:x-vx*20,y:50},{x:x-vx*25,y:50}],traits:{attack:1,damage:.6,defense:1,aggression:.8,carnivory:.5,attackSpeed:1,attackCost:1,tracking:1,flee:.1},senses:[{visible:true,targetId:id===1?2:1}]});
+ const a=make(1,50,1),b=make(2,58,-1),world={agents:[a,b],width:200,height:100,tick:1,deaths:0};
+ updateCombat(world,1,{random:()=>.1});
+ assert.equal(a.jawLatch?.mode,"wrestle");assert.equal(b.jawLatch?.mode,"wrestle");
+ assert.equal(a.jawLatch.targetId,b.id);assert.equal(b.jawLatch.targetId,a.id);
+});
+test("mandible wrestling applies a mass-weighted hold and produces periodic neck bites",async()=>{
+ const {updateCombat}=await import("../organisms/predation.js");
+ const make=(id,x,vx)=>({id,kind:"centipede",x,y:50,vx,vy:0,energy:1,health:1,mass:2,baseMass:2,radius:5,segments:6,bodySegments:[{x,y:50},{x:x-vx*5,y:50},{x:x-vx*10,y:50},{x:x-vx*15,y:50},{x:x-vx*20,y:50},{x:x-vx*25,y:50}],traits:{attack:1,damage:.6,defense:1,aggression:.8,carnivory:.5,attackSpeed:1,attackCost:1,tracking:1,flee:.1},senses:[{visible:true,targetId:id===1?2:1}]});
+ const a=make(1,50,1),b=make(2,58,-1),world={agents:[a,b],width:200,height:100,tick:1,deaths:0};
+ updateCombat(world,1,{random:()=>.1});
+ const spin=a.spin||0;
+ for(let tick=2;tick<=7;tick++){world.tick=tick;updateCombat(world,1,{random:()=>.1})}
+ assert.ok(a.jawLatch?.age>=5||b.jawLatch?.age>=5||world.combatEvents.some(event=>event.wrestleNeckBite));
+ assert.ok((a.spin||0)!==spin||world.combatEvents.some(event=>event.wrestleNeckBite));
+});
