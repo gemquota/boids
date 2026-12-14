@@ -279,8 +279,8 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
         const invA=1/massA,invB=1/massB,leverA=armA.x*ny-armA.y*nx,leverB=armB.x*ny-armB.y*nx;
         const inertiaA=Math.max(.02,(a.agent.mass||1)*Math.max(4,a.points.length*a.radius*a.radius)/12),inertiaB=Math.max(.02,(b.agent.mass||1)*Math.max(4,b.points.length*b.radius*b.radius)/12);
         const effective=invA+invB+leverA*leverA/inertiaA+leverB*leverB/inertiaB;
-        if(normalVelocity<0){
-          const restitution=.28,j=-(1+restitution)*normalVelocity/Math.max(.0001,effective),ix=j*nx,iy=j*ny;
+        if(normalVelocity<0||overlap>0){
+          const restitution=.28,closingVelocity=Math.min(normalVelocity,-overlap*.025),j=-(1+restitution)*closingVelocity/Math.max(.0001,effective),ix=j*nx,iy=j*ny;
           a.agent.vx-=ix*invA;a.agent.vy-=iy*invA;b.agent.vx+=ix*invB;b.agent.vy+=iy*invB;
           a.agent.spin=(a.agent.spin||0)-(armA.x*iy-armA.y*ix)/inertiaA;
           b.agent.spin=(b.agent.spin||0)+(armB.x*iy-armB.y*ix)/inertiaB;
