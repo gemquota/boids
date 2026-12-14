@@ -17,7 +17,7 @@ export function createGauntletFruitSources(width,height){
 }
 
 export function gauntletBehaviour(agent,agents,sources,tick=0){
- const boosted=(agent.speedBoostTicks||0)>0;
+ const boosted=(agent.speedBoostTicks||0)>0,terrainScale=agent.gauntletSticky?.25:1;
  const senses=agent.senses||[],rays=[0,2,4,6],input=[];
  for(const i of rays){const s=senses[i]||{};input.push(s.confidence||0,s.visible?1:0,clamp((s.distance||0)/220,0,1),clamp((s.bearing||0)/Math.PI,-1,1),clamp((s.vx||0)/2,-1,1),clamp((s.vy||0)/2,-1,1),clamp((s.size||0)/18,0,1),s.kind==="plant"?1:0)}
  input.push(agent.energy??0,agent.health??1,agent.injury??0,clamp(Math.hypot(agent.vx||0,agent.vy||0)/2,0,1),...(agent.antennaInputs||[0,0,0,0]));
@@ -32,15 +32,15 @@ export function gauntletBehaviour(agent,agents,sources,tick=0){
  if(!target)for(const other of agents||[]){if(other===agent||other.dead||other.gauntletTeam===agent.gauntletTeam||other.hiddenInGrass)continue;const d=Math.hypot(other.x-agent.x,other.y-agent.y);if(d<targetDistance){target=other;targetDistance=d;targetKind="opponent"}}
  const lowEnergy=(agent.energy||0)<.7;
  if(lowEnergy&&!boosted){let fruit=null,best=Infinity;for(const source of sources||[]){if((source.readyAt||0)>tick||source.eaterId!=null&&source.eaterId!==agent.id)continue;const d=Math.hypot(source.x-agent.x,source.y-agent.y);if(d<best){best=d;fruit=source}}if(fruit&&(!target||best<targetDistance*.8)){target=fruit;targetDistance=best;targetKind="fruit"}}
- if(!target){const heading=Math.atan2(agent.vy||0,agent.vx||1)+(neural[0]-.5)*.7;return{turn:heading,thrust:.35+neural[1]*.7}}
+ if(!target){const heading=Math.atan2(agent.vy||0,agent.vx||1)+(neural[0]-.5)*.7;return{turn:heading,thrust:(.35+neural[1]*.7)*terrainScale}}
  const dx=target.x-agent.x,dy=target.y-agent.y,angle=Math.atan2(dy,dx);
- if(targetKind==="fruit"){if(targetDistance<=(agent.radius||3)*(agent.massScale||1)+target.radius)return{turn:angle,thrust:0,stop:true};return{turn:angle+(neural[0]-.5)*.22,thrust:.7+neural[1]*.6}}
+ if(targetKind==="fruit"){if(targetDistance<=(agent.radius||3)*(agent.massScale||1)+target.radius)return{turn:angle,thrust:0,stop:true};return{turn:angle+(neural[0]-.5)*.22,thrust:(.7+neural[1]*.6)*terrainScale}}
  const distance=Math.hypot(dx,dy),health=agent.health??1,targetHealth=target.health??1;
  const retreat=health<.28&&targetHealth>health*1.4&&neural[3]>.55;
  const flank=(neural[4]-.5)*.9+(agent.id%2?1:-1)*.16;
  const turn=retreat?angle+Math.PI+flank:angle+flank;
  if(distance<Math.max(28,(agent.radius||3)*5)&&neural[2]>.32)requestCombatIntent(agent,target,"predation",tick,36);
- const thrust=retreat?1.05:boosted?1.5:.55+neural[1]*.9;
+ const thrust=(retreat?1.05:boosted?1.5:.55+neural[1]*.9)*terrainScale;
  return{turn,thrust};
 }
 
