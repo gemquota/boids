@@ -24,7 +24,7 @@ import{PARAMETER_GROUPS,resolveSettings}from"./organisms/parameters.js?v=2026121
 import{createHistory,recordHistory,averageHistory,historySeries}from"./labs/history.js?v=20261215-world-scale-width-speed";
 import{updateReproduction}from"./organisms/reproduction.js?v=20261215-world-scale-width-speed";import{updateParallelFusion,updateSharedTrunkFusion,updateHierarchicalFusion,updateSerialFusion,updateModularFusion,updateSharedTrunkGeometry,drawParallelFusionLinks}from"./organisms/fusion.js?v=20261215-world-scale-width-speed";
 import{resolvePlantContests}from"./organisms/plant_competition.js?v=20261215-world-scale-width-speed";
-import{CENTIPEDE_SPRITES,centipedeSpriteIndex,createCentipedeMorphology,inheritCentipedeMorphology,sampleCentipedeTrail,updateCentipedeBodies}from"./organisms/centipedes.js?v=20261215-world-scale-width-speed";
+import{CENTIPEDE_SPRITES,centipedeSpriteIndex,createCentipedeMorphology,inheritCentipedeMorphology,sampleCentipedeTrail,updateCentipedeBodies}from"./organisms/centipedes.js?v=20261215-symmetric-arena";
 import{drawCentipedeAppendages,applyCentipedeFootTraction}from"./organisms/centipede-anatomy.js?v=20261215-symmetric-arena";
 import{applySubstrateResponse}from"./organisms/centipede-physics.js?v=20261215-world-scale-width-speed";import{updateParasitism}from"./organisms/parasitism.js?v=20261215-manes";
 import{drawActivityVisualization}from"./organisms/activity-visualization.js?v=20261215-world-scale-width-speed";
