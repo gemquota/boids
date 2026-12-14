@@ -30,7 +30,7 @@ test('leg phases form a travelling wave and change over time', () => {
   const agent = makeAgent();
   const first = centipedeAppendageGeometry(agent, 10).legs;
   const later = centipedeAppendageGeometry(agent, 20).legs;
-  assert.notEqual(first[0].lift, first[2].lift);
+  assert.notEqual(first[0].stride, first[2].stride);
   assert.notEqual(first[0].stride, later[0].stride);
 });
 
