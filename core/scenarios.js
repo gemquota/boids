@@ -254,7 +254,7 @@ export function createCustomGauntletScenario(options = {}) {
       landmasses: [{ id: "gauntlet-floor", type: "polygon", points: [[0,0],[width,0],[width,height],[0,height]] }],
       tides: { enabled: false, meanLevel: 0, amplitude: 0, period: 2400, phase: 0 }
     },
-    population: { centipedes, plants: Array.from({length:12},(_,i)=>{const points=[[.12,.31],[.88,.31],[.12,.69],[.88,.69],[.35,.12],[.65,.12],[.35,.88],[.65,.88],[.43,.36],[.57,.36],[.43,.64],[.57,.64]],p=points[i];return{id:9000+i,x:width*p[0],y:height*p[1],age:420,energy:1.1,branches:4}}), entities: [] },
+    population: { centipedes, plants: [], entities: [] },
     observation: { camera: { x: width / 2, y: height / 2, zoom: 1 }, selectedEntityIds: [], telemetry: ["fps","population","combatHits","combatKills","injuries"], stopAfterFusionEvents: 999999 }
   };
 }
