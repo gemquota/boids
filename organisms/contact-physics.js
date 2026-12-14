@@ -83,7 +83,7 @@ export function solveContactImpulse(contact, {
   const tangentMass = invA + invB + rtA * rtA * invIA + rtB * rtB * invIB;
   const vt = (relativeVelocity.x || 0) * tx + (relativeVelocity.y || 0) * ty;
   const jtRaw = tangentMass > 1e-8 ? -vt / tangentMass : 0;
-  const jt = clamp(jtRaw, -jn * mu, jn * mu);
+  const jt = jn > 0 ? clamp(jtRaw, -jn * mu, jn * mu) : 0;
   const impulse = { x: nx * jn + tx * jt, y: ny * jn + ty * jt };
 
   contact.normalImpulse = jn;
