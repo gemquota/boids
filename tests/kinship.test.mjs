@@ -68,7 +68,7 @@ test("offspring records their expected inbreeding coefficient", () => {
     {id:3,parents:[1,2],age:1800,energy:2,health:1,sex:"female",x:100,y:100,traits:{fertility:1},pregnancy:{fatherId:4,remaining:1,clutchSize:1}},
     {id:4,parents:[1,2],age:1800,energy:2,health:1,sex:"male",x:104,y:100,traits:{fertility:1}}
   ]};
-  updateReproduction(world,1,{random:()=>0.25});
+  for(let tick=0;tick<600;tick++)updateReproduction(world,1,{random:()=>0.25});
   const child=world.agents.find(a=>a.id===5);
   assert.ok(child);
   assert.equal(child.inbreedingCoefficient,0.25);

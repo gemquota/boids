@@ -14,6 +14,48 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
  if(!enabled)return{births:0,pregnancies:0,courting:0};
  const agents=world.agents.filter(living),byId=new Map(agents.map(a=>[a.id,a])),kinship=createKinshipIndex(world.agents);
  let births=0;
+ world.nests??=[];world.nextNestId??=1;world.nextEggId??=1;
+ // Eggs incubate in persistent nests. Temperature and moisture affect development
+ // and viability; hatchlings begin life attached to a parent rather than spawning apart.
+ for(const nest of [...world.nests]){
+  const mother=byId.get(nest.motherId),motherRecord=mother||nest.motherSnapshot,father=byId.get(nest.fatherId)||nest.fatherSnapshot;
+  const livingFather=byId.get(nest.fatherId),caregiver=mother||livingFather;
+  if(!caregiver){world.nests=world.nests.filter(item=>item!==nest);continue}if(!mother&&livingFather){livingFather.nestRole="incubator";livingFather.reproductiveState="incubating";livingFather.activity="incubating"}
+  const environment=environmentAt?.(nest)||environmentAt?.(caregiver)||{};
+  const temperature=Number(environment.temperature??.5),moisture=Number(environment.moisture??.5);
+  nest.patrolAngle=(nest.patrolAngle||0)+dt*.035;
+  for(const egg of [...nest.eggs]){
+   const stress=Math.max(0,.28-temperature)+Math.max(0,.24-moisture);
+   egg.viability=Math.max(0,(egg.viability??1)-stress*.0008*dt);
+   egg.incubationAge=(egg.incubationAge||0)+dt*clamp(1-stress*.8,.15,1.15);
+   if(egg.incubationAge<egg.incubationDuration)continue;
+   if(egg.viability<.12){nest.eggs=nest.eggs.filter(item=>item!==egg);world.failedEggs=(world.failedEggs||0)+1;continue}
+   const site={x:nest.x+(random()-.5)*8,y:nest.y+(random()-.5)*8};
+   const inherited=inheritOrganism(motherRecord||caregiver,father||caregiver)||{};
+   const baseTraits=inheritTraits((motherRecord||caregiver).traits||{},father?.traits||(motherRecord||caregiver).traits||{});
+   const traits=expressTraits?expressTraits(inherited.genome,baseTraits,{temperature:clamp(temperature*2-1,-1,1),light:clamp((Number(environment.daylight)||0)*2-1,-1,1),moisture:clamp(moisture*2-1,-1,1),nutrients:clamp((Number(environment.nutrients??environment.food)||0)*2-1,-1,1),stress:clamp(Number(caregiver.stress??caregiver.coldStress??0),-1,1),development:-1}):baseTraits;
+   const carrier=mother||caregiver;
+   const child={...carrier,...inherited,id:world.nextId++,x:site.x,y:site.y,vx:carrier.vx*.2,vy:carrier.vy*.2,energy:.55,age:0,traits,parents:[nest.motherId,nest.fatherId],motherId:nest.motherId,fatherId:nest.fatherId,inbreedingCoefficient:nest.inbreedingCoefficient,sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"infant",reproductiveCooldown:0,careUntil:1200,juvenileScale:.3,massScale:.3,bornInitialized:false,infantStage:true,infantCarrierId:carrier.id,infantUntil:720,nestId:null,nestRole:null,nestingPose:false,activity:"riding",activityTarget:null,activityNodeTarget:null};
+   world.agents.push(child);births++;world.births=(world.births||0)+1;nest.eggs=nest.eggs.filter(item=>item!==egg);
+  }
+  const activeEggs=nest.eggs.length;
+  if(!activeEggs){
+   for(const id of [nest.motherId,nest.fatherId]){const parent=byId.get(id);if(parent&&parent.nestId===nest.id){parent.nestId=null;parent.nestRole=null;parent.nestingPose=false;parent.activity=null;parent.reproductiveState="parent"}}
+   world.nests=world.nests.filter(item=>item!==nest);
+  }
+ }
+ // Infant centipedes cling to the maternal dorsum, then detach as their bodies grow.
+ for(const infant of agents){
+  if(!infant.infantStage)continue;
+  const carrier=byId.get(infant.infantCarrierId);
+  if(!carrier||carrier.dead||infant.age>=(infant.infantUntil??720)){
+   infant.infantStage=false;infant.infantCarrierId=null;infant.activity=null;infant.reproductiveState="juvenile";continue;
+  }
+  const body=carrier.bodySegments||[],anchor=body[Math.min(3,Math.max(1,body.length-1))]||carrier;
+  const side=infant.id%2?1:-1,heading=Math.atan2(carrier.vy||0,carrier.vx||1),offset=side*(carrier.radius||3)*.55;
+  infant.x=anchor.x-Math.sin(heading)*offset;infant.y=anchor.y+Math.cos(heading)*offset;
+  infant.vx=carrier.vx||0;infant.vy=carrier.vy||0;infant.activity="riding";
+ }
  // Gestation progresses independently of the mating search. Developing offspring cost energy.
  for(const mother of agents){
   if(!mother.pregnancy)continue;
@@ -25,16 +67,13 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   const father=pregnancy.fatherSnapshot||livingFather;
   if(pregnancy.remaining>0)continue;
   if(mother.energy<.3){mother.pregnancy=null;mother.reproductiveState=null;mother.reproductiveCooldown=900;continue}
-  const count=Math.max(1,Math.min(12,pregnancy.clutchSize||1));let litter=0;
-  for(let i=0;i<count&&world.agents.filter(living).length<maxPopulation;i++){
-   const angle=random()*Math.PI*2,r=5+random()*8,inherited=inheritOrganism(mother,father||mother)||{},baseTraits=inheritTraits(mother.traits||{},father?.traits||mother.traits||{}),site=findBirthSite?.(mother,random)||mother,environment=environmentAt?.(site)||environmentAt?.(mother)||{},expressionContext={temperature:clamp((Number(environment.temperature)||0)*2-1,-1,1),light:clamp((Number(environment.daylight)||0)*2-1,-1,1),moisture:clamp((Number(environment.moisture)||0)*2-1,-1,1),nutrients:clamp((Number(environment.nutrients??environment.food)||0)*2-1,-1,1),stress:clamp(Number(mother.stress??mother.coldStress??0),-1,1),development:-1},traits=expressTraits?expressTraits(inherited.genome,baseTraits,expressionContext):baseTraits;
-   const child={...mother,...inherited,id:world.nextId++,x:clamp(site.x+Math.cos(angle)*r,0,world.width),y:clamp(site.y+Math.sin(angle)*r,0,world.height),vx:mother.vx*.35+Math.cos(angle)*.12,vy:mother.vy*.35+Math.sin(angle)*.12,energy:.62,age:0,traits,parents:[mother.id,father?.id??mother.id],motherId:mother.id,fatherId:father?.id??mother.id,inbreedingCoefficient:pregnancy.inbreedingCoefficient??kinship.coefficient(mother,father||mother),sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"juvenile",reproductiveCooldown:0,careUntil:1100,juvenileScale:.4,massScale:.4,bornInitialized:false,activity:null,activityTarget:null,activityNodeTarget:null};
-   world.agents.push(child);births++;litter++;
-  }
-  mother.energy=Math.max(0,mother.energy-.12);
-  mother.pregnancy=null;mother.reproductiveState="parent";const recoveryRate=Math.max(.35,Number(mother.traits?.fertility??1));mother.reproductiveCooldown=(birthInterval*45.833333)/recoveryRate;
-  if(livingFather){livingFather.reproductiveState="parent";livingFather.reproductiveCooldown=(birthInterval*45.833333)/Math.max(.35,Number(livingFather.traits?.fertility??1))}
-  world.births=(world.births||0)+litter;
+  const count=Math.max(1,Math.min(12,pregnancy.clutchSize||1));
+  const nest={id:world.nextNestId++,x:mother.x,y:mother.y,motherId:mother.id,motherSnapshot:snapshotParent(mother),fatherId:pregnancy.fatherId,fatherSnapshot:father,inbreedingCoefficient:pregnancy.inbreedingCoefficient??kinship.coefficient(mother,father||mother),createdAt:world.tick||0,patrolAngle:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
+  world.nests.push(nest);mother.nestId=nest.id;mother.nestRole="incubator";mother.reproductiveState="incubating";mother.activity="incubating";
+  if(livingFather){livingFather.nestId=nest.id;livingFather.nestRole="patroller";livingFather.reproductiveState="patrolling";livingFather.activity="patrolling"}
+  mother.energy=Math.max(0,mother.energy-.12);mother.pregnancy=null;
+  const recoveryRate=Math.max(.35,Number(mother.traits?.fertility??1));mother.reproductiveCooldown=(birthInterval*45.833333)/recoveryRate;
+  if(livingFather)livingFather.reproductiveCooldown=(birthInterval*45.833333)/Math.max(.35,Number(livingFather.traits?.fertility??1));
  }
  const current=world.agents.filter(living),currentById=new Map(current.map(a=>[a.id,a]));
  // Mate discovery is spatially bounded. Preserve world-array order within each query so
@@ -60,7 +99,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
  // Expire invalid pairings and find nearby, unrelated, opposite-sex partners.
  for(const a of current){
   a.reproductiveCooldown=Math.max(0,(a.reproductiveCooldown||0)-dt);
-  if(a.pregnancy)continue;
+  if(a.pregnancy||a.nestId!=null||a.infantStage)continue;
   if(!adult(a)||a.reproductiveCooldown>0){if(a.matePartner!=null)clearPair(a,currentById.get(a.matePartner));continue}
   const partner=currentById.get(a.matePartner);
   if(partner&&(!adult(partner)||partner.sex===a.sex||partner.pregnancy||partner.matePartner!==a.id)){clearPair(a,partner)}
