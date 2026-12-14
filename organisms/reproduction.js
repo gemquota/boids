@@ -28,10 +28,12 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   nest.patrolAngle=(nest.patrolAngle||0)+dt*.035;
   for(const egg of [...nest.eggs]){
    const stress=Math.max(0,.28-temperature)+Math.max(0,.24-moisture);
-   egg.viability=Math.max(0,(egg.viability??1)-stress*.0008*dt);
-   egg.incubationAge=(egg.incubationAge||0)+dt*clamp(1-stress*.8,.15,1.15);
-   if(egg.incubationAge<egg.incubationDuration)continue;
+   // Harsh conditions drain viability and slow development. An egg that loses
+   // viability is removed immediately rather than remaining dormant forever.
+   egg.viability=Math.max(0,(egg.viability??1)-stress*.004*dt);
    if(egg.viability<.12){nest.eggs=nest.eggs.filter(item=>item!==egg);world.failedEggs=(world.failedEggs||0)+1;continue}
+   egg.incubationAge=(egg.incubationAge||0)+dt*clamp(1-stress*1.6,0,1.15);
+   if(egg.incubationAge<egg.incubationDuration)continue;
    const site={x:nest.x+(random()-.5)*8,y:nest.y+(random()-.5)*8};
    const inherited=inheritOrganism(motherRecord||caregiver,father||caregiver)||{};
    const baseTraits=inheritTraits((motherRecord||caregiver).traits||{},father?.traits||(motherRecord||caregiver).traits||{});
@@ -75,7 +77,9 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   if(pregnancy.remaining>0)continue;
   if(mother.energy<.3){mother.pregnancy=null;mother.reproductiveState=null;mother.reproductiveCooldown=900;continue}
   const count=Math.max(1,Math.min(12,pregnancy.clutchSize||1));
-  const nest={id:world.nextNestId++,x:mother.x,y:mother.y,motherId:mother.id,motherSnapshot:snapshotParent(mother),fatherId:pregnancy.fatherId,fatherSnapshot:father,inbreedingCoefficient:pregnancy.inbreedingCoefficient??kinship.coefficient(mother,father||mother),createdAt:world.tick||0,patrolAngle:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
+  const birthSite=findBirthSite?.(mother,random);
+  const nestX=Number.isFinite(birthSite?.x)?birthSite.x:mother.x,nestY=Number.isFinite(birthSite?.y)?birthSite.y:mother.y;
+  const nest={id:world.nextNestId++,x:nestX,y:nestY,motherId:mother.id,motherSnapshot:snapshotParent(mother),fatherId:pregnancy.fatherId,fatherSnapshot:father,inbreedingCoefficient:pregnancy.inbreedingCoefficient??kinship.coefficient(mother,father||mother),createdAt:world.tick||0,patrolAngle:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
   world.nests.push(nest);mother.nestId=nest.id;mother.nestRole="incubator";mother.reproductiveState="incubating";mother.activity="incubating";
   if(livingFather){livingFather.nestId=nest.id;livingFather.nestRole="patroller";livingFather.reproductiveState="patrolling";livingFather.activity="patrolling"}
   mother.energy=Math.max(0,mother.energy-.12);mother.pregnancy=null;
