@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createGauntletArena,updateGauntletArena} from "../organisms/gauntlet-arena.js";
+import {createGauntletArena,prepareGauntletArena,updateGauntletArena} from "../organisms/gauntlet-arena.js";
 import {centipedeAppendageGeometry} from "../organisms/centipede-anatomy.js";
 import {createCustomGauntletScenario} from "../core/scenarios.js";
 
@@ -23,8 +23,10 @@ test("sticky mats reduce motion and geysers damage nearby organisms",()=>{
   {id:1,x:32,y:20,vx:1,vy:0,radius:2,health:1},
   {id:2,x:64,y:15,vx:0,vy:0,radius:2,health:1}
  ]};
+ prepareGauntletArena(world,a);
  updateGauntletArena(world,a,1);
  assert.ok(world.agents[0].vx<.3);
+ assert.equal(world.agents[0].gauntletSticky,true);
  assert.ok(world.agents[1].health<1);
 });
 
