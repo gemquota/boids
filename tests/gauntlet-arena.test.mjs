@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createGauntletArena,updateGauntletArena} from "../organisms/gauntlet-arena.js";
 import {centipedeAppendageGeometry} from "../organisms/centipede-anatomy.js";
+import {createCustomGauntletScenario} from "../core/scenarios.js";
 
 test("arena features are mirrored and adhesive coverage is one quarter",()=>{
  const a=createGauntletArena(128,80);
@@ -32,4 +33,17 @@ test("all trunk segments receive evenly spaced leg pairs",()=>{
  const anatomy=centipedeAppendageGeometry({id:1,x:10,y:10,vx:0,vy:0,segments:6,bodySegments:body,traits:{}},0);
  assert.equal(anatomy.legs.length,10);
  assert.deepEqual([...new Set(anatomy.legs.map(l=>l.segment))],[1,2,3,4,5]);
+});
+
+test("starting battle has symmetric formations and visible starter flora",()=>{
+ const scenario=createCustomGauntletScenario({count:16,width:128,height:80,seed:161209});
+ assert.equal(scenario.population.plants.length,12);
+ assert.equal(scenario.population.centipedes.length,16);
+ const agents=scenario.population.centipedes;
+ for(let i=0;i<agents.length;i++){
+  const mirror=agents.find(b=>Math.abs(b.x-(128-agents[i].x))<1e-8&&Math.abs(b.y-agents[i].y)<1e-8);
+  assert.ok(mirror,"every combatant has a horizontal mirror");
+ }
+ assert.ok(agents.every(a=>a.radius>=5));
+ assert.ok(agents.every(a=>a.segments<35));
 });
