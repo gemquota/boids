@@ -117,7 +117,7 @@ test('stationary centipedes do not receive residual foot traction',()=>{
  assert.equal(Object.keys(agent.footAnchors).length,0);
 });
 test('walking legs are modestly shorter and 20 percent less numerous by default',()=>{
- const normal=centipedeAppendageGeometry(makeAgent());
+ const normal=centipedeAppendageGeometry(makeAgent({traits:{antennaLength:1}}));
  const full=centipedeAppendageGeometry(makeAgent({traits:{legLength:1,antennaLength:1}}));
  assert.equal(normal.legs.length,8);
  assert.ok(Math.abs(normal.legs[0].points[3][1])<Math.abs(full.legs[0].points[3][1]));
