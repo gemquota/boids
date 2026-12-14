@@ -33,7 +33,26 @@
   settings:'<circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/>'
  };
  const classify=(button)=>{const s=((button.textContent||"")+" "+(button.id||"")).toLowerCase();if(/plant|flora|seed|fruit|spore|root|leaf/.test(s))return"flora";if(/scenario|fusion|gauntlet|save|load|import|export|editor|template/.test(s))return"lab";if(/chart|history|analysis|observatory|metric|report/.test(s))return"insights";if(/organism|centipede|combat|predat|mate|egg|nest|parasite|gene|neural/.test(s))return"organisms";if(/setting|parameter|slider|reset/.test(s))return"settings";return"world"};
- const decorate=()=>panel.querySelectorAll("button").forEach(button=>{if(button.querySelector(":scope > .panel-menu-icon"))return;const category=classify(button),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("class","panel-menu-icon");svg.innerHTML=icons[category];button.dataset.menuCategory=category;button.classList.add("panel-menu-button");button.prepend(svg)});
+ const actionIcon=(s,category)=>{const rules=[
+ [/reseed|regenerate/,'<path d="M20 7v5h-5M4 17v-5h5M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>'],
+ [/reset|restart/,'<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"/>'],
+ [/pause/,'<path d="M8 5v14M16 5v14"/>'],
+ [/resume|start|launch/,'<path d="m7 4 13 8-13 8z"/>'],
+ [/save/,'<path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"/>'],
+ [/export|download/,'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>'],
+ [/import|upload/,'<path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/>'],
+ [/delete|remove/,'<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/>'],
+ [/load|open/,'<path d="M3 6h7l2 2h9v11H3zM3 10h18"/>'],
+ [/center|camera|view/,'<path d="M12 3v18M3 12h18M7 7l10 10m0-10L7 17"/>'],
+ [/apply|validate|confirm/,'<path d="m4 12 5 5L20 6"/>'],
+ [/edit|duplicate|copy/,'<path d="m4 16-.8 4.8L8 20l11-11-4-4zM13.5 6.5l4 4"/>'],
+ [/plant|flora|seed|fruit|spore/,'<path d="M12 21V10M12 14C5 14 4 8 4 5c6 0 9 3 8 9ZM12 17c0-6 4-9 9-9 0 5-2 9-9 9Z"/>'],
+ [/scenario|fusion|gauntlet/,'<path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10"/>'],
+ [/organism|centipede|combat|predat|mate|egg|nest|parasite|gene|neural/,'<path d="M5 12c0-3 3-5 7-5s7 2 7 5-3 5-7 5-7-2-7-5ZM8 9l-3-3m11 0 3-3M8 15l-3 3m11 0 3 3"/>'],
+ [/chart|history|analysis|observatory|metric|report/,'<path d="M3 20V4M3 20h18M8 17v-5M13 17V8M18 17V5"/>'],
+ [/setting|parameter|slider/,'<path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-5 2v4"/>']
+ ];return rules.find(([re])=>re.test(s))?.[1]||icons[category]};
+ const decorate=()=>panel.querySelectorAll("button").forEach(button=>{if(button.querySelector(":scope > .panel-menu-icon"))return;const category=classify(button),s=((button.textContent||"")+" "+(button.id||"")).toLowerCase(),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("class","panel-menu-icon");svg.innerHTML=actionIcon(s,category);button.dataset.menuCategory=category;button.classList.add("panel-menu-button");button.prepend(svg)});
  new MutationObserver(decorate).observe(panel,{childList:true,subtree:true});decorate();
 })();
 </script>
