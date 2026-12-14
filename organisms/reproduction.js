@@ -20,7 +20,9 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
  for(const nest of [...world.nests]){
   const mother=byId.get(nest.motherId),motherRecord=mother||nest.motherSnapshot,father=byId.get(nest.fatherId)||nest.fatherSnapshot;
   const livingFather=byId.get(nest.fatherId),caregiver=mother||livingFather;
-  if(!caregiver){world.nests=world.nests.filter(item=>item!==nest);continue}if(!mother&&livingFather){livingFather.nestRole="incubator";livingFather.reproductiveState="incubating";livingFather.activity="incubating"}
+  // A nest is an environmental structure, not a live-parent-owned timer. Keep
+  // incubating after both parents die; the clutch can still hatch if conditions hold.
+  if(!mother&&livingFather){livingFather.nestRole="incubator";livingFather.reproductiveState="incubating";livingFather.activity="incubating"}
   const environment=environmentAt?.(nest)||environmentAt?.(caregiver)||{};
   const temperature=Number(environment.temperature??.5),moisture=Number(environment.moisture??.5);
   nest.patrolAngle=(nest.patrolAngle||0)+dt*.035;
@@ -33,9 +35,9 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    const site={x:nest.x+(random()-.5)*8,y:nest.y+(random()-.5)*8};
    const inherited=inheritOrganism(motherRecord||caregiver,father||caregiver)||{};
    const baseTraits=inheritTraits((motherRecord||caregiver).traits||{},father?.traits||(motherRecord||caregiver).traits||{});
-   const traits=expressTraits?expressTraits(inherited.genome,baseTraits,{temperature:clamp(temperature*2-1,-1,1),light:clamp((Number(environment.daylight)||0)*2-1,-1,1),moisture:clamp(moisture*2-1,-1,1),nutrients:clamp((Number(environment.nutrients??environment.food)||0)*2-1,-1,1),stress:clamp(Number(caregiver.stress??caregiver.coldStress??0),-1,1),development:-1}):baseTraits;
-   const carrier=mother||caregiver;
-   const child={...carrier,...inherited,id:world.nextId++,x:site.x,y:site.y,vx:carrier.vx*.2,vy:carrier.vy*.2,energy:.55,age:0,traits,parents:[nest.motherId,nest.fatherId],motherId:nest.motherId,fatherId:nest.fatherId,inbreedingCoefficient:nest.inbreedingCoefficient,sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"infant",reproductiveCooldown:0,careUntil:1200,juvenileScale:.3,massScale:.3,bornInitialized:false,infantStage:true,infantCarrierId:carrier.id,infantUntil:720,nestId:null,nestRole:null,nestingPose:false,activity:"riding",activityTarget:null,activityNodeTarget:null};
+   const traits=expressTraits?expressTraits(inherited.genome,baseTraits,{temperature:clamp(temperature*2-1,-1,1),light:clamp((Number(environment.daylight)||0)*2-1,-1,1),moisture:clamp(moisture*2-1,-1,1),nutrients:clamp((Number(environment.nutrients??environment.food)||0)*2-1,-1,1),stress:clamp(Number(caregiver?.stress??caregiver?.coldStress??0),-1,1),development:-1}):baseTraits;
+   const carrier=mother||livingFather||null;
+   const child={...(carrier||{}),...inherited,id:world.nextId++,x:site.x,y:site.y,vx:(carrier?.vx||0)*.2,vy:(carrier?.vy||0)*.2,energy:.55,age:0,traits,parents:[nest.motherId,nest.fatherId],motherId:nest.motherId,fatherId:nest.fatherId,inbreedingCoefficient:nest.inbreedingCoefficient,sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:carrier?"infant":"juvenile",reproductiveCooldown:0,careUntil:1200,juvenileScale:.3,massScale:.3,bornInitialized:false,infantStage:!!carrier,infantCarrierId:carrier?.id??null,infantUntil:720,nestId:null,nestRole:null,nestingPose:false,activity:carrier?"riding":null,activityTarget:null,activityNodeTarget:null};
    world.agents.push(child);births++;world.births=(world.births||0)+1;nest.eggs=nest.eggs.filter(item=>item!==egg);
   }
   const activeEggs=nest.eggs.length;
@@ -47,8 +49,13 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
  // Infant centipedes cling to the maternal dorsum, then detach as their bodies grow.
  for(const infant of agents){
   if(!infant.infantStage)continue;
-  const carrier=byId.get(infant.infantCarrierId);
-  if(!carrier||carrier.dead||infant.age>=(infant.infantUntil??720)){
+  let carrier=byId.get(infant.infantCarrierId);
+  if(!carrier){
+   // Transfer a back-rider to the surviving parent before releasing it.
+   carrier=[infant.motherId,infant.fatherId].map(id=>byId.get(id)).find(living)||null;
+   if(carrier)infant.infantCarrierId=carrier.id;
+  }
+  if(!carrier||infant.age>=(infant.infantUntil??720)){
    infant.infantStage=false;infant.infantCarrierId=null;infant.activity=null;infant.reproductiveState="juvenile";continue;
   }
   const body=carrier.bodySegments||[],anchor=body[Math.min(3,Math.max(1,body.length-1))]||carrier;
