@@ -36,7 +36,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    const traits=expressTraits?expressTraits(inherited.genome,baseTraits,{temperature:clamp(temperature*2-1,-1,1),light:0,moisture:clamp(moisture*2-1,-1,1),nutrients:0,stress:0,development:-1}):baseTraits;
    const carrier=mother||caregiver;
    const child={...carrier,...inherited,id:world.nextId++,x:site.x,y:site.y,vx:carrier.vx*.2,vy:carrier.vy*.2,energy:.55,age:0,traits,parents:[nest.motherId,nest.fatherId],motherId:nest.motherId,fatherId:nest.fatherId,sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"infant",reproductiveCooldown:0,careUntil:1200,juvenileScale:.3,massScale:.3,bornInitialized:false,infantStage:true,infantCarrierId:carrier.id,infantUntil:720,nestId:null,nestRole:null,nestingPose:false,activity:"riding",activityTarget:null,activityNodeTarget:null};
-   world.agents.push(child);births++;nest.eggs=nest.eggs.filter(item=>item!==egg);
+   world.agents.push(child);births++;world.births=(world.births||0)+1;nest.eggs=nest.eggs.filter(item=>item!==egg);
   }
   const activeEggs=nest.eggs.length;
   if(!activeEggs){
