@@ -18,6 +18,7 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Broadleaf Canopy Tree",
     label: "Lantern Canopy",
     role: "Tall shade-casting broadleaf canopy tree with cyan-mint twilight glow",
+    biomes: ["forest","grassland","wetland"],
     accent: "#38f2c7",
     pigment: 162,
     biases: { canopyHeight: 1.62, branching: 1.12, leafSize: 1.08, bioluminescence: 1.25, longevity: 1.45, toxicity: .18, thorns: .2, fruitRichness: .45, waterAffinity: .62, lightAffinity: .88, shadeTolerance: .32, salinityTolerance: .12, saprotrophy: .08 }
@@ -28,6 +29,7 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Conifer Spire Tree",
     label: "Star Cypress",
     role: "Tall tiered evergreen spire tree thriving on elevated ridges with resinous cones",
+    biomes: ["alpine","forest","grassland"],
     accent: "#5be09d",
     pigment: 146,
     biases: { canopyHeight: 1.75, longevity: 1.65, droughtTolerance: 1.18, rooting: 1.25, branching: .92, leafSize: .72, bioluminescence: .95, thorns: .35, toxicity: .24, fruitRichness: .38, waterAffinity: .45, lightAffinity: .92, shadeTolerance: .28, salinityTolerance: .15, saprotrophy: .06 }
@@ -38,6 +40,7 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Thorny Bush",
     label: "Thornbriar",
     role: "Spiny defensive shrub/bush that recoils and injures unarmored grazers",
+    biomes: ["arid","grassland","alpine"],
     accent: "#ff6e78",
     pigment: 128,
     biases: { thorns: 1.55, droughtTolerance: 1.2, rooting: 1.15, branching: .98, canopyHeight: .72, bioluminescence: .75, toxicity: .28, fruitRichness: .32, leafSize: .68, waterAffinity: .42, salinityTolerance: .24, saprotrophy: .08 }
@@ -48,6 +51,7 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Flowering Berry Bush",
     label: "Nectarbulb",
     role: "Luminous fruiting bush co-evolving with frugivores for seed dispersal",
+    biomes: ["grassland","forest","wetland","arid"],
     accent: "#ffca64",
     pigment: 44,
     biases: { fruitRichness: 1.6, bioluminescence: 1.5, growth: 1.12, dispersal: 1.15, branching: 1.08, toxicity: .12, thorns: .14, canopyHeight: .65, leafSize: .82, waterAffinity: .6, salinityTolerance: .14, saprotrophy: .08 }
@@ -58,6 +62,7 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Shade Understory Fern",
     label: "Venomfern",
     role: "Shade-tolerant understory fronds carrying bioluminescent alkaloids",
+    biomes: ["forest","wetland"],
     accent: "#c97dff",
     pigment: 278,
     biases: { toxicity: 1.55, shadeTolerance: 1.45, bioluminescence: 1.35, canopyHeight: .38, thorns: .22, fruitRichness: .25, lightAffinity: .35, waterAffinity: .74, leafSize: .88, salinityTolerance: .12, saprotrophy: .22 }
@@ -68,6 +73,7 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Freshwater Semi-Aquatic",
     label: "Tide Reed",
     role: "Freshwater riverbank and lakeshore reeds & floating pads bending with currents",
+    biomes: ["wetland","water"],
     accent: "#4cd8ff",
     pigment: 192,
     biases: { waterAffinity: 1.62, dispersal: 1.45, rooting: 1.32, growth: 1.18, bioluminescence: 1.1, canopyHeight: .82, thorns: .2, toxicity: .22, fruitRichness: .55, leafSize: .68, salinityTolerance: .14, saprotrophy: .12 }
@@ -78,6 +84,7 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Saltwater Semi-Aquatic",
     label: "Brine Mangrove",
     role: "Halophyte coastal stilt-rooted shrub & kelp-fronds thriving in brackish and saltwater shallows",
+    biomes: ["wetland","water"],
     accent: "#2de2b8",
     pigment: 174,
     biases: { waterAffinity: 1.72, salinityTolerance: 1.68, rooting: 1.55, branching: 1.18, droughtTolerance: .85, bioluminescence: 1.05, canopyHeight: .92, thorns: .28, toxicity: .25, fruitRichness: .35, leafSize: .78, dispersal: 1.35, saprotrophy: .14 }
@@ -88,6 +95,7 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Saprotrophic Mushroom",
     label: "Sporecap Mushroom",
     role: "Bioluminescent umbrella mushroom fruiting rapidly over rotting carcasses and damp humus",
+    biomes: ["forest","wetland","grassland"],
     accent: "#f4b982",
     pigment: 34,
     biases: { saprotrophy: 1.65, shadeTolerance: 1.65, sporeRate: 1.55, dispersal: 1.42, growth: 1.25, lightAffinity: .22, canopyHeight: .26, branching: .52, leafSize: .76, waterAffinity: .88, toxicity: .62, thorns: .08, fruitRichness: .18, bioluminescence: 1.48, salinityTolerance: .1 }
@@ -98,10 +106,35 @@ export const PLANT_GUILDS = Object.freeze({
     habit: "Decomposer Shelf Fungus",
     label: "Mycelial Bracket",
     role: "Branching hyphal mat and tiered bracket fungus accelerating carcass & deadwood breakdown",
+    biomes: ["forest","wetland","alpine"],
     accent: "#9bf2b8",
     pigment: 112,
     biases: { saprotrophy: 1.85, shadeTolerance: 1.78, branching: 1.28, rooting: 1.35, sporeRate: 1.4, growth: 1.18, lightAffinity: .18, canopyHeight: .22, leafSize: .68, waterAffinity: .82, toxicity: .48, thorns: .08, fruitRichness: .12, bioluminescence: 1.38, salinityTolerance: .12 }
   }
+  "dune-cactus": {
+    id: "dune-cactus", form: "bush", habit: "Desert Succulent", label: "Dune Cactus",
+    role: "Water-storing ribbed succulent with shallow spreading roots", biomes: ["arid"],
+    accent: "#d9b66d", pigment: 92,
+    biases: { growth: .62, branching: .48, rooting: 1.55, droughtTolerance: 1.85, waterAffinity: .12, lightAffinity: .95, leafSize: .18, canopyHeight: .32, thorns: 1.25, fruitRichness: .35, salinityTolerance: .28, saprotrophy: .04 }
+  },
+  "frost-pine": {
+    id: "frost-pine", form: "tree", habit: "Cold-Adapted Conifer", label: "Frost Pine",
+    role: "Compact resinous evergreen with needle foliage and insulated roots", biomes: ["alpine"],
+    accent: "#a8d8cf", pigment: 188,
+    biases: { growth: .62, branching: .82, rooting: 1.35, droughtTolerance: 1.05, waterAffinity: .42, lightAffinity: .72, leafSize: .24, canopyHeight: 1.05, longevity: 1.7, shadeTolerance: .3, bioluminescence: .5, saprotrophy: .04 }
+  },
+  "marsh-orchid": {
+    id: "marsh-orchid", form: "fern", habit: "Wetland Flowering Herb", label: "Marsh Orchid",
+    role: "Broad-leaf flowering wetland herb with buoyant rhizomes", biomes: ["wetland"],
+    accent: "#d68be8", pigment: 302,
+    biases: { growth: 1.15, branching: .72, rooting: .88, waterAffinity: 1.45, lightAffinity: .58, shadeTolerance: .72, leafSize: 1.3, fruitRichness: .72, canopyHeight: .28, salinityTolerance: .24, saprotrophy: .12 }
+  },
+  "savanna-fan": {
+    id: "savanna-fan", form: "bush", habit: "Open-Grassland Fan Palm", label: "Savanna Fan",
+    role: "Drought-tolerant fan plant with a broad low crown", biomes: ["grassland","arid"],
+    accent: "#b8ce62", pigment: 76,
+    biases: { growth: .92, branching: .72, rooting: 1.22, droughtTolerance: 1.35, waterAffinity: .32, lightAffinity: 1.15, leafSize: 1.35, canopyHeight: .65, fruitRichness: .62, shadeTolerance: .18, saprotrophy: .04 }
+  },
 });
 
 export const PLANT_GUILD_IDS = Object.freeze(Object.keys(PLANT_GUILDS));
@@ -260,6 +293,8 @@ export function growPlant(plant, environment, dt = 1, random = Math.random) {
   plant.localMoisture = water;
   plant.localSalinity = salinity;
 
+  const allowedBiomes = PLANT_GUILDS[plant.guild]?.biomes;
+  const biomeFit = !environment.biome || !Array.isArray(allowedBiomes) || allowedBiomes.includes(environment.biome) ? 1 : .08;
   const waterFit = Math.max(.05, 1 - Math.abs(water - (t.waterAffinity ?? .7)) * .85 + (t.rooting ?? .7) * (1 - water) * .18);
   const salinityPref = clamp((t.salinityTolerance ?? .18) * .55, 0, 1);
   const saltMismatch = Math.max(0, Math.abs(salinity - salinityPref) - .22);
@@ -272,7 +307,7 @@ export function growPlant(plant, environment, dt = 1, random = Math.random) {
     : (.35 + nutrients + humus * .18);
   const defenseUpkeep = ((t.toxicity ?? .25) * .000045 + (t.thorns ?? .25) * .00004 + (t.bioluminescence ?? .85) * .000025) * dt;
   const stress = Math.max(0, .22 - water * (t.droughtTolerance ?? .5) * .5) + (environment.water && (t.waterAffinity ?? .7) < 1.05 ? .14 : 0) + saltMismatch * .06;
-  const gain = Math.max(0, (t.growth ?? .8) * regulate(0) * .00138 * seasonalGrowth * waterFit * salinityFit * lightFit * substrateBoost * Math.max(.15, 1 - Math.abs(temp - .55))) * dt;
+  const gain = Math.max(0, (t.growth ?? .8) * regulate(0) * .00138 * seasonalGrowth * waterFit * salinityFit * lightFit * substrateBoost * biomeFit * Math.max(.15, 1 - Math.abs(temp - .55))) * dt;
   const nutrientUptake = gain * (isFungal ? .18 : (.42 + (t.fruitRichness ?? .45) * .12));
 
   plant.energy = clamp((plant.energy || 0) + gain - stress * .0006 * dt - defenseUpkeep, 0, 1.55);
