@@ -254,12 +254,20 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
         if (distance >= minimum) continue;
         if (distance < 1e-5) { dx = .001; dy = 0; distance = .001; }
         const nx = dx / distance, ny = dy / distance, overlap = minimum - distance;
-        const aWeight = a.index ? .5 : 0, bWeight = b.index ? .5 : 0;
-        const total = aWeight + bWeight || 1;
-        a.point.x -= nx * overlap * (aWeight / total);
-        a.point.y -= ny * overlap * (aWeight / total);
-        b.point.x += nx * overlap * (bWeight / total);
-        b.point.y += ny * overlap * (bWeight / total);
+        // Head contacts must move the authoritative head as well as the
+        // articulated point. The old zero head weight let two heads occupy
+        // the same coordinates indefinitely.
+        const invMassA = 1 / Math.max(.1, a.agent.mass || 1);
+        const invMassB = 1 / Math.max(.1, b.agent.mass || 1);
+        const headWeightA = a.index === 0 ? .7 : 1;
+        const headWeightB = b.index === 0 ? .7 : 1;
+        const weightA = invMassA * headWeightA, weightB = invMassB * headWeightB;
+        const total = weightA + weightB || 1;
+        const moveA = overlap * weightA / total, moveB = overlap * weightB / total;
+        a.point.x -= nx * moveA; a.point.y -= ny * moveA;
+        b.point.x += nx * moveB; b.point.y += ny * moveB;
+        if (a.index === 0) { a.agent.x = a.point.x; a.agent.y = a.point.y; }
+        if (b.index === 0) { b.agent.x = b.point.x; b.agent.y = b.point.y; }
         // Contact-point velocity includes each body's angular motion. Resolve normal
         // impulse with mass, then Coulomb-like tangential friction and torque.
         const armA={x:a.point.x-a.agent.x,y:a.point.y-a.agent.y},armB={x:b.point.x-b.agent.x,y:b.point.y-b.agent.y};
@@ -283,6 +291,12 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
           a.agent.spin=(a.agent.spin||0)-(armA.x*fy-armA.y*fx)/inertiaA;
           b.agent.spin=(b.agent.spin||0)+(armB.x*fy-armB.y*fx)/inertiaB;
           a.agent.lastImpact={x:a.point.x,y:a.point.y,impulse:j};b.agent.lastImpact={x:b.point.x,y:b.point.y,impulse:j};
+          // A real contact seeds a travelling deformation pulse at the struck
+          // segment. It propagates down each articulated chain and decays.
+          if(j>.025){
+            const seedWave=(agent,index,sign)=>{agent.collisionWaves??=[];agent.collisionWaves.push({segment:index,nx:nx*sign,ny:ny*sign,amplitude:clamp(j*1.8,.12,2.8),age:0,phase:tick*.13});if(agent.collisionWaves.length>8)agent.collisionWaves.shift()};
+            seedWave(a.agent,a.index,-1);seedWave(b.agent,b.index,1);
+          }
           if(j>.08){a.agent.impactFlash={x:a.point.x,y:a.point.y,impulse:j,tick};b.agent.impactFlash={x:b.point.x,y:b.point.y,impulse:j,tick}}
         }
       }
@@ -318,6 +332,27 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
           }
         }
       }
+    }
+  }
+  // Propagate collision energy as a damped travelling wave through the
+  // articulated body. This is deterministic and bounded, and never changes
+  // the authoritative head trajectory or the stored trail.
+  for (const body of bodies) {
+    const waves = body.agent.collisionWaves || [];
+    for (let wi = waves.length - 1; wi >= 0; wi--) {
+      const wave = waves[wi];
+      wave.age += 1;
+      const centre = wave.segment + wave.age * .24;
+      const envelope = Math.exp(-wave.age / 24);
+      for (let i = 1; i < body.points.length; i++) {
+        const distance = (i - centre) / 1.65;
+        const pulse = Math.exp(-distance * distance) * envelope * Math.sin(wave.age * .62 + wave.phase);
+        const amount = clamp(wave.amplitude * pulse, -1.8, 1.8);
+        body.points[i].x += wave.nx * amount;
+        body.points[i].y += wave.ny * amount;
+      }
+      wave.amplitude *= .94;
+      if (wave.age > 48 || wave.amplitude < .025) waves.splice(wi, 1);
     }
   }
   return bodies.length;
