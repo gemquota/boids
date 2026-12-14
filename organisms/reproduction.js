@@ -18,7 +18,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
  // Eggs incubate in persistent nests. Temperature and moisture affect development
  // and viability; hatchlings begin life attached to a parent rather than spawning apart.
  for(const nest of [...world.nests]){
-  const mother=byId.get(nest.motherId),father=byId.get(nest.fatherId)||nest.fatherSnapshot;
+  const mother=byId.get(nest.motherId),motherRecord=mother||nest.motherSnapshot,father=byId.get(nest.fatherId)||nest.fatherSnapshot;
   const livingFather=byId.get(nest.fatherId),caregiver=mother||livingFather;
   if(!caregiver){world.nests=world.nests.filter(item=>item!==nest);continue}if(!mother&&livingFather){livingFather.nestRole="incubator";livingFather.reproductiveState="incubating";livingFather.activity="incubating"}
   const environment=environmentAt?.(nest)||environmentAt?.(caregiver)||{};
@@ -31,8 +31,8 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    if(egg.incubationAge<egg.incubationDuration)continue;
    if(egg.viability<.12){nest.eggs=nest.eggs.filter(item=>item!==egg);world.failedEggs=(world.failedEggs||0)+1;continue}
    const site={x:nest.x+(random()-.5)*8,y:nest.y+(random()-.5)*8};
-   const inherited=inheritOrganism(mother||caregiver,father||caregiver)||{};
-   const baseTraits=inheritTraits((mother||caregiver).traits||{},father?.traits||(mother||caregiver).traits||{});
+   const inherited=inheritOrganism(motherRecord||caregiver,father||caregiver)||{};
+   const baseTraits=inheritTraits((motherRecord||caregiver).traits||{},father?.traits||(motherRecord||caregiver).traits||{});
    const traits=expressTraits?expressTraits(inherited.genome,baseTraits,{temperature:clamp(temperature*2-1,-1,1),light:0,moisture:clamp(moisture*2-1,-1,1),nutrients:0,stress:0,development:-1}):baseTraits;
    const carrier=mother||caregiver;
    const child={...carrier,...inherited,id:world.nextId++,x:site.x,y:site.y,vx:carrier.vx*.2,vy:carrier.vy*.2,energy:.55,age:0,traits,parents:[nest.motherId,nest.fatherId],motherId:nest.motherId,fatherId:nest.fatherId,sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"infant",reproductiveCooldown:0,careUntil:1200,juvenileScale:.3,massScale:.3,bornInitialized:false,infantStage:true,infantCarrierId:carrier.id,infantUntil:720,nestId:null,nestRole:null,nestingPose:false,activity:"riding",activityTarget:null,activityNodeTarget:null};
@@ -68,7 +68,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   if(pregnancy.remaining>0)continue;
   if(mother.energy<.3){mother.pregnancy=null;mother.reproductiveState=null;mother.reproductiveCooldown=900;continue}
   const count=Math.max(1,Math.min(12,pregnancy.clutchSize||1));
-  const nest={id:world.nextNestId++,x:mother.x,y:mother.y,motherId:mother.id,fatherId:pregnancy.fatherId,fatherSnapshot:father,createdAt:world.tick||0,patrolAngle:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
+  const nest={id:world.nextNestId++,x:mother.x,y:mother.y,motherId:mother.id,motherSnapshot:snapshotParent(mother),fatherId:pregnancy.fatherId,fatherSnapshot:father,createdAt:world.tick||0,patrolAngle:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
   world.nests.push(nest);mother.nestId=nest.id;mother.nestRole="incubator";mother.reproductiveState="incubating";mother.activity="incubating";
   if(livingFather){livingFather.nestId=nest.id;livingFather.nestRole="patroller";livingFather.reproductiveState="patrolling";livingFather.activity="patrolling"}
   mother.energy=Math.max(0,mother.energy-.12);mother.pregnancy=null;
@@ -99,7 +99,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
  // Expire invalid pairings and find nearby, unrelated, opposite-sex partners.
  for(const a of current){
   a.reproductiveCooldown=Math.max(0,(a.reproductiveCooldown||0)-dt);
-  if(a.pregnancy)continue;
+  if(a.pregnancy||a.nestId!=null||a.infantStage)continue;
   if(!adult(a)||a.reproductiveCooldown>0){if(a.matePartner!=null)clearPair(a,currentById.get(a.matePartner));continue}
   const partner=currentById.get(a.matePartner);
   if(partner&&(!adult(partner)||partner.sex===a.sex||partner.pregnancy||partner.matePartner!==a.id)){clearPair(a,partner)}
