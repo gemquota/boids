@@ -110,7 +110,7 @@ export const PLANT_GUILDS = Object.freeze({
     accent: "#9bf2b8",
     pigment: 112,
     biases: { saprotrophy: 1.85, shadeTolerance: 1.78, branching: 1.28, rooting: 1.35, sporeRate: 1.4, growth: 1.18, lightAffinity: .18, canopyHeight: .22, leafSize: .68, waterAffinity: .82, toxicity: .48, thorns: .08, fruitRichness: .12, bioluminescence: 1.38, salinityTolerance: .12 }
-  }
+  },
   "dune-cactus": {
     id: "dune-cactus", form: "bush", habit: "Desert Succulent", label: "Dune Cactus",
     role: "Water-storing ribbed succulent with shallow spreading roots", biomes: ["arid"],
