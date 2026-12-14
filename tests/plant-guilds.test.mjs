@@ -32,13 +32,14 @@ test("plant growth responds to local shade, salinity, season and fungal substrat
   assert.equal(fungus.guild,"sporecap-fungus");
 });
 
-test("toxic thorny foliage damages and poisons unadapted grazers", () => {
-  const genome=createPlantGenome(()=>.5,null,"venomfern");
-  const plant=germinatePlant(10,10,genome,()=>.5);
+test("thorny and toxic plant guilds damage unadapted grazers", () => {
+  const thorny=germinatePlant(10,10,createPlantGenome(()=>.5,null,"thornbriar"),()=>.5);
+  const toxic=germinatePlant(10,10,createPlantGenome(()=>.5,null,"venomfern"),()=>.5);
   const grazer={x:12,y:10,vx:0,vy:0,health:1,injury:0,traits:{defense:0,toxinResistance:0,frugivory:.4}};
-  const result=applyPlantDefenseOnBite(plant,grazer,.8,{random:()=>0});
-  assert.ok(result.thornDamage>0);
-  assert.ok(result.toxinAdded>0);
+  const spineResult=applyPlantDefenseOnBite(thorny,grazer,.8,{random:()=>0});
+  const toxinResult=applyPlantDefenseOnBite(toxic,grazer,.8,{random:()=>0});
+  assert.ok(spineResult.thornDamage>0);
+  assert.ok(toxinResult.toxinAdded>0);
   assert.ok(grazer.health<1);
   assert.ok(grazer.toxinLoad>0);
 });
