@@ -20,7 +20,7 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
   const body = agent.bodySegments || [];
   const count = Math.max(1, Math.min(128, Number(agent.segments) || body.length || 1));
   const traits = agent.traits || {};
-  const legLength = clamp(Number(traits.legLength ?? 1), 0.5, 2);
+  const legLength = clamp(Number(traits.legLength ?? 0.88), 0.5, 2);
   const antennaLength = clamp(Number(traits.antennaLength ?? 1), 0.5, 2);
   const bodyFlexibility = clamp(Number(traits.bodyFlexibility ?? 1), 0.4, 1.8);
   const radius = Math.max(1.2, Number(agent.phenotype?.radius ?? agent.radius ?? 2) * (agent.massScale || 1));
@@ -29,6 +29,7 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
   // One walking-leg pair per trunk segment. The alternating phase travels
   // posteriorly as a metachronal wave rather than all legs cycling together.
   for (let index = 1; index < count; index++) {
+    if (index % 5 === 0) continue;
     const point = body[index];
     if (!point) continue;
     const taper = 0.96 - 0.24 * (index / Math.max(1, count - 1));
@@ -39,8 +40,9 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
     for (const side of [-1, 1]) {
       const speed = Math.hypot(agent.vx || 0, agent.vy || 0);
       const frequency = clamp(Number(traits.gaitFrequency ?? 1) * (0.7 + speed * 0.09), 0.35, 2.4);
+      const moving = speed > 0.035;
       const phase = tick * 0.31 * frequency - index * 0.72 + (side > 0 ? Math.PI : 0) + (agent.id || 0) * 0.17;
-      const gait = metachronalLegPose(phase);
+      const gait = moving ? metachronalLegPose(phase) : { stance: true, footContact: true, stanceWeight: 1, stride: 0, lift: 0 };
       const stride = gait.stride * (0.75 + bodyFlexibility * 0.25);
       const lift = gait.lift;
       const s = segmentRadius;
@@ -101,6 +103,10 @@ export function applyCentipedeFootTraction(agent, tick = 0, dt = 1, terrainAt = 
     agent.footAnchorSegments = count;
   }
   const anchors = agent.footAnchors;
+  if (Math.hypot(agent.vx || 0, agent.vy || 0) <= 0.035) {
+    agent.footAnchors = Object.create(null);
+    return { contacts: 0, force: 0 };
+  }
   const anatomy = centipedeAppendageGeometry(agent, tick);
   let fx = 0, fy = 0, torque = 0, contacts = 0;
   for (const leg of anatomy.legs) {
