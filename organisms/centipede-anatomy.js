@@ -19,7 +19,7 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
     const point = body[index];
     if (!point) continue;
     const taper = 0.96 - 0.24 * (index / Math.max(1, count - 1));
-    const segmentRadius = radius * 0.29 * taper;
+    const segmentRadius = radius * 0.58 * taper;
     const heading = Number.isFinite(point.angle)
       ? point.angle + Math.PI
       : Math.atan2((body[index - 1]?.y ?? agent.y) - point.y, (body[index - 1]?.x ?? agent.x) - point.x);
