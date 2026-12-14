@@ -238,9 +238,9 @@ export function createCustomGauntletScenario(options = {}) {
   });
   return {
     kind: SCENARIO_KIND, schemaVersion: SCENARIO_SCHEMA_VERSION,
-    id: "custom-gauntlet-" + seed, name: `Symmetric arena · ${count}-elder battle`,
+    id: "custom-gauntlet-" + seed, name: `Ultra-tiny · ${count}-elder gauntlet`,
     description: `Symmetric rectangular battle arena with ${count} elder centipedes, ${teams} factions, ravines, bridges, adhesive mats, fire vents and grass cover.`,
-    tags: ["combat", "fight-cage", "gauntlet", "deterministic", "arena"],
+    tags: ["combat", "fight-cage", "gauntlet", "ultra-tiny", "deterministic", "no-background", "arena"],
     seed, createdAt: null,
     simulation: {
       tickRate: 20, timeScale: 1, startPaused: false, maxTicks: 12000,
