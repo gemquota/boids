@@ -1,6 +1,7 @@
 // Physical combat and predator/prey resolution. Conflict intent validation is shared across motives.
 import { getCombatIntent, clearCombatIntent, canEngageCombat } from "./combat.js";
 import { ensureCombatVitality, centipedeArmorFactor, damageCentipedeSegment } from "./combat-physiology.js";
+import { triggerCentipedeWave } from "./centipedes.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
@@ -14,6 +15,51 @@ export function updateCombat(world,dt=1,{random=Math.random,collisionRestitution
   if(a.kind==="centipede"&&(a.segments||1)>1&&a.energy<.16){a.starvationShedding=(a.starvationShedding||0)+dt;const interval=clamp(34+Math.max(0,a.energy)*110,34,52);if(a.starvationShedding>=interval){a.starvationShedding-=interval;dropTailSegments(world,a,1,true)}}else a.starvationShedding=Math.max(0,(a.starvationShedding||0)-dt*.5);
   for(let i=world.meatChunks.length-1;i>=0;i--){const chunk=world.meatChunks[i];if(Math.hypot(a.x-chunk.x,a.y-chunk.y)<=radius(a)+chunk.radius){const bite=Math.min(chunk.mass,.018*dt*(a.traits?.attackSpeed||1));chunk.mass-=bite;a.energy=Math.min(2.8,(a.energy||0)+bite*.8);a.mass=(a.mass||a.baseMass||1)+bite*.65;a.acquiredMass=(a.acquiredMass||0)+bite*.65;a.massScale=Math.cbrt(a.mass/Math.max(.01,a.baseMass||1));consumed+=bite;if(chunk.mass<=.002)world.meatChunks.splice(i,1)}}
   if(a.attachedPrey!=null){const corpse=byId.get(a.attachedPrey);if(corpse?.dead){a.x=corpse.x;a.y=corpse.y;a.vx=0;a.vy=0}else a.attachedPrey=null}
+
+  if(a.jawLatch){
+   const latch=a.jawLatch,latched=byId.get(latch.targetId);
+   const release=()=>{a.jawLatch=null;a.jawLatchId=null;if(latched?.jawLatch?.targetId===a.id){latched.jawLatch=null;latched.jawLatchId=null}};
+   if(!latched||latched.dead||latch.remaining<=0){release()}
+   else if(latch.initiator!==false){
+    latch.age=(latch.age||0)+dt;
+    const wrestling=latch.mode==="wrestle";
+    const targetPt=wrestling?latched:(latched.bodySegments?.[Math.min((latched.bodySegments.length||1)-1,latch.segIdx||0)]||latched);
+    const dx=targetPt.x-a.x,dy=targetPt.y-a.y,distance=Math.hypot(dx,dy)||.01;
+    const maxStretch=radius(a)+radius(latched)+(wrestling?28:22);
+    if(distance>maxStretch*1.55){release()}
+    else{
+     const ux=dx/distance,uy=dy/distance,mA=Math.max(.2,a.mass||1),mB=Math.max(.2,latched.mass||1),total=mA+mB;
+     const targetSep=wrestling?(radius(a)+radius(latched))*.92:radius(a)*.72;
+     const pull=clamp((distance-targetSep)*.06,-.35,.55)*dt;
+     a.vx=(a.vx||0)+ux*pull*(mB/total);a.vy=(a.vy||0)+uy*pull*(mB/total);
+     latched.vx=(latched.vx||0)-ux*pull*(mA/total);latched.vy=(latched.vy||0)-uy*pull*(mA/total);
+     if(wrestling){
+      const thrash=Math.sin((world.tick||0)*.65+a.id*.9)*.14;
+      a.spin=(a.spin||0)+thrash*.28*dt;
+      a.eatAnim=Math.max(a.eatAnim||0,.65);a.eatColor="#ff9652";
+      const previous=Math.floor((latch.age-dt)/5),current=Math.floor(latch.age/5);
+      if(current>previous){
+       const powerA=(a.traits?.attack||1)*mA*(.65+random()*.7);
+       const powerB=(latched.traits?.attack||1)*mB*(.65+random()*.7);
+       const winner=powerA>=powerB?a:latched,loser=winner===a?latched:a;
+       const neckIndex=Math.min(1,Math.max(0,(loser.segments||1)-1));
+       strike(winner,loser,random,2.05,world.tick,world,"predation");
+       loser.lastHitSegIdx=neckIndex;
+       const severed=damageBody(loser,winner,loser.lastDamage||0,world);
+       if(severed)markSevered(world,loser,severed,world.tick);
+       if(loser.kind==="centipede"&&(loser.segments||1)>1)triggerCentipedeWave(loser,neckIndex,-uy,ux,Math.min(radius(loser)*1.35,3.2),{radius:radius(loser),force:true});
+       world.combatEvents.push({x:(winner.x+loser.x)*.5,y:(winner.y+loser.y)*.5,tick:world.tick||0,motive:"predation",wrestleNeckBite:true,attackerId:winner.id,targetId:loser.id,damage:loser.lastDamage||.2,radius:Math.max(6,radius(loser)*1.25),angle:Math.atan2(loser.y-winner.y,loser.x-winner.x),severed:!!severed});
+       hits++;
+      }
+     }
+     latch.remaining-=dt;latched.jawLatch.remaining=latch.remaining;
+     if(latch.remaining<=0)release();
+    }
+   }else{
+    latch.remaining-=dt;
+    if(latch.remaining<=0){a.jawLatch=null;a.jawLatchId=null}
+   }
+  }else a.jawLatchId=null;
  }
  // Spatial hash prevents an all-pairs cost as the ecosystem grows.
  const seen=new Set();
@@ -99,8 +145,34 @@ function strike(attacker,prey,random,multiplier=1,tick=0,world=null,motive="pred
  const impulse=damage*(.32+Math.min(5,closing)*.16)*Math.min(attackerMass,preyMass);
  prey.vx=(prey.vx||0)+nx*impulse/preyMass;prey.vy=(prey.vy||0)+ny*impulse/preyMass;
  attacker.vx=(attacker.vx||0)-nx*impulse/attackerMass;attacker.vy=(attacker.vy||0)-ny*impulse/attackerMass;
- const contact=(prey.bodySegments||[]).slice(1).reduce((best,part)=>{const d=Math.hypot(part.x-attacker.x,part.y-attacker.y);return !best||d<best.d?{part,d}:best},null)?.part;
- if(contact){prey.lastHitSegIdx=Math.max(0,(prey.bodySegments||[]).indexOf(contact));const armX=contact.x-prey.x,armY=contact.y-prey.y,inertia=Math.max(.05,preyMass*Math.max(4,(prey.segments||1)*Math.pow(prey.radius||3,2))/12);prey.spin=(prey.spin||0)+(armX*(ny*impulse)-armY*(nx*impulse))/inertia}const heading=Math.atan2(prey.vy||0,prey.vx||1),side=Math.sin(Math.atan2(ny,nx)-heading);prey.spin=(prey.spin||0)+side*damage*(contact?.12:.055);
+ const segments=prey.bodySegments||[];
+ const contact=segments.slice(1).reduce((best,part,index)=>{const d=Math.hypot(part.x-attacker.x,part.y-attacker.y);return !best||d<best.d?{part,d,index:index+1}:best},null);
+ const hitSegIdx=contact?.index??0;
+ if(contact){prey.lastHitSegIdx=hitSegIdx;const armX=contact.part.x-prey.x,armY=contact.part.y-prey.y,inertia=Math.max(.05,preyMass*Math.max(4,(prey.segments||1)*Math.pow(prey.radius||3,2))/12);prey.spin=(prey.spin||0)+(armX*(ny*impulse)-armY*(nx*impulse))/inertia}const heading=Math.atan2(prey.vy||0,prey.vx||1),side=Math.sin(Math.atan2(ny,nx)-heading);prey.spin=(prey.spin||0)+side*damage*(contact?.12:.055);
+
+ if(prey.kind==="centipede"&&(prey.segments||1)>1){
+  const preyRad=radius(prey),attackerRad=radius(attacker);
+  triggerCentipedeWave(prey,hitSegIdx,nx,ny,Math.min(preyRad*1.35,.75+damage*2),{radius:preyRad,force:true});
+  if(hitSegIdx>=Math.max(2,Math.floor(segments.length*.6))&&(prey.segments||1)>=6&&preyMass>=attackerMass*.65){
+   triggerCentipedeWave(prey,Math.max(0,segments.length-1),-nx,-ny,Math.min(preyRad*1.35,.8+preyRad*.28),{radius:preyRad});
+   attacker.vx=(attacker.vx||0)-nx*.32;attacker.vy=(attacker.vy||0)-ny*.32;
+  }
+  if(attacker.kind==="centipede"&&(attacker.segments||1)>1){
+   triggerCentipedeWave(attacker,0,-nx,-ny,Math.min(attackerRad*1.2,.5+damage),{radius:attackerRad});
+  }
+ }
+ if(attacker.kind==="centipede"&&prey.kind==="centipede"&&!attacker.jawLatch&&!prey.jawLatch&&hitSegIdx<=2
+   &&(attacker.segments||1)>=2&&(prey.segments||1)>=2&&prey.health>0
+   &&attackerMass<=preyMass*4&&preyMass<=attackerMass*4&&random()<.36){
+  const duration=26+Math.round(random()*14),neck=Math.min(1,Math.max(0,(prey.segments||1)-1));
+  attacker.jawLatch={targetId:prey.id,segIdx:neck,mode:"wrestle",remaining:duration,age:0,initiator:true};
+  prey.jawLatch={targetId:attacker.id,segIdx:Math.min(1,Math.max(0,(attacker.segments||1)-1)),mode:"wrestle",remaining:duration,age:0,initiator:false};
+  attacker.jawLatchId=prey.id;prey.jawLatchId=attacker.id;
+ }else if(motive==="bite"&&attacker.kind==="centipede"&&(at.carnivory||0)>.22&&!attacker.jawLatch
+   &&(prey.segments||1)>2&&prey.health>0&&attackerMass<=preyMass*3.5&&random()<.35){
+  attacker.jawLatch={targetId:prey.id,segIdx:hitSegIdx,mode:"grip",remaining:16+Math.round(random()*10),age:0};
+  attacker.jawLatchId=prey.id;
+ }
  if(world)recordImpact(world,attacker,prey,damage,tick,motive);
  const flee=Math.max(0,(pt.flee||1)*(pt.speed||1)-at.tracking*.2);
  if(random()<clamp(.18+flee*.13,0,.78)){prey.fleeing=true;prey.vx+=(prey.x-attacker.x)*.012;prey.vy+=(prey.y-attacker.y)*.012}
