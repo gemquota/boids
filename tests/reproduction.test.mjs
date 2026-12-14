@@ -158,3 +158,24 @@ test("back-riding infant transfers to the surviving parent when its carrier dies
  assert.equal(infant.infantCarrierId,father.id);
  assert.equal(infant.activity,"riding");
 });
+
+test("pregnancy places the nest at the selected safe birth site",()=>{
+ const mother=organism(1,"female",{pregnancy:{fatherId:2,remaining:0,clutchSize:1}}),father=organism(2,"male");
+ const simulation=world([mother,father]);
+ let requestedFor=null;
+ updateReproduction(simulation,1,{random:()=>.25,findBirthSite:(parent)=>{requestedFor=parent.id;return{x:42,y:68}}});
+ assert.equal(requestedFor,mother.id);
+ assert.equal(simulation.nests[0].x,42);
+ assert.equal(simulation.nests[0].y,68);
+});
+
+test("eggs fail instead of hatching in persistently cold and dry nest conditions",()=>{
+ const mother=organism(1,"female"),father=organism(2,"male");
+ const simulation=world([mother,father]);
+ simulation.nests=[{id:1,x:104,y:100,motherId:mother.id,fatherId:father.id,motherSnapshot:{...mother},fatherSnapshot:{...father},eggs:[{id:1,incubationAge:0,incubationDuration:400,viability:1}]}];
+ mother.nestId=1;father.nestId=1;
+ for(let tick=0;tick<700;tick++)updateReproduction(simulation,1,{random:()=>.25,environmentAt:()=>({temperature:.05,moisture:.05})});
+ assert.equal(simulation.births||0,0);
+ assert.equal(simulation.failedEggs,1);
+ assert.equal(simulation.nests.length,0);
+});
