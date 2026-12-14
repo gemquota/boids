@@ -80,5 +80,6 @@ test("birth expression receives normalized site environment and newborn stage",a
   {id:2,age:100,energy:1,sex:"male",x:110,y:100,traits:{},parents:[]}
  ]};let seen;
  updateReproduction(world,1,{random:()=>0,environmentAt:()=>({temperature:.75,daylight:.5,moisture:.25,nutrients:.8}),expressTraits:(genome,traits,context)=>{seen=context;return{...traits,contextual:true}}});
+ for(let tick=0;tick<600;tick++)updateReproduction(world,1,{random:()=>0,environmentAt:()=>({temperature:.75,daylight:.5,moisture:.25,nutrients:.8}),expressTraits:(genome,traits,context)=>{seen=context;return{...traits,contextual:true}}});
  const child=world.agents.find(a=>a.id===3);assert.ok(child);assert.equal(child.traits.contextual,true);assert.equal(seen.temperature,.5);assert.equal(seen.light,0);assert.equal(seen.moisture,-.5);assert.equal(seen.nutrients,.6000000000000001);assert.equal(seen.development,-1);
 });
