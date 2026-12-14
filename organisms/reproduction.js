@@ -34,7 +34,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    if(egg.viability<.12){nest.eggs=nest.eggs.filter(item=>item!==egg);world.failedEggs=(world.failedEggs||0)+1;continue}
    egg.incubationAge=(egg.incubationAge||0)+dt*clamp(1-stress*1.6,0,1.15);
    if(egg.incubationAge<egg.incubationDuration)continue;
-   const site={x:nest.x,y:nest.y};
+   const site={x:nest.x+(random()-.5)*8,y:nest.y+(random()-.5)*8};
    const inherited=inheritOrganism(motherRecord||caregiver,father||caregiver)||{};
    const baseTraits=inheritTraits((motherRecord||caregiver).traits||{},father?.traits||(motherRecord||caregiver).traits||{});
    const traits=expressTraits?expressTraits(inherited.genome,baseTraits,{temperature:clamp(temperature*2-1,-1,1),light:clamp((Number(environment.daylight)||0)*2-1,-1,1),moisture:clamp(moisture*2-1,-1,1),nutrients:clamp((Number(environment.nutrients??environment.food)||0)*2-1,-1,1),stress:clamp(Number(caregiver?.stress??caregiver?.coldStress??0),-1,1),development:-1}):baseTraits;
