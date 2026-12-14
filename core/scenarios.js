@@ -209,12 +209,11 @@ export function createCustomGauntletScenario(options = {}) {
   const seed = Math.floor(Number(options.seed) || 161209);
   const random = seededRandom(seed);
   const centipedes = Array.from({ length: count }, (_, index) => {
-    const team = index % teams, angle = index * 2.399963229728653;
-    const radius = Math.sqrt((index + 0.5) / count) * Math.min(width, height) * 0.36;
-    const x = clamp(width / 2 + Math.cos(angle) * radius, 6, width - 6);
-    const y = clamp(height / 2 + Math.sin(angle) * radius, 6, height - 6);
+    const col=index%4,row=Math.floor(index/4),team=(row<2?0:2)+(col<2?0:1);
+    const x=width*(.16+col*.227),y=height*(.17+row*.22);
+    const angle=Math.atan2(height/2-y,width/2-x);
     const phenotypeSize = size * (0.88 + random() * 0.24);
-    const segments = Math.max(8, Math.min(48, Math.round(18 * phenotypeSize * lengthMultiplier)));
+    const segments = Math.max(8, Math.min(48, Math.round(12 * phenotypeSize * lengthMultiplier)));
     const architecture = Object.values(FUSION_ARCHITECTURES)[index % 5];
     const traits = {
       maturity: 1, fusionAffinity: 0.04, coordination: 0.55 + random() * 0.4,
@@ -232,16 +231,16 @@ export function createCustomGauntletScenario(options = {}) {
     return makeCentipede(index + 1, x, y, architecture, {
       age: age * (0.94 + random() * 0.12), energy: 2.4,
       health, segments, segmentAges: Array.from({ length: segments }, (_, part) => Math.max(0, age - part * 180)),
-      radius: 2.5 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletTeam: team,
+      radius: 5 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletTeam: team,
       vx: Math.cos(heading) * speed * 0.65, vy: Math.sin(heading) * speed * 0.65,
       sex: index % 2 ? "male" : "female", traits
     });
   });
   return {
     kind: SCENARIO_KIND, schemaVersion: SCENARIO_SCHEMA_VERSION,
-    id: "custom-gauntlet-" + seed, name: `Ultra-tiny · ${count}-elder gauntlet`,
-    description: `Custom combat gauntlet: ${count} elder centipedes, ${teams} factions, ${width}×${height} arena.`,
-    tags: ["combat", "fight-cage", "gauntlet", "ultra-tiny", "deterministic", "no-background"],
+    id: "custom-gauntlet-" + seed, name: `Symmetric arena · ${count}-elder battle`,
+    description: `Symmetric rectangular battle arena with ${count} elder centipedes, ${teams} factions, ravines, bridges, adhesive mats, fire vents and grass cover.`,
+    tags: ["combat", "fight-cage", "gauntlet", "deterministic", "arena"],
     seed, createdAt: null,
     simulation: {
       tickRate: 20, timeScale: 1, startPaused: false, maxTicks: 12000,
@@ -255,7 +254,7 @@ export function createCustomGauntletScenario(options = {}) {
       landmasses: [{ id: "gauntlet-floor", type: "polygon", points: [[0,0],[width,0],[width,height],[0,height]] }],
       tides: { enabled: false, meanLevel: 0, amplitude: 0, period: 2400, phase: 0 }
     },
-    population: { centipedes, plants: [], entities: [] },
+    population: { centipedes, plants: Array.from({length:12},(_,i)=>{const points=[[.12,.31],[.88,.31],[.12,.69],[.88,.69],[.35,.12],[.65,.12],[.35,.88],[.65,.88],[.43,.36],[.57,.36],[.43,.64],[.57,.64]],p=points[i];return{id:9000+i,x:width*p[0],y:height*p[1],age:420,energy:1.1,branches:4}}), entities: [] },
     observation: { camera: { x: width / 2, y: height / 2, zoom: 1 }, selectedEntityIds: [], telemetry: ["fps","population","combatHits","combatKills","injuries"], stopAfterFusionEvents: 999999 }
   };
 }
