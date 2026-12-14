@@ -262,6 +262,35 @@ export function coupleSegmentDisplacement(body, hitIndex, dx, dy, transferBodyMo
   }
 }
 
+
+/** Seed a bounded travelling deformation wave from a physical combat impact. */
+export function triggerCentipedeWave(agent, hitIndex, nx, ny, amplitude = 1, options = {}) {
+  if (!agent || agent.dead) return null;
+  const count = Math.max(1, Math.min(128, Number(agent.segments) || agent.bodySegments?.length || 1));
+  const segment = clamp(Math.round(Number(hitIndex) || 0), 0, count - 1);
+  const length = Math.hypot(Number(nx) || 0, Number(ny) || 0) || 1;
+  const ux = (Number(nx) || 0) / length, uy = (Number(ny) || 0) / length;
+  const radius = Math.max(1.5, Number(options.radius) || (agent.phenotype?.radius || agent.radius || 2) * (agent.massScale || 1));
+  const strength = clamp(Number(amplitude) || 0, 0, radius * 1.8);
+  if (strength < .04) return null;
+  const waves = agent.collisionWaves || (agent.collisionWaves = []);
+  if (!options.force) {
+    for (const wave of waves) {
+      if (wave.age < 2 && Math.abs(wave.segment - segment) <= 2) {
+        if (strength > wave.amplitude) {
+          wave.amplitude = Math.min(radius * 1.8, (wave.amplitude + strength) * .68);
+          wave.nx = ux; wave.ny = uy;
+        }
+        return wave;
+      }
+    }
+  }
+  const packet = { segment, nx: ux, ny: uy, amplitude: strength, age: 0, phase: Number(options.phase) || (Number(agent.id) || 0) * .17 };
+  waves.push(packet);
+  if (waves.length > 8) waves.shift();
+  return packet;
+}
+
 function shiftSegmentTrail(trail, dx, dy, tailShare = 0.65) {
   if (!Array.isArray(trail) || !trail.length || (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6)) return;
   const denominator = Math.max(1, trail.length - 1);
