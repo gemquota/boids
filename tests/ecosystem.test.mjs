@@ -41,12 +41,14 @@ test("physical combat injures prey, kills it and transfers carcass mass to its a
  assert.equal(attacker.headMeals,1);assert.ok(attacker.headSenseBoost>0);assert.ok(attacker.headTraitAssimilations>0);assert.equal(world.headMeals,1);assert.ok(attacker.health>0);
 });
 
-test("damaging a centipede removes body segments and transfers their tissue mass",()=>{
+test("combat strikes wear the contacted centipede segment before it can fracture",()=>{
  const attacker={id:1,x:50,y:50,vx:1,vy:0,energy:1,health:1,injury:0,mass:1,baseMass:1,massScale:1,radius:5,traits:{attack:.5,damage:.5,defense:1,aggression:.8,attackSpeed:1,attackCost:1,tracking:1,carnivory:1},senses:[{visible:true,targetId:2}]};
  const prey={id:2,x:55,y:50,vx:-1,vy:0,energy:1,health:1,injury:0,mass:2,baseMass:2,massScale:1,radius:5,segments:12,kind:"centipede",traits:{attack:.2,damage:.2,defense:1,aggression:.1,flee:.5},senses:[]};
  const world={width:200,height:200,agents:[attacker,prey],tick:1,deaths:0};
  updateCombat(world,1,{random:()=>.99});
- assert.ok(prey.segments<12);assert.ok(prey.lostSegments>0);assert.ok(world.meatChunks.length>0);assert.ok(prey.mass<2);assert.ok(world.combatEvents.length>0);assert.ok(world.combatEvents.some(event=>event.severed));
+ assert.equal(prey.segments,12);assert.ok(prey.segmentHealth.some(value=>value<1));
+ assert.equal(prey.mass,2);assert.ok(world.combatEvents.length>0);
+ assert.ok(world.combatEvents.every(event=>!event.severed));
 });
 
 test("plant chromosomes inherit and clonal growth branches through six hexagonal attachment directions",()=>{
@@ -145,10 +147,13 @@ test("environment creates an irregular island with open ocean around the coast",
 });
 
 
-test("centipede body contact can attack and sever segments without head-to-head contact",()=>{
+test("centipede body contact damages the contacted segment without requiring head contact",()=>{
  const attacker={id:1,x:50,y:50,vx:1,vy:0,energy:1,health:1,mass:1,baseMass:1,radius:5,kind:"centipede",traits:{attack:.5,damage:.5,defense:1,attackSpeed:1,attackCost:1,tracking:1,carnivory:1},senses:[]};
  const prey={id:2,x:100,y:50,vx:-1,vy:0,energy:1,health:1,mass:2,baseMass:2,radius:5,kind:"centipede",segments:10,bodySegments:[{x:100,y:50},{x:55,y:50}],traits:{attack:.2,damage:.2,defense:1},senses:[]};
- const world={width:200,height:200,agents:[attacker,prey],tick:1,deaths:0};updateCombat(world,1,{random:()=>.99});assert.ok(prey.segments<10);assert.ok(world.meatChunks.length>0);assert.ok(world.combatEvents.some(event=>event.targetId===prey.id));
+ const world={width:200,height:200,agents:[attacker,prey],tick:1,deaths:0};
+ updateCombat(world,1,{random:()=>.99});
+ assert.equal(prey.segments,10);assert.ok(prey.segmentHealth[1]<1);
+ assert.ok(world.combatEvents.some(event=>event.targetId===prey.id));
 });
 
 

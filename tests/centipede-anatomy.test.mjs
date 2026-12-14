@@ -17,8 +17,8 @@ function makeAgent(overrides = {}) {
 
 test('walking legs are paired on each trunk segment behind the head', () => {
   const anatomy = centipedeAppendageGeometry(makeAgent(), 100);
-  assert.equal(anatomy.legs.length, 10);
-  for (let segment = 1; segment < 6; segment++) {
+  assert.equal(anatomy.legs.length, 8);
+  for (let segment = 1; segment < 5; segment++) {
     const pair = anatomy.legs.filter(leg => leg.segment === segment);
     assert.deepEqual(pair.map(leg => leg.side), [-1, 1]);
     assert.equal(pair[0].points.length, 4);
@@ -99,4 +99,26 @@ test('foot traction remains bounded for large dt and resets when body size chang
  agent.segments=4;
  applyCentipedeFootTraction(agent,5,1);
  assert.equal(agent.footAnchorSegments,4);
+});
+
+test('stationary centipedes hold their legs still regardless of simulation tick',()=>{
+ const agent=makeAgent({vx:0,vy:0});
+ const first=centipedeAppendageGeometry(agent,10).legs,later=centipedeAppendageGeometry(agent,10000).legs;
+ assert.equal(first.length,later.length);
+ for(let i=0;i<first.length;i++)assert.deepEqual(later[i].points,first[i].points);
+ assert.ok(first.every(leg=>leg.lift===0&&leg.stride===0&&leg.stance));
+});
+test('stationary centipedes do not receive residual foot traction',()=>{
+ const agent=makeAgent({vx:0,vy:0});
+ applyCentipedeFootTraction(agent,10,1);
+ agent.footAnchors={0:{x:0,y:0}};
+ const result=applyCentipedeFootTraction(agent,100,1);
+ assert.equal(result.force,0);assert.equal(result.contacts,0);
+ assert.equal(Object.keys(agent.footAnchors).length,0);
+});
+test('walking legs are modestly shorter and 20 percent less numerous by default',()=>{
+ const normal=centipedeAppendageGeometry(makeAgent({traits:{antennaLength:1}}));
+ const full=centipedeAppendageGeometry(makeAgent({traits:{legLength:1,antennaLength:1}}));
+ assert.equal(normal.legs.length,8);
+ assert.ok(Math.abs(normal.legs[0].points[3][1])<Math.abs(full.legs[0].points[3][1]));
 });

@@ -68,3 +68,20 @@ test("a non-carnivore can physically strike a rival under an explicit resource i
   assert.equal(world.combatEvents.at(-1).motive, "resource");
   assert.equal(attacker.traits.carnivory, 0);
 });
+
+test("Centi physiology gives centipedes armor-scaled vitality and localized segment wear",async()=>{
+ const {centipedeArmorFactor,centipedeMaxHealth,ensureCombatVitality,damageCentipedeSegment}=await import("../organisms/combat-physiology.js");
+ const agent={kind:"centipede",segments:8,traits:{defense:1},health:1};
+ ensureCombatVitality(agent);
+ assert.ok(agent.maxHp>0&&agent.hp===agent.maxHp);assert.equal(agent.segmentHealth.length,8);
+ const before=agent.segmentHealth[5],hit=damageCentipedeSegment(agent,1,5);
+ assert.ok(hit.wear>0);assert.ok(agent.segmentHealth[5]<before);
+ assert.ok(centipedeArmorFactor({...agent,morphology:{branch:0}})>centipedeArmorFactor(agent));
+ assert.ok(centipedeMaxHealth({...agent,ascensionTier:3})>centipedeMaxHealth(agent));
+});
+test("repeated localized hits fracture a rear segment while preserving the head",async()=>{
+ const {damageCentipedeSegment}=await import("../organisms/combat-physiology.js");
+ const agent={kind:"centipede",segments:6,traits:{defense:1}};
+ let hit;for(let i=0;i<40;i++)hit=damageCentipedeSegment(agent,1,5);
+ assert.equal(hit.brokenIndex,5);assert.ok(agent.segmentHealth[0]>0);
+});

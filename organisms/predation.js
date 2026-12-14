@@ -1,5 +1,6 @@
 // Physical combat and predator/prey resolution. Conflict intent validation is shared across motives.
 import { getCombatIntent, clearCombatIntent, canEngageCombat } from "./combat.js";
+import { ensureCombatVitality, centipedeArmorFactor, damageCentipedeSegment } from "./combat-physiology.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
@@ -88,8 +89,9 @@ function applyConstriction(agents,world,dt,nearby){
  for(const prey of living)if(prey.constriction&&!active.has(prey.id))prey.constriction=null;
 }
 function strike(attacker,prey,random,multiplier=1,tick=0,world=null,motive="predation"){
- const at=attacker.traits||{},pt=prey.traits||{},fusionProtection=prey.fusionTopology==="7C-modular" ? 0.72 : prey.fusionTopology==="4C-serial" ? 0.76 : prey.fusionTopology==="2C-hierarchical" ? 0.78 : prey.fusionTopology==="1B-shared-trunk" ? 0.82 : prey.fusionTopology==="1A-parallel" ? 0.88 : 1,damage=Math.max(.008,(at.damage||.4)*(at.attack||1)*(attacker.attackBoostTicks>0?2:1)*multiplier*(motive==="bite"?.34:.24)*fusionProtection/(1+(pt.defense||1)*.55));
- prey.health=Math.max(0,(prey.health??1)-damage);prey.injury=Math.min(1,(prey.injury||0)+damage*.8);prey.lastDamage=damage;prey.lastAttacker=attacker.id;
+ if(prey.kind==="centipede")ensureCombatVitality(prey);
+ const at=attacker.traits||{},pt=prey.traits||{},armor=prey.kind==="centipede"?centipedeArmorFactor(prey):1+(pt.defense||1)*.55,fusionProtection=prey.fusionTopology==="7C-modular" ? 0.72 : prey.fusionTopology==="4C-serial" ? 0.76 : prey.fusionTopology==="2C-hierarchical" ? 0.78 : prey.fusionTopology==="1B-shared-trunk" ? 0.82 : prey.fusionTopology==="1A-parallel" ? 0.88 : 1,damage=Math.max(.008,(at.damage||.4)*(at.attack||1)*(attacker.attackBoostTicks>0?2:1)*multiplier*(prey.kind==="centipede"?.95:(motive==="bite"?.34:.24))*fusionProtection/(prey.kind==="centipede"?Math.max(.8,armor*.82):armor));
+ if(prey.kind==="centipede"){prey.hp=Math.max(0,(prey.hp??prey.maxHp??1)-damage);prey.health=prey.hp/Math.max(.01,prey.maxHp||1)}else prey.health=Math.max(0,(prey.health??1)-damage);prey.injury=Math.min(1,(prey.injury||0)+damage*.8);prey.lastDamage=damage;prey.lastAttacker=attacker.id;
  // A strike is a real momentum exchange: the target is knocked away, the attacker
  // recoils, and an off-centre body hit adds angular velocity instead of a canned shove.
  const dx=prey.x-attacker.x,dy=prey.y-attacker.y,distance=Math.hypot(dx,dy)||1,nx=dx/distance,ny=dy/distance;
@@ -98,7 +100,7 @@ function strike(attacker,prey,random,multiplier=1,tick=0,world=null,motive="pred
  prey.vx=(prey.vx||0)+nx*impulse/preyMass;prey.vy=(prey.vy||0)+ny*impulse/preyMass;
  attacker.vx=(attacker.vx||0)-nx*impulse/attackerMass;attacker.vy=(attacker.vy||0)-ny*impulse/attackerMass;
  const contact=(prey.bodySegments||[]).slice(1).reduce((best,part)=>{const d=Math.hypot(part.x-attacker.x,part.y-attacker.y);return !best||d<best.d?{part,d}:best},null)?.part;
- if(contact){const armX=contact.x-prey.x,armY=contact.y-prey.y,inertia=Math.max(.05,preyMass*Math.max(4,(prey.segments||1)*Math.pow(prey.radius||3,2))/12);prey.spin=(prey.spin||0)+(armX*(ny*impulse)-armY*(nx*impulse))/inertia}const heading=Math.atan2(prey.vy||0,prey.vx||1),side=Math.sin(Math.atan2(ny,nx)-heading);prey.spin=(prey.spin||0)+side*damage*(contact?.12:.055);
+ if(contact){prey.lastHitSegIdx=Math.max(0,(prey.bodySegments||[]).indexOf(contact));const armX=contact.x-prey.x,armY=contact.y-prey.y,inertia=Math.max(.05,preyMass*Math.max(4,(prey.segments||1)*Math.pow(prey.radius||3,2))/12);prey.spin=(prey.spin||0)+(armX*(ny*impulse)-armY*(nx*impulse))/inertia}const heading=Math.atan2(prey.vy||0,prey.vx||1),side=Math.sin(Math.atan2(ny,nx)-heading);prey.spin=(prey.spin||0)+side*damage*(contact?.12:.055);
  if(world)recordImpact(world,attacker,prey,damage,tick,motive);
  const flee=Math.max(0,(pt.flee||1)*(pt.speed||1)-at.tracking*.2);
  if(random()<clamp(.18+flee*.13,0,.78)){prey.fleeing=true;prey.vx+=(prey.x-attacker.x)*.012;prey.vy+=(prey.y-attacker.y)*.012}
@@ -123,6 +125,11 @@ function dropTailSegments(world,prey,count=1,selfConsume=false){
  prey.segments=before-loss;prey.lostSegments=(prey.lostSegments||0)+loss;prey.mass=Math.max(.02,(prey.mass||prey.baseMass||1)-mass);prey.acquiredMass=Math.max(0,(prey.acquiredMass||0)-mass);const keep=Math.max(1,prey.segments);prey.segmentTrail=prey.segmentTrail?.slice(0,Math.max(2,Math.floor(prey.segmentTrail.length*keep/before)));prey.bodySegments=points.slice(0,keep);
  if(selfConsume){prey.energy=Math.min(.24,(prey.energy||0)+mass*.8);prey.selfCannibalisedMass=(prey.selfCannibalisedMass||0)+mass}return loss;
 }
-function damageBody(prey,attacker,damage,world){if(prey.kind!=="centipede"||(prey.segments||1)<=1||damage<.025)return 0;const loss=Math.min(prey.segments-1,Math.max(1,Math.floor(damage*prey.segments*1.1)));return dropTailSegments(world,prey,loss)}
+function damageBody(prey,attacker,damage,world){
+ if(prey.kind!=="centipede"||(prey.segments||1)<=1||damage<.025)return 0;
+ const result=damageCentipedeSegment(prey,damage,prey.lastHitSegIdx);
+ if(result.brokenIndex<1)return 0;
+ return dropTailSegments(world,prey,Math.max(1,(prey.segments||1)-result.brokenIndex));
+}
 
 export function combatSummary(agents){const living=agents.filter(a=>!a.dead),dead=agents.filter(a=>a.dead),mean=k=>living.length?living.reduce((n,a)=>n+(a.traits?.[k]||0),0)/living.length:0;return{living:living.length,dead:dead.length,injured:living.filter(a=>a.injury>.05).length,meanHealth:living.length?living.reduce((n,a)=>n+(a.health??1),0)/living.length:0,meanAttack:mean("attack"),meanDefense:mean("defense"),meanAggression:mean("aggression")}}
