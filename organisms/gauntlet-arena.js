@@ -37,6 +37,10 @@ function collideWall(agent,wall){
  const vn=(agent.vx||0)*nx+(agent.vy||0)*ny;
  if(vn<0){agent.vx-=nx*vn*1.35;agent.vy-=ny*vn*1.35}
 }
+export function prepareGauntletArena(world,arena){
+ if(!arena)return;
+ for(const a of world.agents||[]){if(a.dead)continue;const sticky=arena.sticky.some(p=>inside(p,a.x,a.y));if(sticky&&!a.gauntletSticky){a.vx=(a.vx||0)*.25;a.vy=(a.vy||0)*.25}a.gauntletSticky=sticky;a.hiddenInGrass=arena.grass.some(p=>inside(p,a.x,a.y))}
+}
 export function updateGauntletArena(world,arena,dt=1){
  if(!arena)return;
  const tick=world.tick||0;
@@ -44,8 +48,7 @@ export function updateGauntletArena(world,arena,dt=1){
   if(a.dead)continue;
   const r=Math.max(2,(a.radius||3)*(a.massScale||1)*.72);
   a.x=clamp(a.x,r,arena.width-r);a.y=clamp(a.y,r,arena.height-r);
-  let sticky=false;for(const p of arena.sticky)if(inside(p,a.x,a.y)){sticky=true;break}
-  if(sticky){a.vx=(a.vx||0)*Math.pow(.25,Math.min(1,dt));a.vy=(a.vy||0)*Math.pow(.25,Math.min(1,dt))}
+  a.gauntletSticky=arena.sticky.some(p=>inside(p,a.x,a.y));
   a.hiddenInGrass=arena.grass.some(p=>inside(p,a.x,a.y));
   for(const wall of arena.walls)collideWall(a,wall);
   for(const ravine of arena.ravines){
