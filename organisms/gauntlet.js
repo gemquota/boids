@@ -11,7 +11,8 @@ export function createGauntletFruitSources(width,height){
   {id:"northwest",x:insetX,y:insetY,radius,readyAt:0,consumed:0,eaterId:null,eatingTicks:0},
   {id:"northeast",x:width-insetX,y:insetY,radius,readyAt:0,consumed:0,eaterId:null,eatingTicks:0},
   {id:"southwest",x:insetX,y:height-insetY,radius,readyAt:0,consumed:0,eaterId:null,eatingTicks:0},
-  {id:"southeast",x:width-insetX,y:height-insetY,radius,readyAt:0,consumed:0,eaterId:null,eatingTicks:0}
+  {id:"southeast",x:width-insetX,y:height-insetY,radius,readyAt:0,consumed:0,eaterId:null,eatingTicks:0},
+  {id:"centre",x:width/2,y:height/2,radius,readyAt:0,consumed:0,eaterId:null,eatingTicks:0}
  ];
 }
 
