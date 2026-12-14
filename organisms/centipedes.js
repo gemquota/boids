@@ -207,7 +207,7 @@ export function sampleCentipedeTrail(trail, distance, spacing = 10) {
 
 // Build a distance-spaced articulated body and resolve segment/body contacts.
 // Sprite overlap is intentional: smaller body plates sit close together behind the larger head.
-export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0, terrainAt = null, projectToLand = null, terrainProjection = .72 } = {}) {
+export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0, terrainAt = null, projectToLand = null, terrainProjection = .72, dt = 1 } = {}) {
   const bodies = [];
   for (const agent of agents) {
     if (agent.dead) continue;
@@ -341,7 +341,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     const waves = body.agent.collisionWaves || [];
     for (let wi = waves.length - 1; wi >= 0; wi--) {
       const wave = waves[wi];
-      wave.age += 1;
+      wave.age += Math.max(0, Number(dt) || 0);
       const centre = wave.segment + wave.age * .24;
       const envelope = Math.exp(-wave.age / 24);
       for (let i = 1; i < body.points.length; i++) {
