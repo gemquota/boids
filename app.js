@@ -138,7 +138,7 @@ function resetScenario(){
  world.agents=definitions.map((definition,index)=>{
   const a={...world.agents[index],...structuredClone(definition)};
   a.traits={...createTraits(()=>randomWorld(world)),...(definition.traits||{})};
-  a.phenotype=phenotype(a.traits);a.radius=definition.radius??a.phenotype.radius;
+  a.phenotype=phenotype(a.traits);a.radius=definition.radius??a.phenotype.radius;a.phenotype.radius=a.radius;if(scenario.tags?.includes("gauntlet"))a.segmentSpacingScale=.5;
   a.baseMass=definition.baseMass??a.phenotype.mass;a.mass=definition.mass??a.baseMass;
   a.massScale=definition.massScale??1;a.juvenileScale=definition.juvenileScale??1;
   a.kind="centipede";a.dead=!!definition.dead;a.health=definition.health??1;a.injury=definition.injury??0;
