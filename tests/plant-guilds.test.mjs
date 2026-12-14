@@ -6,7 +6,8 @@ import {
 } from "../organisms/plant_genetics.js";
 
 test("plant genomes expose distinct terrestrial, aquatic and fungal guilds", () => {
-  assert.equal(PLANT_GUILD_IDS.length, 9);
+  assert.equal(PLANT_GUILD_IDS.length, 13);
+  for (const id of PLANT_GUILD_IDS) assert.ok(Array.isArray(PLANT_GUILDS[id].biomes) && PLANT_GUILDS[id].biomes.length);
   for (const id of PLANT_GUILD_IDS) {
     const genome = createPlantGenome(() => .5, null, id);
     assert.equal(genome.guild, id);
@@ -59,4 +60,15 @@ test("plant phenology adds seasonal hue and trait-scaled twilight bioluminescenc
   const winter=plantPhenology(plant,28800,false,3);
   assert.ok(summer.twilightGlow>0);
   assert.notEqual(summer.visualHue,winter.visualHue);
+});
+
+test("biome-specific plants strongly prefer their native biome", () => {
+  const genome = createPlantGenome(() => .5, null, "dune-cactus");
+  const arid = germinatePlant(10,10,genome,()=>.5);
+  const forest = germinatePlant(10,10,genome,()=>.5);
+  const env = {light:.8,moisture:.25,temperature:.55,nutrients:.8,season:1};
+  growPlant(arid,{...env,biome:"arid"},100,()=>.5);
+  growPlant(forest,{...env,biome:"forest"},100,()=>.5);
+  assert.ok(arid.energy > forest.energy);
+  assert.deepEqual(PLANT_GUILDS["savanna-fan"].biomes,["grassland","arid"]);
 });
