@@ -17,9 +17,8 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
  const profile=ENVIRONMENT_PRESETS[preset]||ENVIRONMENT_PRESETS.temperate;
  let state=seed>>>0;const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
  const coastWidth=width*profile.coast,coastDepth=Math.min(width,height)*.075,fields=[],river=[],tributaries=[],lakes=[];
- const coastRadius=(angle)=>.91+.055*Math.sin(3*angle+seed*.013)+.032*Math.sin(7*angle-seed*.021)+.018*Math.sin(13*angle+seed*.009)-.105*Math.exp(-Math.pow((angle-(.72+seed%17*.012))/.19,2))-.075*Math.exp(-Math.pow((angle-(3.8+seed%11*.014))/.16,2))+.055*Math.exp(-Math.pow((angle-(2.25+seed%13*.01))/.14,2));
- const coastline=Array.from({length:160},(_,i)=>{const angle=i/160*Math.PI*2,r=coastRadius(angle);return{x:(.5+Math.cos(angle)*.48*r)*width,y:(.5+Math.sin(angle)*.48*r)*height}});
- const isLand=(nx,ny)=>{const angle=Math.atan2((ny-.5)/.48,(nx-.5)/.48),distance=Math.hypot((nx-.5)/.48,(ny-.5)/.48);return distance<coastRadius(angle)};
+ const coastline=[{x:0,y:0},{x:width,y:0},{x:width,y:height},{x:0,y:height}];
+ const isLand=()=>true;
  const lakeSpecs=[[.34,.035,.025],[.73,.022,.018]];
  for(let li=0;li<lakeSpecs.length;li++){const [x,rx,ry]=lakeSpecs[li],cx=x*width,cy=mainY(x)*height+.025*height,phase=seed*.017+li*2.31,outline=Array.from({length:48},(_,i)=>{const angle=i/48*Math.PI*2,warp=1+.105*Math.sin(angle*3+phase)+.055*Math.sin(angle*5-phase*.7)+.025*Math.sin(angle*9+phase*1.3);return{x:cx+Math.cos(angle)*rx*width*warp,y:cy+Math.sin(angle)*ry*height*warp}});lakes.push({x:cx,y:cy,rx:rx*width,ry:ry*height,outline,phase})}
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
@@ -33,8 +32,8 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
   const riverWet=Math.max(0,.34-Math.min(mainDistance,tributaryDistance)*3.2);
   const baseTemperature=clamp(.98-latitude*.88+(broad-.5)*.19+(regional-.5)*.07+profile.temperature*.38,0,1);
   const baseMoisture=clamp(.19+(1-latitude)*.34+riverWet+(broad-.5)*.38+(regional-.5)*.22+(detail-.5)*.08+profile.moisture*.42+(water?.12:0),0,1);
-  const coastAngle=Math.atan2((ny-.5)/.48,(nx-.5)/.48),coastRadiusAtPoint=coastRadius(coastAngle),coastMargin=coastRadiusAtPoint-Math.hypot((nx-.5)/.48,(ny-.5)/.48),coastal=land&&coastMargin<.105,sheltered=Math.sin(coastAngle*3+seed*.013)>-.25;
-  const biome=water?"water":coastal&&coastMargin<.035&&baseMoisture>.43&&elevation<.58&&sheltered?"mangrove":coastal&&coastMargin<.065&&elevation<.61?"beach":elevation>.76&&baseTemperature<.48?"alpine":elevation>.61&&baseMoisture<.43?"rocky-arid":baseMoisture<.2?"desert":baseMoisture<.34?"dry-scrub":baseMoisture>.72&&riverWet>.12?"wetland":baseMoisture>.61&&latitude<.27?"equatorial-rainforest":baseMoisture>.57&&latitude>.2&&latitude<.72?"temperate-rainforest":baseMoisture>.66?"tropical":baseMoisture>.48?"temperate":"floodplain";
+  const coastAngle=0,coastMargin=1,coastal=false,sheltered=false;
+  const biome=water?"water":elevation>.78&&baseTemperature<.48?"alpine":baseMoisture<.24?"arid":baseMoisture>.68&&riverWet>.08?"wetland":baseMoisture>.58?"forest":"grassland";
   fields.push({elevation,latitude,water,coastal,coastMargin,biome,baseTemperature,baseMoisture,temperature:baseTemperature,moisture:baseMoisture,nutrients:clamp(.18+(water?.16:0)+profile.nutrients*.35+broad*.22+random()*.24,0,1),light:.5});
  }
  for(let i=0;i<cols;i++){const x=i/(cols-1),y=mainY(x);if(isLand(x,y))river.push({x:x*width,y:y*height})}
@@ -88,7 +87,7 @@ export function terrainSurfaceAt(env,x,y){
  const slopeX=(sampleAt(gx+1,gy)-sampleAt(gx-1,gy))/(2*dx),slopeY=(sampleAt(gx,gy+1)-sampleAt(gx,gy-1))/(2*dy),slope=Math.hypot(slopeX,slopeY);
  function sampleAt(sx,sy){const xx=clamp(sx,0,cols-1),yy=clamp(sy,0,rows-1),ix=Math.floor(xx),iy=Math.floor(yy),jx=Math.min(cols-1,ix+1),jy=Math.min(rows-1,iy+1),fx=xx-ix,fy=yy-iy;return mix(mix(Number(at(ix,iy).elevation)||0,Number(at(jx,iy).elevation)||0,fx),mix(Number(at(ix,jy).elevation)||0,Number(at(jx,jy).elevation)||0,fx),fy)}
  const biome=at(Math.round(gx),Math.round(gy)).biome||"temperate";
- const base=({water:.08,beach:.72,mangrove:.52,wetland:.48,floodplain:.62,desert:.82,"dry-scrub":.78,"rocky-arid":.91,alpine:.68,"equatorial-rainforest":.73,"temperate-rainforest":.76})[biome]??.8;
+ const base=({water:.08,wetland:.48,grassland:.76,forest:.73,arid:.84,alpine:.68})[biome]??.8;
  const traction=water?.08:clamp(base*(1-Math.max(0,moisture-.58)*.72)*(1-Math.min(.7,slope*900)),.18,.96);
  return{elevation,water,moisture,biome,slopeX,slopeY,slope,traction,roughness:clamp(.2+slope*700+(biome==="rocky-arid"?.35:0),.05,1)};
 }
