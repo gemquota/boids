@@ -16,7 +16,7 @@ export function dawnClock(dayLength=28800){return Math.max(0,Number(dayLength)||
 export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="temperate",nightCooling=.42}={}){
  const profile=ENVIRONMENT_PRESETS[preset]||ENVIRONMENT_PRESETS.temperate;
  let state=seed>>>0;const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
- const coastWidth=0,coastDepth=0,fields=[],river=[],tributaries=[],lakes=[];
+ const coastWidth=width*profile.coast,coastDepth=Math.min(width,height)*.075,fields=[],river=[],tributaries=[],lakes=[];
  const coastline=[{x:0,y:0},{x:width,y:0},{x:width,y:height},{x:0,y:height}];
  const isLand=()=>true;
  const lakeSpecs=[[.34,.035,.025],[.73,.022,.018]];
