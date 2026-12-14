@@ -68,3 +68,27 @@ export function environmentSummary(env){
  const water=env.fields.filter(f=>f.water).length,mean=k=>env.fields.reduce((n,f)=>n+f[k],0)/env.fields.length;
  return{preset:env.preset,day:env.day,year:env.year,season:Math.floor(env.season)%4,waterCoverage:water/env.fields.length,meanMoisture:mean("moisture"),meanTemperature:mean("temperature"),meanElevation:mean("elevation"),meanLight:mean("light")};
 }
+
+/**
+ * Continuous terrain query for physical locomotion and contact systems.
+ * Bilinear elevation sampling avoids the visible/physical cell snapping of
+ * sampleEnvironment while retaining the coarse environmental field storage.
+ */
+export function terrainSurfaceAt(env,x,y){
+ if(!env||!Array.isArray(env.fields)||!env.fields.length)return{elevation:.5,water:false,moisture:.4,biome:"temperate",slopeX:0,slopeY:0,slope:0,traction:.72};
+ const width=Math.max(1,env.width||1),height=Math.max(1,env.height||1),cols=Math.max(1,env.cols|0),rows=Math.max(1,env.rows|0);
+ const gx=clamp((Number.isFinite(x)?x:width*.5)/width*(cols-1),0,cols-1),gy=clamp((Number.isFinite(y)?y:height*.5)/height*(rows-1),0,rows-1);
+ const x0=Math.floor(gx),y0=Math.floor(gy),x1=Math.min(cols-1,x0+1),y1=Math.min(rows-1,y0+1),tx=gx-x0,ty=gy-y0;
+ const at=(ix,iy)=>env.fields[iy*cols+ix]||env.fields[0]||{};
+ const a=at(x0,y0),b=at(x1,y0),c=at(x0,y1),d=at(x1,y1);
+ const mix=(v0,v1,t)=>v0+(v1-v0)*t;
+ const sample=k=>mix(mix(Number(a[k])||0,Number(b[k])||0,tx),mix(Number(c[k])||0,Number(d[k])||0,tx),ty);
+ const elevation=sample("elevation"),moisture=sample("moisture"),water=!!(at(Math.round(gx),Math.round(gy)).water);
+ const dx=Math.max(1,width/Math.max(1,cols-1)),dy=Math.max(1,height/Math.max(1,rows-1));
+ const slopeX=(sampleAt(gx+1,gy)-sampleAt(gx-1,gy))/(2*dx),slopeY=(sampleAt(gx,gy+1)-sampleAt(gx,gy-1))/(2*dy),slope=Math.hypot(slopeX,slopeY);
+ function sampleAt(sx,sy){const xx=clamp(sx,0,cols-1),yy=clamp(sy,0,rows-1),ix=Math.floor(xx),iy=Math.floor(yy),jx=Math.min(cols-1,ix+1),jy=Math.min(rows-1,iy+1),fx=xx-ix,fy=yy-iy;return mix(mix(Number(at(ix,iy).elevation)||0,Number(at(jx,iy).elevation)||0,fx),mix(Number(at(ix,jy).elevation)||0,Number(at(jx,jy).elevation)||0,fx),fy)}
+ const biome=at(Math.round(gx),Math.round(gy)).biome||"temperate";
+ const base=({water:.08,beach:.72,mangrove:.52,wetland:.48,floodplain:.62,desert:.82,"dry-scrub":.78,"rocky-arid":.91,alpine:.68,"equatorial-rainforest":.73,"temperate-rainforest":.76})[biome]??.8;
+ const traction=water?.08:clamp(base*(1-Math.max(0,moisture-.58)*.72)*(1-Math.min(.7,slope*900)),.18,.96);
+ return{elevation,water,moisture,biome,slopeX,slopeY,slope,traction,roughness:clamp(.2+slope*700+(biome==="rocky-arid"?.35:0),.05,1)};
+}

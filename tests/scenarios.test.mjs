@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SCENARIO_SCHEMA_VERSION, FUSION_ARCHITECTURES, seededRandom,
-  createFusionScenarioSuite, validateScenario, exportScenario, importScenario, migrateScenario
+  createFusionScenarioSuite, createFightCageScenarioSuite, createCustomGauntletScenario, validateScenario, exportScenario, importScenario, migrateScenario
 } from "../core/scenarios.js";
 
 test("fusion suite contains each architecture individually and all five together", () => {
@@ -17,7 +17,7 @@ test("fusion scenarios are compact and prefilled with mature compatible populati
   const suite = createFusionScenarioSuite();
   for (const scenario of suite) {
     assert.ok(scenario.world.width < 500 && scenario.world.height < 500);
-    assert.ok(scenario.population.centipedes.length >= 12);
+    assert.ok(scenario.population.centipedes.length >= 20);
     for (const topology of scenario.simulation.enabledFusionTopologies) {
       const architecture = FUSION_ARCHITECTURES[topology];
       const cohort = scenario.population.centipedes.filter(a => a.traits.fusionArchitecture === architecture);
@@ -25,6 +25,68 @@ test("fusion scenarios are compact and prefilled with mature compatible populati
       assert.ok(cohort.every(a => a.age >= 900 && a.energy >= 0.82 && a.health >= 0.45 && a.traits.fusionAffinity >= 0.12));
     }
   }
+});
+
+
+test("fusion suite uses larger five-member cohorts with varied mature phenotypes", () => {
+  const suite = createFusionScenarioSuite(442);
+  for (const scenario of suite) {
+    for (const topology of scenario.simulation.enabledFusionTopologies) {
+      const cohort = scenario.population.centipedes.filter(a => a.traits.fusionArchitecture === FUSION_ARCHITECTURES[topology]);
+      assert.ok(cohort.length >= 20);
+      assert.ok(cohort.some(a => a.segments >= 12));
+      assert.ok(new Set(cohort.map(a => a.traits.size)).size > 1);
+      assert.ok(cohort.every(a => a.age >= 1500 && a.energy >= 1.25 && a.traits.fusionAffinity >= 0.8));
+    }
+  }
+});
+
+test("ultra-tiny fight cages are valid, combat-enabled, vision-enabled and fusion-disabled", () => {
+  const suite = createFightCageScenarioSuite(551);
+  assert.equal(suite.length, 7);
+  assert.ok(suite.every(s => s.world.width <= 104 && s.world.height <= 72));
+  assert.deepEqual(suite.map(s => [s.world.width, s.world.height]), [[48,36],[56,40],[64,46],[72,52],[72,52],[88,64],[104,72]]);
+  assert.deepEqual(suite.map(s => s.population.centipedes.length), [2, 4, 12, 13, 20, 24, 32]);
+  for (const scenario of suite) {
+    assert.equal(validateScenario(scenario).valid, true, validateScenario(scenario).errors.join("; "));
+    assert.equal(scenario.simulation.enabledSystems.combat, true);
+    assert.equal(scenario.simulation.enabledSystems.vision, true);
+    assert.equal(scenario.simulation.enabledSystems.fusion, false);
+    assert.ok(scenario.tags.includes("no-background"));
+    assert.ok(scenario.population.centipedes.every(a => a.traits.carnivory > 0.18 && a.traits.aggression > 0.8 && a.traits.defense >= 2.4 && a.traits.attack >= 1.35));
+    assert.ok(scenario.population.centipedes.every(a => a.traits.speed <= 0.3 && a.traits.acceleration === 0.12));
+    assert.ok(scenario.population.centipedes.every(a => a.segments >= 14 && a.age >= 4200 && a.energy >= 2.45));
+    assert.deepEqual(scenario.observation.camera, { x: scenario.world.width / 2, y: scenario.world.height / 2, zoom: 1 });
+  }
+});
+
+
+test("custom gauntlet generator applies configurable population, elder age, arena and combat traits", () => {
+  const scenario = createCustomGauntletScenario({
+    count: 16, age: 9000, size: 1.25, width: 112, height: 72,
+    health: 1.6, speed: 0.3, defense: 4.1, attack: 1.8,
+    acceleration: 0.09, teams: 4, seed: 161209
+  });
+  assert.equal(validateScenario(scenario).valid, true, validateScenario(scenario).errors.join("; "));
+  assert.equal(scenario.population.centipedes.length, 16);
+  assert.deepEqual([scenario.world.width, scenario.world.height], [112, 72]);
+  assert.ok(scenario.tags.includes("gauntlet"));
+  assert.ok(scenario.tags.includes("no-background"));
+  assert.ok(scenario.population.centipedes.every(a => a.age >= 8460 && a.age <= 9540));
+  assert.ok(scenario.population.centipedes.every(a => a.health === 1.6));
+  assert.ok(scenario.population.centipedes.every(a => a.traits.size >= 1.1 && a.traits.size <= 1.4));
+  assert.ok(scenario.population.centipedes.every(a => a.traits.speed >= 0.27 && a.traits.speed <= 0.33));
+  assert.ok(scenario.population.centipedes.every(a => a.traits.defense >= 3.69 && a.traits.defense <= 4.51));
+  assert.equal(scenario.simulation.enabledSystems.combat, true);
+  assert.equal(scenario.simulation.enabledSystems.fusion, false);
+});
+
+test("default gauntlet preset is a 16-elder ultra-tiny combat scenario", () => {
+  const scenario = createCustomGauntletScenario({ count: 16, age: 9000, width: 96, height: 64, seed: 161209 });
+  assert.equal(scenario.name, "Ultra-tiny · 16-elder gauntlet");
+  assert.equal(scenario.population.centipedes.length, 16);
+  assert.ok(scenario.population.centipedes.every(a => a.age >= 8460));
+  assert.deepEqual([scenario.world.width, scenario.world.height], [96, 64]);
 });
 
 test("seeded random generator is repeatable", () => {
@@ -203,4 +265,81 @@ test("runtime world normalization preserves existing fusion state and rejects co
   assert.equal(world.fusionContacts1A["1:2"].ticks, 5);
   assert.throws(() => ensureRuntimeWorldShape({ agents: [], fusions: {} }), /fusions must be an array/);
   assert.throws(() => ensureRuntimeWorldShape({}), /agents array/);
+});
+
+test("gauntlet starts dispersed with real locomotion and non-duplicated body scaling", () => {
+  const scenario = createCustomGauntletScenario({ count: 16, width: 48, height: 32, size: 2.3, seed: 161209 });
+  const agents = scenario.population.centipedes;
+  assert.ok(agents.every(a => Number.isFinite(a.vx) && Number.isFinite(a.vy) && Math.hypot(a.vx, a.vy) > 0.01));
+  assert.ok(agents.every(a => a.massScale === 1));
+  assert.equal(new Set(agents.map(a => a.gauntletTeam)).size, 4);
+  assert.ok(new Set(agents.map(a => Math.round(a.x)+":"+Math.round(a.y))).size > 12);
+});
+test("gauntlet fruit stations occupy four corners and centre and grant a five-second double buff after eating", async () => {
+  const { createGauntletFruitSources, updateGauntletFruit, gauntletBehaviour } = await import("../organisms/gauntlet.js");
+  const sources = createGauntletFruitSources(500, 300);
+  assert.equal(sources.length, 5);
+  assert.equal(sources[4].id,"centre");
+  assert.deepEqual([sources[4].x,sources[4].y,sources[4].readyAt,sources[4].consumed],[250,150,0,0]);
+  assert.equal(sources[4].radius,6);
+  const agent = { id:1, x:sources[0].x, y:sources[0].y, radius:3, massScale:1, gauntletTeam:0, vx:1, vy:0, dead:false };
+  const world = { tick:0, agents:[agent], combatEvents:[] };
+  for(let tick=0;tick<=100;tick++){world.tick=tick;updateGauntletFruit(world,sources)}
+  assert.equal(agent.speedBoostTicks,100);
+  assert.equal(agent.attackBoostTicks,100);
+  assert.equal(sources[0].readyAt,300);
+  assert.equal(sources[0].consumed,1);
+  const rival = { id:2, x:agent.x+30, y:agent.y, gauntletTeam:1, dead:false };
+  assert.equal(gauntletBehaviour(agent,[agent,rival],sources,101).thrust,1.5);
+});
+
+test("fruit buff doubles the configured movement speed without changing the base speed cap", async () => {
+  const { stepWorld } = await import("../core/simulation.js");
+  const makeWorld = boosted => ({
+    width:1000,height:1000,tick:0,deaths:0,energySpent:{},
+    agents:[{id:1,x:200,y:200,vx:.5,vy:0,energy:2,age:100,health:1,kind:"centipede",segments:8,traits:{speed:.5,metabolism:1},...(boosted?{speedBoostTicks:100}:{})}]
+  });
+  const normal=makeWorld(false),boosted=makeWorld(true);
+  stepWorld(normal,1,{perception:0,separation:0,alignment:0,cohesion:0,separationForce:0,maxSpeed:1,reproduction:false});
+  stepWorld(boosted,1,{perception:0,separation:0,alignment:0,cohesion:0,separationForce:0,maxSpeed:1,reproduction:false});
+  const normalSpeed=Math.hypot(normal.agents[0].vx,normal.agents[0].vy);
+  const boostedSpeed=Math.hypot(boosted.agents[0].vx,boosted.agents[0].vy);
+  assert.ok(Math.abs(boostedSpeed/normalSpeed-2)<1e-9);
+});
+
+
+test("gauntlet fruit requires five seconds of uninterrupted head contact and respawns ten seconds after eating", async () => {
+  const { createGauntletFruitSources, updateGauntletFruit } = await import("../organisms/gauntlet.js");
+  const sources = createGauntletFruitSources(500, 300), source = sources[0];
+  const agent = { id: 1, x: source.x, y: source.y, radius: 3, massScale: 1, energy: 1, dead: false };
+  const world = { tick: 0, agents: [agent], combatEvents: [] };
+  assert.equal(updateGauntletFruit(world, sources), 0);
+  for (let tick = 1; tick < 100; tick++) { world.tick = tick; updateGauntletFruit(world, sources); }
+  assert.equal(agent.speedBoostTicks, undefined);
+  world.tick = 100; assert.equal(updateGauntletFruit(world, sources), 1);
+  assert.equal(agent.speedBoostTicks, 100);
+  assert.equal(source.readyAt, 300);
+  assert.equal(source.consumed, 1);
+  world.tick = 299; updateGauntletFruit(world, sources);
+  assert.equal(source.eaterId, null);
+  world.tick = 300; updateGauntletFruit(world, sources);
+  assert.equal(source.eaterId, 1);
+});
+
+test("combat interrupts fruit eating and resets the full five-second timer", async () => {
+  const { createGauntletFruitSources, updateGauntletFruit } = await import("../organisms/gauntlet.js");
+  const sources = createGauntletFruitSources(500, 300), source = sources[4];
+  const agent = { id: 7, x: source.x, y: source.y, radius: 3, massScale: 1, dead: false };
+  const world = { tick: 0, agents: [agent], combatEvents: [] };
+  for (let tick = 0; tick < 60; tick++) { world.tick = tick; updateGauntletFruit(world, sources); }
+  assert.equal(source.eatingTicks, 59);
+  world.tick = 60; world.combatEvents = [{ tick: 60, attackerId: 7, targetId: 8 }];
+  updateGauntletFruit(world, sources);
+  assert.equal(source.eaterId, null);
+  assert.equal(source.eatingTicks, 0);
+  assert.equal(agent.fruitEatingTicks, 0);
+  world.tick = 61; world.combatEvents = [];
+  updateGauntletFruit(world, sources);
+  assert.equal(source.eaterId, 7);
+  assert.equal(source.eatingTicks, 0);
 });

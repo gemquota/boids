@@ -2,6 +2,10 @@
 
 A small, independently runnable emergent-life simulation.
 
+## Live simulation
+
+**[Open Boids v2 on GitHub Pages](https://gemquota.github.io/boids/v2/)** — the deployed mobile-friendly centipede and ecosystem simulation.
+
 The repository is organised around three separate foci. They are deliberately not a dependency chain.
 
 ## Three foci
