@@ -21,4 +21,44 @@
 <button data-tab="ANALYSIS" data-category="analysis" aria-label="Analysis" title="Analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 16v-4M13 16V7M18 16V3"/></svg><span>Analysis</span></button>
 <button data-tab="NEURAL" data-category="neural" aria-label="Neural networks" title="Neural"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="m7 7 4 9m6-9-4 9M7 6h10"/></svg><span>Neural</span></button>
 <button data-tab="SETTINGS" data-category="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/></svg><span>Settings</span></button>
-</div></nav><aside id="panel" class="panel"></aside><style>#fatal{position:fixed;z-index:99999;left:10px;right:10px;bottom:10px;max-height:45vh;overflow:auto;padding:14px;border:1px solid #ff7777;background:#260b12;color:#ffdede;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;box-shadow:0 8px 40px #000c}#fatal[hidden]{display:none}#fatal{cursor:pointer;touch-action:manipulation}</style><pre id="fatal" hidden></pre><script>(function(){const box=document.getElementById("fatal");box.addEventListener("click",async()=>{const report=box.textContent.replace(/\\n\\nTAP TO COPY$/,"");try{await navigator.clipboard.writeText(report);box.textContent=report+"\\n\\nCOPIED";}catch(err){const area=document.createElement("textarea");area.value=report;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();try{document.execCommand("copy");box.textContent=report+"\\n\\nCOPY ATTEMPTED";}catch(_){box.textContent=report+"\\n\\nSELECT THE TEXT TO COPY";}area.remove();}});function report(label,detail){box.hidden=false;box.textContent="BOIDS STARTUP / RUNTIME ERROR\\n"+label+"\\n"+(detail||"No additional details")+"\\n\\nTAP TO COPY";}window.addEventListener("error",e=>report(e.message||"Script or resource error",(e.filename||"")+" "+(e.lineno||"")+":"+ (e.colno||"")+"\\n"+(e.error&&e.error.stack||"")));window.addEventListener("unhandledrejection",e=>{const r=e.reason;report("Unhandled promise rejection",r&&r.stack||String(r))});})();</script><script type="module" src="./app.js?v=20261215-world-scale-width-speed"></script><script>document.addEventListener("keydown",event=>{if(event.key==="Escape")document.getElementById("panel")?.classList.remove("open")});</script></body></html>
+</div></nav><aside id="panel" class="panel"></aside><style>#fatal{position:fixed;z-index:99999;left:10px;right:10px;bottom:10px;max-height:45vh;overflow:auto;padding:14px;border:1px solid #ff7777;background:#260b12;color:#ffdede;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;box-shadow:0 8px 40px #000c}#fatal[hidden]{display:none}#fatal{cursor:pointer;touch-action:manipulation}</style><pre id="fatal" hidden></pre><script>(function(){const box=document.getElementById("fatal");box.addEventListener("click",async()=>{const report=box.textContent.replace(/\\n\\nTAP TO COPY$/,"");try{await navigator.clipboard.writeText(report);box.textContent=report+"\\n\\nCOPIED";}catch(err){const area=document.createElement("textarea");area.value=report;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();try{document.execCommand("copy");box.textContent=report+"\\n\\nCOPY ATTEMPTED";}catch(_){box.textContent=report+"\\n\\nSELECT THE TEXT TO COPY";}area.remove();}});function report(label,detail){box.hidden=false;box.textContent="BOIDS STARTUP / RUNTIME ERROR\\n"+label+"\\n"+(detail||"No additional details")+"\\n\\nTAP TO COPY";}window.addEventListener("error",e=>report(e.message||"Script or resource error",(e.filename||"")+" "+(e.lineno||"")+":"+ (e.colno||"")+"\\n"+(e.error&&e.error.stack||"")));window.addEventListener("unhandledrejection",e=>{const r=e.reason;report("Unhandled promise rejection",r&&r.stack||String(r))});})();</script><script>
+(()=>{
+ const panel=document.getElementById("panel");if(!panel)return;
+ const icons={
+  world:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.5 3 13.5 0 17M12 3.5c-3 3.5-3 13.5 0 17"/>',
+  organisms:'<path d="M7 3c0 4.5 10 4.5 10 9s-10 4.5-10 9M17 3c0 4.5-10 4.5-10 9s10 4.5 10 9M8.5 6h7M8.5 18h7M9.5 12h5"/>',
+  lab:'<path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10"/>',
+  flora:'<path d="M12 21V10M12 14C5 14 4 8 4 5c6 0 9 3 8 9ZM12 17c0-6 4-9 9-9 0 5-2 9-9 9Z"/>',
+  insights:'<path d="M3 20V4M3 20h18M8 17v-5M13 17V8M18 17V5"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/>'
+ };
+ const classify=(button)=>{const s=((button.textContent||"")+" "+(button.id||"")).toLowerCase();if(/plant|flora|seed|fruit|spore|root|leaf/.test(s))return"flora";if(/scenario|fusion|gauntlet|save|load|import|export|editor|template/.test(s))return"lab";if(/chart|history|analysis|observatory|metric|report/.test(s))return"insights";if(/organism|centipede|combat|predat|mate|egg|nest|parasite|gene|neural/.test(s))return"organisms";if(/setting|parameter|slider|reset/.test(s))return"settings";return"world"};
+ const actionIcon=(s,category)=>{const rules=[
+ [/reseed|regenerate/,'<path d="M20 7v5h-5M4 17v-5h5M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>'],
+ [/reset|restart/,'<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"/>'],
+ [/pause/,'<path d="M8 5v14M16 5v14"/>'],
+ [/resume|start|launch/,'<path d="m7 4 13 8-13 8z"/>'],
+ [/save/,'<path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"/>'],
+ [/export|download/,'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>'],
+ [/import|upload/,'<path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/>'],
+ [/delete|remove/,'<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/>'],
+ [/load|open/,'<path d="M3 6h7l2 2h9v11H3zM3 10h18"/>'],
+ [/center|camera|view/,'<path d="M12 3v18M3 12h18M7 7l10 10m0-10L7 17"/>'],
+ [/apply|validate|confirm/,'<path d="m4 12 5 5L20 6"/>'],
+ [/edit|duplicate|copy/,'<path d="m4 16-.8 4.8L8 20l11-11-4-4zM13.5 6.5l4 4"/>'],
+ [/plant|flora|seed|fruit|spore/,'<path d="M12 21V10M12 14C5 14 4 8 4 5c6 0 9 3 8 9ZM12 17c0-6 4-9 9-9 0 5-2 9-9 9Z"/>'],
+ [/scenario|fusion|gauntlet/,'<path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10"/>'],
+ [/organism|centipede|combat|predat|mate|egg|nest|parasite|gene|neural/,'<path d="M5 12c0-3 3-5 7-5s7 2 7 5-3 5-7 5-7-2-7-5ZM8 9l-3-3m11 0 3-3M8 15l-3 3m11 0 3 3"/>'],
+ [/chart|history|analysis|observatory|metric|report/,'<path d="M3 20V4M3 20h18M8 17v-5M13 17V8M18 17V5"/>'],
+ [/setting|parameter|slider/,'<path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-5 2v4"/>']
+ ];return rules.find(([re])=>re.test(s))?.[1]||icons[category]};
+ const decorate=()=>panel.querySelectorAll("button").forEach(button=>{if(button.querySelector(":scope > .panel-menu-icon"))return;const category=classify(button),s=((button.textContent||"")+" "+(button.id||"")).toLowerCase(),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("class","panel-menu-icon");svg.innerHTML=actionIcon(s,category);button.dataset.menuCategory=category;button.classList.add("panel-menu-button");button.prepend(svg)});
+ new MutationObserver(decorate).observe(panel,{childList:true,subtree:true});decorate();
+})();
+</script>
+<style>
+.panel .panel-menu-button{display:flex;align-items:center;gap:10px;text-align:left;min-height:38px}
+.panel .panel-menu-icon{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.panel [data-menu-category="world"]{color:#43e6c0}.panel [data-menu-category="organisms"]{color:#ff77ad}.panel [data-menu-category="lab"]{color:#ffc15c}.panel [data-menu-category="flora"]{color:#78df91}.panel [data-menu-category="insights"]{color:#62b9ff}.panel [data-menu-category="settings"]{color:#b7c4ce}
+.panel .panel-menu-button:active{filter:brightness(1.35)}
+</style><script type="module" src="./app.js?v=20261215-world-scale-width-speed"></script><script>document.addEventListener("keydown",event=>{if(event.key==="Escape")document.getElementById("panel")?.classList.remove("open")});</script></body></html>

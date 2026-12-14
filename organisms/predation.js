@@ -53,7 +53,7 @@ export function updateCombat(world,dt=1,{random=Math.random,collisionRestitution
       }
      }
      latch.remaining-=dt;
-     if(latched.jawLatch?.targetId===a.id)latched.jawLatch.remaining=latch.remaining;
+     if(latched.jawLatch && a.id!=null && latched.jawLatch.targetId===a.id)latched.jawLatch.remaining=latch.remaining;
      else { release(); }
      if(latch.remaining<=0)release();
     }
