@@ -29,7 +29,6 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
   // One walking-leg pair per trunk segment. The alternating phase travels
   // posteriorly as a metachronal wave rather than all legs cycling together.
   for (let index = 1; index < count; index++) {
-    if (index % 5 === 0) continue;
     const point = body[index];
     if (!point) continue;
     const taper = 0.96 - 0.24 * (index / Math.max(1, count - 1));
