@@ -254,18 +254,18 @@ function draw(){
  
  if(showPlants)for(const p of habitat.plants){
   if(p.x<viewLeft||p.x>viewRight||p.y<viewTop||p.y>viewBottom)continue;
-  const state=plantPhenology(p,habitat.dayLength,false,habitat.season),hue=state.hue,flowering=state.tubeProgress>0;
+  const state=plantPhenology(p,habitat.dayLength,false,habitat.season),hue=state.visualHue??state.hue,flowering=state.tubeProgress>0,guild=PLANT_GUILDS[p.guild]||PLANT_GUILDS["lantern-canopy"];
   const nodeById=new Map(p.nodes.map(n=>[n.id,n]));let tubeCount=0;
   if(state.glow>.015){const radius=Math.max(24,...p.nodes.map(n=>Math.hypot(n.x,n.y)*1.8+10)),glow=ctx.createRadialGradient(p.x,p.y,1,p.x,p.y,radius);glow.addColorStop(0,"rgba(255,214,135,"+(state.glow*.34)+")");glow.addColorStop(.35,"rgba(255,164,104,"+(state.glow*.15)+")");glow.addColorStop(1,"rgba(255,132,82,0)");ctx.save();ctx.globalCompositeOperation="screen";ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.restore()}
   for(const n of p.nodes){
-   if(n.parent==null){const seedSize=Math.max(1.2,p.traits.leafSize*4.2*Math.min(1,.25+(p.age||0)/100));ctx.fillStyle="hsla("+hue+" 62% 58% / .72)";ctx.strokeStyle="hsla("+hue+" 68% 74% / .82)";ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(p.x-seedSize*.45,p.y,seedSize,seedSize*.48,-.55,0,Math.PI*2);ctx.ellipse(p.x+seedSize*.45,p.y,seedSize,seedSize*.48,.55,0,Math.PI*2);ctx.fill();ctx.stroke();continue}const parent=nodeById.get(n.parent);if(!parent)continue;
+   if(n.parent==null){const seedSize=Math.max(1.2,p.traits.leafSize*4.2*Math.min(1,.25+(p.age||0)/100));ctx.fillStyle=guild.accent;ctx.strokeStyle="hsla("+hue+" 68% 74% / .82)";ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(p.x-seedSize*.45,p.y,seedSize,seedSize*.48,-.55,0,Math.PI*2);ctx.ellipse(p.x+seedSize*.45,p.y,seedSize,seedSize*.48,.55,0,Math.PI*2);ctx.fill();ctx.stroke();continue}const parent=nodeById.get(n.parent);if(!parent)continue;
    const growth=Math.max(.025,Math.min(1,(n.age||0)/90)),x0=p.x+parent.x*1.8,y0=p.y+parent.y*1.8,x=p.x+(parent.x+(n.x-parent.x)*growth)*1.8,y=p.y+(parent.y+(n.y-parent.y)*growth)*1.8;
    const leaf=Math.max(.8,p.traits.leafSize*6.2*growth),colour="hsla("+hue+" 66% "+(flowering?64:55)+"% / "+(.42+.28*growth)+")";
-   ctx.strokeStyle="hsla("+hue+" 58% 57% / .9)";ctx.fillStyle=colour;ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x,y);ctx.stroke();
+   ctx.strokeStyle=guild.accent;ctx.fillStyle=colour;ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x,y);ctx.stroke();
    ctx.beginPath();ctx.ellipse(x,y,leaf*1.15,leaf*.72,n.angle,0,Math.PI*2);ctx.fill();
    if(flowering&&n.order>=1&&tubeCount<12&&n.id%2===0){tubeCount++;
     const tube=state.tubeProgress,tipY=y-leaf*(.8+1.8*tube),spiralRadius=(.45+1.8*tube),turns=1+2*tube;
-    ctx.save();ctx.translate(x,tipY);ctx.rotate(n.angle-.4);ctx.strokeStyle="hsla("+(hue+18)+" 92% 76% / "+(.45+.55*tube)+")";ctx.lineWidth=.7+1.1*tube;
+    ctx.save();ctx.translate(x,tipY);ctx.rotate(n.angle-.4);ctx.strokeStyle=guild.accent;ctx.lineWidth=.7+1.1*tube;
     ctx.beginPath();ctx.moveTo(0,leaf*.8);ctx.quadraticCurveTo(-leaf*.3,leaf*.15,0,-leaf*.25*tube);
     for(let k=0;k<=16;k++){const t=k/16,a=t*turns*Math.PI*2,r=spiralRadius*t;ctx.lineTo(Math.cos(a)*r, -leaf*.25*tube+Math.sin(a)*r)}ctx.stroke();
     if(state.glow>.015){ctx.shadowColor="#ffd58d";ctx.shadowBlur=5+state.glow*13;ctx.fillStyle="#fff0c2";ctx.beginPath();ctx.arc(0,-leaf*.25*tube,1.2+2*tube,0,Math.PI*2);ctx.fill()}
