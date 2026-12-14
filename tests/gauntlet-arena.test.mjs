@@ -4,13 +4,13 @@ import {createGauntletArena,prepareGauntletArena,updateGauntletArena} from "../o
 import {centipedeAppendageGeometry} from "../organisms/centipede-anatomy.js";
 import {createCustomGauntletScenario} from "../core/scenarios.js";
 
-test("arena features are mirrored and adhesive coverage is one quarter",()=>{
+test("arena is mirrored with four adhesive arms and an open centre",()=>{
  const a=createGauntletArena(128,80);
  assert.equal(a.sticky.length,4);
  assert.equal(a.grass.length,0);
  assert.ok(a.sticky.every(p=>!(p.x<a.width*.57&&p.x+p.w>a.width*.43&&p.y<a.height*.57&&p.y+p.h>a.height*.43)),"centre remains open");
  const area=a.sticky.reduce((n,p)=>n+p.w*p.h,0);
- assert.ok(Math.abs(area/(128*80)-.25)<1e-9);
+ assert.ok(Math.abs(area/(128*80)-.2016)<1e-9);
  assert.equal(a.ravines.length,2);
  assert.ok(a.ravines.every(r=>r.bridges.length===3&&Number.isFinite(r.y)&&!Number.isFinite(r.x)));
  assert.equal(a.walls.length,8);
@@ -41,9 +41,9 @@ test("all trunk segments receive evenly spaced leg pairs",()=>{
  assert.deepEqual([...new Set(anatomy.legs.map(l=>l.segment))],[1,2,3,4,5]);
 });
 
-test("starting battle has symmetric formations and visible starter flora",()=>{
+test("starting battle has symmetric formations and no habitat plants",()=>{
  const scenario=createCustomGauntletScenario({count:16,width:128,height:80,seed:161209});
- assert.equal(scenario.population.plants.length,12);
+ assert.equal(scenario.population.plants.length,0);
  assert.equal(scenario.population.centipedes.length,16);
  const agents=scenario.population.centipedes;
  for(let i=0;i<agents.length;i++){
