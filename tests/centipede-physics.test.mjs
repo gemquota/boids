@@ -18,3 +18,6 @@ test('articulated trailing segments project away from water while retaining the 
  assert.equal(agent.bodySegments.length,3);
  assert.ok(agent.bodySegments.slice(1).every(point=>point.x>=49));
 });
+
+test('head-on articulated contacts separate both authoritative heads',()=>{const a={id:1,x:0,y:0,vx:1,vy:0,radius:5,mass:1,massScale:1,segments:1,traits:{bodyFlexibility:1},segmentTrail:[{x:0,y:0}]},b={id:2,x:7,y:0,vx:-1,vy:0,radius:5,mass:1,massScale:1,segments:1,traits:{bodyFlexibility:1},segmentTrail:[{x:7,y:0}]};updateCentipedeBodies([a,b],{iterations:1,tick:1});assert.ok(a.x<b.x);assert.ok(b.x-a.x>7);});
+test('segment impacts seed bounded travelling collision waves',()=>{const a={id:1,x:0,y:0,vx:1,vy:0,radius:5,mass:2,massScale:1,segments:5,traits:{bodyFlexibility:1},segmentTrail:Array.from({length:8},(_,i)=>({x:-i*3,y:0}))},b={id:2,x:0,y:2,vx:-1,vy:0,radius:5,mass:2,massScale:1,segments:5,traits:{bodyFlexibility:1},segmentTrail:Array.from({length:8},(_,i)=>({x:-i*3,y:2}))};updateCentipedeBodies([a,b],{iterations:1,tick:2});assert.ok((a.collisionWaves?.length||0)>0);assert.ok(a.collisionWaves.length<=8);});
