@@ -118,3 +118,15 @@ test("mate discovery uses the configured spatial radius", () => {
   assert.equal(first.matePartner ?? null, null);
   assert.equal(second.matePartner ?? null, null);
 });
+
+test("gestation produces visible eggs, paired nest roles and back-riding hatchlings",()=>{
+ const mother=organism(1,"female",{pregnancy:{fatherId:2,remaining:0,clutchSize:2}}),father=organism(2,"male");
+ const simulation=world([mother,father]);
+ updateReproduction(simulation,1,{random:()=>.25,environmentAt:()=>({temperature:.7,moisture:.7}),inheritTraits:(a)=>({...a})});
+ assert.equal(simulation.nests.length,1);assert.equal(simulation.nests[0].eggs.length,2);
+ assert.equal(mother.nestRole,"incubator");assert.equal(father.nestRole,"patroller");
+ for(let tick=0;tick<700;tick++){simulation.tick++;updateReproduction(simulation,1,{random:()=>.25,environmentAt:()=>({temperature:.7,moisture:.7}),inheritTraits:(a)=>({...a})})}
+ const infants=simulation.agents.filter(a=>a.infantStage);
+ assert.equal(infants.length,2);assert.ok(infants.every(a=>a.infantCarrierId===mother.id));
+ assert.ok(infants.every(a=>a.activity==="riding"));
+});
