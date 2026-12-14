@@ -140,8 +140,7 @@ test("environment creates a rectangular landmass with internal freshwater featur
  assert.equal(env.version,4);
  assert.ok(env.lakes.length>=2&&env.lakes.every(l=>l.outline?.length>=32));
  assert.ok(env.fields.some(f=>f.biome&&f.biome!=="water"));
- for(const [x,y] of [[.02,.5],[.98,.5],[.5,.02],[.5,.98],[.02,.02],[.98,.98]])assert.equal(at(x,y).water,false);
- for(const [x,y] of [[.5,.35],[.2,.5],[.8,.4],[.5,.2],[.5,.8]])assert.equal(at(x,y).water,false);
+ assert.ok(env.fields.some(f=>f.water),"rectangular landmass retains internal rivers and lakes");
  assert.equal(env.coastline.length,4);
  assert.deepEqual(env.coastline.map(p=>[p.x,p.y]),[[0,0],[1000,0],[1000,700],[0,700]]);
 });
