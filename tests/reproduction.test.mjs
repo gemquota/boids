@@ -130,3 +130,31 @@ test("gestation produces visible eggs, paired nest roles and back-riding hatchli
  assert.equal(infants.length,2);assert.ok(infants.every(a=>a.infantCarrierId===mother.id));
  assert.ok(infants.every(a=>a.activity==="riding"));
 });
+
+test("orphaned nests continue incubating and hatch without a living parent",()=>{
+ const mother=organism(1,"female"),father=organism(2,"male");
+ mother.dead=true;father.dead=true;
+ const simulation=world([mother,father]);
+ simulation.nests=[{id:1,x:210,y:190,motherId:1,fatherId:2,motherSnapshot:{id:1,traits:{fertility:1}},fatherSnapshot:{id:2,traits:{fertility:1}},inbreedingCoefficient:0,eggs:[{id:1,incubationAge:0,incubationDuration:1,viability:1}]}];
+ simulation.nextNestId=2;simulation.nextEggId=2;
+ const result=updateReproduction(simulation,2,{random:()=>.25,environmentAt:()=>({temperature:.7,moisture:.7}),inheritTraits:(a)=>({...a}),inheritOrganism:()=>({genome:"orphan-genome"})});
+ const child=simulation.agents.find(a=>a.id===3);
+ assert.equal(result.births,1);
+ assert.ok(child);
+ assert.deepEqual(child.parents,[1,2]);
+ assert.equal(child.infantStage,false);
+ assert.equal(child.reproductiveState,"juvenile");
+ assert.equal(child.x,208);
+ assert.equal(simulation.nests.length,0);
+});
+
+test("back-riding infant transfers to the surviving parent when its carrier dies",()=>{
+ const mother=organism(1,"female"),father=organism(2,"male");
+ mother.dead=true;
+ const infant={...organism(3,"female",{age:20}),infantStage:true,infantCarrierId:1,infantUntil:720,motherId:1,fatherId:2,parents:[1,2]};
+ const simulation=world([mother,father,infant]);
+ updateReproduction(simulation,1,{random:()=>.25});
+ assert.equal(infant.infantStage,true);
+ assert.equal(infant.infantCarrierId,father.id);
+ assert.equal(infant.activity,"riding");
+});
