@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { centipedeAppendageGeometry, metachronalLegPose } from '../organisms/centipede-anatomy.js';
+import { centipedeAppendageGeometry, metachronalLegPose, applyCentipedeFootTraction } from '../organisms/centipede-anatomy.js';
 import { TRAIT_KEYS } from '../organisms/genetics.js';
 
 function makeAgent(overrides = {}) {
@@ -68,4 +68,35 @@ test('metachronal gait has a planted stance and lifted recovery swing',()=>{
  assert.equal(swing.footContact,false);
  assert.ok(swing.lift>0);
  assert.ok(stance.stride>lateStance.stride);
+});
+
+test('stance feet retain world anchors and generate bounded opposing traction',()=>{
+ const agent=makeAgent({id:0,vx:1,segments:6,bodySegments:Array.from({length:6},(_,i)=>({x:20-i*1.2,y:30,angle:Math.PI}))});
+ // Tick 3 places the first left leg in stance for this deterministic gait.
+ applyCentipedeFootTraction(agent,3,1);
+ const before=agent.vx;
+ agent.x+=10;
+ for(const point of agent.bodySegments)point.x+=10;
+ const result=applyCentipedeFootTraction(agent,4,1);
+ assert.ok(result.contacts>0);
+ assert.ok(result.force>0&&result.force<=.32);
+ assert.ok(agent.vx<before);
+});
+test('swing releases foot anchors and water cannot create traction',()=>{
+ const agent=makeAgent({id:0});
+ applyCentipedeFootTraction(agent,3,1);
+ const count=Object.keys(agent.footAnchors).length;
+ assert.ok(count>0);
+ applyCentipedeFootTraction(agent,20,1,()=>({water:true}));
+ assert.equal(Object.keys(agent.footAnchors).length,0);
+});
+test('foot traction remains bounded for large dt and resets when body size changes',()=>{
+ const agent=makeAgent({id:0});
+ applyCentipedeFootTraction(agent,3,1);
+ agent.bodySegments.forEach(point=>point.x+=1000);
+ const result=applyCentipedeFootTraction(agent,4,100);
+ assert.ok(result.force<=.32);
+ agent.segments=4;
+ applyCentipedeFootTraction(agent,5,1);
+ assert.equal(agent.footAnchorSegments,4);
 });
