@@ -6,6 +6,7 @@ on:
       - reboot/ecosystem-evolution
       - reboot/fusion-7c-modular
       - reboot/centipede-realism-beta
+      - main
     paths:
       - 'app.js'
       - 'index.html'
