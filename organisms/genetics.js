@@ -1,7 +1,7 @@
 import{decodeChromosome}from"./genome.js";
 // Expanded heritable boid phenotype. Traits drive both physical form and organism economics.
 export const TRAIT_DEFAULTS=Object.freeze({
- speed:1,perception:1,metabolism:1,fertility:1,hue:195,size:1,mass:1,segmentGrowth:1,
+ speed:.5,perception:1,metabolism:1,fertility:1,hue:195,size:1,mass:1,segmentGrowth:1,
  aggression:.16,attack:.55,damage:.35,defense:1,attackSpeed:.7,tracking:.7,carnivory:0,
  sexDrive:1,maturity:1,gestation:1,clutchSize:1.35,parentalCare:.8,courtship:1,seasonality:.6,flee:1,visionRange:1,visionArc:1,maneuverability:1,attackCost:1,fusionAffinity:.5,coordination:.7,fusionArchitecture:.5,legLength:1,antennaLength:1,bodyFlexibility:1
 });
