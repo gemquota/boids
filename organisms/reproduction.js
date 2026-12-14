@@ -33,9 +33,9 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
    const site={x:nest.x+(random()-.5)*8,y:nest.y+(random()-.5)*8};
    const inherited=inheritOrganism(motherRecord||caregiver,father||caregiver)||{};
    const baseTraits=inheritTraits((motherRecord||caregiver).traits||{},father?.traits||(motherRecord||caregiver).traits||{});
-   const traits=expressTraits?expressTraits(inherited.genome,baseTraits,{temperature:clamp(temperature*2-1,-1,1),light:0,moisture:clamp(moisture*2-1,-1,1),nutrients:0,stress:0,development:-1}):baseTraits;
+   const traits=expressTraits?expressTraits(inherited.genome,baseTraits,{temperature:clamp(temperature*2-1,-1,1),light:clamp((Number(environment.daylight)||0)*2-1,-1,1),moisture:clamp(moisture*2-1,-1,1),nutrients:clamp((Number(environment.nutrients??environment.food)||0)*2-1,-1,1),stress:clamp(Number(caregiver.stress??caregiver.coldStress??0),-1,1),development:-1}):baseTraits;
    const carrier=mother||caregiver;
-   const child={...carrier,...inherited,id:world.nextId++,x:site.x,y:site.y,vx:carrier.vx*.2,vy:carrier.vy*.2,energy:.55,age:0,traits,parents:[nest.motherId,nest.fatherId],motherId:nest.motherId,fatherId:nest.fatherId,sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"infant",reproductiveCooldown:0,careUntil:1200,juvenileScale:.3,massScale:.3,bornInitialized:false,infantStage:true,infantCarrierId:carrier.id,infantUntil:720,nestId:null,nestRole:null,nestingPose:false,activity:"riding",activityTarget:null,activityNodeTarget:null};
+   const child={...carrier,...inherited,id:world.nextId++,x:site.x,y:site.y,vx:carrier.vx*.2,vy:carrier.vy*.2,energy:.55,age:0,traits,parents:[nest.motherId,nest.fatherId],motherId:nest.motherId,fatherId:nest.fatherId,inbreedingCoefficient:nest.inbreedingCoefficient,sex:random()<.5?"female":"male",pregnancy:null,matePartner:null,courtshipProgress:0,reproductiveTarget:null,reproductiveState:"infant",reproductiveCooldown:0,careUntil:1200,juvenileScale:.3,massScale:.3,bornInitialized:false,infantStage:true,infantCarrierId:carrier.id,infantUntil:720,nestId:null,nestRole:null,nestingPose:false,activity:"riding",activityTarget:null,activityNodeTarget:null};
    world.agents.push(child);births++;world.births=(world.births||0)+1;nest.eggs=nest.eggs.filter(item=>item!==egg);
   }
   const activeEggs=nest.eggs.length;
@@ -68,7 +68,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   if(pregnancy.remaining>0)continue;
   if(mother.energy<.3){mother.pregnancy=null;mother.reproductiveState=null;mother.reproductiveCooldown=900;continue}
   const count=Math.max(1,Math.min(12,pregnancy.clutchSize||1));
-  const nest={id:world.nextNestId++,x:mother.x,y:mother.y,motherId:mother.id,motherSnapshot:snapshotParent(mother),fatherId:pregnancy.fatherId,fatherSnapshot:father,createdAt:world.tick||0,patrolAngle:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
+  const nest={id:world.nextNestId++,x:mother.x,y:mother.y,motherId:mother.id,motherSnapshot:snapshotParent(mother),fatherId:pregnancy.fatherId,fatherSnapshot:father,inbreedingCoefficient:pregnancy.inbreedingCoefficient,createdAt:world.tick||0,patrolAngle:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
   world.nests.push(nest);mother.nestId=nest.id;mother.nestRole="incubator";mother.reproductiveState="incubating";mother.activity="incubating";
   if(livingFather){livingFather.nestId=nest.id;livingFather.nestRole="patroller";livingFather.reproductiveState="patrolling";livingFather.activity="patrolling"}
   mother.energy=Math.max(0,mother.energy-.12);mother.pregnancy=null;
