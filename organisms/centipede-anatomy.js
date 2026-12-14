@@ -2,6 +2,19 @@
 // Geometry is derived from the same articulated body points used by collision/rendering.
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+/** Two-phase metachronal gait: a long planted stance followed by a lifted
+ * recovery swing. Stride is expressed in the segment's local forward axis. */
+export function metachronalLegPose(phase, stanceRatio = 0.66) {
+  const cycle = ((Number(phase) || 0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  const stanceEnd = Math.PI * 2 * clamp(stanceRatio, 0.5, 0.82);
+  if (cycle < stanceEnd) {
+    const progress = cycle / stanceEnd;
+    return { stance: true, footContact: true, stanceWeight: 1, stride: 1 - progress * 2, lift: 0 };
+  }
+  const progress = (cycle - stanceEnd) / (Math.PI * 2 - stanceEnd);
+  return { stance: false, footContact: false, stanceWeight: 0, stride: -1 + progress * 2, lift: Math.sin(progress * Math.PI) };
+}
+
 export function centipedeAppendageGeometry(agent, tick = 0) {
   if (!agent || agent.dead) return { legs: [], antennae: [], forcipules: [] };
   const body = agent.bodySegments || [];
@@ -24,17 +37,21 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
       ? point.angle + Math.PI
       : Math.atan2((body[index - 1]?.y ?? agent.y) - point.y, (body[index - 1]?.x ?? agent.x) - point.x);
     for (const side of [-1, 1]) {
-      const phase = tick * 0.31 - index * 0.72 + (side > 0 ? Math.PI : 0) + (agent.id || 0) * 0.17;
-      const stride = Math.cos(phase) * (0.75 + bodyFlexibility * 0.25);
-      const lift = Math.max(0, Math.sin(phase));
+      const speed = Math.hypot(agent.vx || 0, agent.vy || 0);
+      const frequency = clamp(Number(traits.gaitFrequency ?? 1) * (0.7 + speed * 0.09), 0.35, 2.4);
+      const phase = tick * 0.31 * frequency - index * 0.72 + (side > 0 ? Math.PI : 0) + (agent.id || 0) * 0.17;
+      const gait = metachronalLegPose(phase);
+      const stride = gait.stride * (0.75 + bodyFlexibility * 0.25);
+      const lift = gait.lift;
       const s = segmentRadius;
+      const forward = stride * s * 0.9 * legLength;
       const points = [
         [-s * 0.08, side * s * 0.42],
-        [-s * (0.12 + stride * 0.12), side * s * (0.92 + lift * 0.12)],
-        [-s * (0.52 + stride * 0.25) * legLength, side * s * (1.62 + lift * 0.28) * legLength],
-        [-s * (0.88 + stride * 0.34) * legLength, side * s * (1.82 + lift * 0.34) * legLength]
+        [forward * 0.24 - s * 0.08, side * s * (0.92 + lift * 0.12)],
+        [forward * 0.68 - s * 0.05, side * s * (1.48 + lift * 0.38) * legLength],
+        [forward, side * s * (1.82 + lift * 0.55) * legLength]
       ];
-      legs.push({ segment: index, side, x: point.x, y: point.y, angle: heading, points, lift, stride, radius: s });
+      legs.push({ segment: index, side, x: point.x, y: point.y, angle: heading, points, lift, stride, stance: gait.stance, footContact: gait.footContact, stanceWeight: gait.stanceWeight, radius: s });
     }
   }
 
