@@ -1,5 +1,5 @@
 import{createWorld,stepWorld,resizeWorld,randomWorld}from"./core/simulation.js?v=20261215-world-scale-width-speed";
-import{createFusionScenarioSuite,createCustomGauntletScenario,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave,ensureRuntimeWorldShape}from"./core/scenarios.js?v=20261215-symmetric-arena";
+import{createFusionScenarioSuite,createCustomGauntletScenario,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave,ensureRuntimeWorldShape}from"./core/scenarios.js?v=20261215-room-biomes";
 import{createHabitat,updateEcology}from"./organisms/ecology.js?v=20261215-world-scale-width-speed";
 import{inheritTraits,expressChromosome}from"./organisms/genetics.js?v=20261215-world-scale-width-speed";
 import{summarize}from"./labs/observatory.js?v=20261215-world-scale-width-speed";
@@ -49,7 +49,7 @@ function reset(){
    const angle=randomWorld(world)*Math.PI*2,radial=shape===0?Math.pow(randomWorld(world),.72):shape===1?.42+randomWorld(world)*.58:shape===2?Math.sqrt(randomWorld(world)):shape===3?Math.pow(randomWorld(world),.38):Math.pow(randomWorld(world),.9),distance=radial*radius,lobe=shape===4?1+.24*Math.sin(angle*5+rotation):shape===2?1+.2*Math.cos(angle*3+rotation):1,dx=Math.cos(angle)*distance*stretch*lobe,dy=Math.sin(angle)*distance/stretch*lobe,rx=dx*Math.cos(rotation)-dy*Math.sin(rotation),ry=dx*Math.sin(rotation)+dy*Math.cos(rotation);
    let x=Math.max(0,Math.min(worldW,center.x+rx)),y=Math.max(0,Math.min(worldH,center.y+ry));
    if(sampleEnvironment(habitat,x,y).water){const point=randomLandPoint();x=point.x;y=point.y}
-   const guildId=PLANT_GUILD_IDS[Math.floor(randomWorld(world)*PLANT_GUILD_IDS.length)],genome=createPlantGenome(()=>randomWorld(world),null,guildId),plant=germinatePlant(x,y,genome,()=>randomWorld(world));
+   const localBiome=sampleEnvironment(habitat,x,y).biome,compatibleGuilds=PLANT_GUILD_IDS.filter(id=>PLANT_GUILDS[id]?.biomes?.includes(localBiome)),guildPool=compatibleGuilds.length?compatibleGuilds:PLANT_GUILD_IDS,guildId=guildPool[Math.floor(randomWorld(world)*guildPool.length)],genome=createPlantGenome(()=>randomWorld(world),null,guildId),plant=germinatePlant(x,y,genome,()=>randomWorld(world));
    plant.phenologyTicks=0;plant.age=180;plant.energy=.82;plant.nodes[0].age=180;
    const starterBranches=2+Math.floor(randomWorld(world)*3);
    for(let branch=0;branch<starterBranches;branch++){const angle=-Math.PI/2+(branch-(starterBranches-1)/2)*.72,length=4+randomWorld(world)*3;plant.nodes.push({id:plant.nextNodeId++,parent:0,x:Math.cos(angle)*length,y:Math.sin(angle)*length,length,angle,direction:branch,age:180,order:1,food:.9})}
@@ -215,10 +215,10 @@ function drawClock(phase,climate,coldPopulation){
  ctx.textAlign="center";ctx.font="bold 9px ui-monospace,monospace";ctx.fillStyle="#f0f7f5";ctx.fillText(`${hh}:${mm}`,0,80);ctx.font="7px ui-monospace,monospace";ctx.fillStyle="#a9c1ca";ctx.fillText(`AMBIENT ${temp.toFixed(2)}`,0,91);ctx.fillStyle="#d8c6a0";ctx.fillText(transitionText,0,102);ctx.fillStyle=pct?"#83baff":"#a9c1ca";ctx.font="bold 8px ui-monospace,monospace";ctx.fillText(`COLD STRESS ${pct}%`,0,114);ctx.fillStyle="#829da8";ctx.font="7px ui-monospace,monospace";ctx.fillText(`${affected}/${total} ORGANISMS · DAY ${climate.day}`,0,124);ctx.restore();
 }
 function draw(){
- const fightCageMode=activeScenario?.tags?.includes("fight-cage")&&!activeScenario?.tags?.includes("gauntlet");
+ const arenaMode=!!habitat.gauntletArena,fightCageMode=activeScenario?.tags?.includes("fight-cage")&&!activeScenario?.tags?.includes("gauntlet");
  if(selected!==null){const focus=world.agents.find(a=>a.id===selected&&!a.dead);if(focus){const open=panel.classList.contains("open"),covered=open?Math.min(290,innerWidth-24):0,zoom=Math.max(.0625,camera.zoom);camera.x+=(focus.x+covered/(2*zoom)-camera.x)*.12;camera.y+=(focus.y-camera.y)*.12;clampCamera()}}
- ctx.fillStyle=fightCageMode?"#000":"#06121b";ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2-camera.x*camera.zoom,h/2-camera.y*camera.zoom);ctx.scale(camera.zoom,camera.zoom);const viewLeft=camera.x-w/(2*camera.zoom)-80,viewRight=camera.x+w/(2*camera.zoom)+80,viewTop=camera.y-h/(2*camera.zoom)-80,viewBottom=camera.y+h/(2*camera.zoom)+80;
- if(!fightCageMode){
+ ctx.fillStyle=arenaMode?"#20272d":fightCageMode?"#000":"#06121b";ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2-camera.x*camera.zoom,h/2-camera.y*camera.zoom);ctx.scale(camera.zoom,camera.zoom);const viewLeft=camera.x-w/(2*camera.zoom)-80,viewRight=camera.x+w/(2*camera.zoom)+80,viewTop=camera.y-h/(2*camera.zoom)-80,viewBottom=camera.y+h/(2*camera.zoom)+80;
+ if(!fightCageMode&&!arenaMode){
  if(showHabitat){if(!habitatOverlayCanvas){habitatOverlayCanvas=document.createElement("canvas");habitatOverlayCanvas.width=habitat.cols;habitatOverlayCanvas.height=habitat.rows;habitatOverlayTick=-Infinity}if(world.tick-habitatOverlayTick>=8){const overlay=habitatOverlayCanvas.getContext("2d"),image=overlay.createImageData(habitat.cols,habitat.rows);for(let i=0;i<habitat.fields.length;i++){const moisture=Math.max(0,Math.min(1,habitat.fields[i].moisture||0)),p=i*4;image.data[p]=53;image.data[p+1]=164;image.data[p+2]=151;image.data[p+3]=Math.round(moisture*74)}overlay.putImageData(image,0,0);habitatOverlayTick=world.tick}ctx.save();ctx.globalAlpha=.82;ctx.imageSmoothingEnabled=false;ctx.drawImage(habitatOverlayCanvas,0,0,worldW,worldH);ctx.restore()}
  // Deep ocean, shallow shelves and multi-band coastlines make the water legible at every zoom.
  ctx.fillStyle="#092b3d";ctx.fillRect(0,0,worldW,worldH);
@@ -240,7 +240,7 @@ function draw(){
    }
    terrain.putImageData(image,0,0);
   }
-  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(terrainCanvas,0,0,worldW,worldH);ctx.restore();
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(terrainCanvas,0,0,worldW,worldH);ctx.restore();
   ctx.restore();
   ctx.save();ctx.lineJoin="round";ctx.strokeStyle="#174d62";ctx.lineWidth=22/camera.zoom;ctx.stroke();ctx.strokeStyle="#287b88";ctx.lineWidth=11/camera.zoom;ctx.stroke();ctx.strokeStyle="#b9ad7b";ctx.lineWidth=4/camera.zoom;ctx.stroke();ctx.strokeStyle="#d8c996";ctx.lineWidth=1.5/camera.zoom;ctx.stroke();ctx.restore();
  }
@@ -255,7 +255,7 @@ function draw(){
     if(cloud.moisture>.72){ctx.strokeStyle="rgba(145,205,230,.34)";ctx.lineWidth=1/camera.zoom;for(let k=0;k<7;k++){const rx=cloud.x+(k-3)*radius*.36,ry=cloud.y+radius*.24;ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx-5,ry+12+((habitat.clock+cloud.id*17+k*9)%12));ctx.stroke()}}ctx.restore()}
  
  if(habitat.gauntletArena)drawGauntletArena(ctx,habitat.gauntletArena,world.tick);
- if(showPlants)for(const p of habitat.plants){
+ if(showPlants&&!arenaMode)for(const p of habitat.plants){
   if(p.x<viewLeft||p.x>viewRight||p.y<viewTop||p.y>viewBottom)continue;
   const state=plantPhenology(p,habitat.dayLength,false,habitat.season),hue=state.visualHue??state.hue,flowering=state.tubeProgress>0,guild=PLANT_GUILDS[p.guild]||PLANT_GUILDS["lantern-canopy"];
   const nodeById=new Map(p.nodes.map(n=>[n.id,n]));let tubeCount=0;
