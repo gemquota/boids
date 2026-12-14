@@ -15,7 +15,7 @@ import{createVisionField,castVision,neuralSenseVector}from"./organisms/senses.js
 import{updateCombat,combatSummary}from"./organisms/predation.js?v=20261215-world-scale-width-speed";
 import{createGauntletFruitSources,gauntletBehaviour,updateGauntletFruit}from"./organisms/gauntlet.js?v=20261215-world-scale-width-speed";
 import{calculateEnergyCost,energySummary}from"./organisms/energy.js?v=20261215-world-scale-width-speed";
-import{createPlantGenome,germinatePlant,growPlant,inheritPlantGenome,classifyPlantStage,advancePlantPhenology,plantPhenology,applyPlantDefenseOnBite,PLANT_GUILDS}from"./organisms/plant_genetics.js?v=20261215-world-scale-width-speed";
+import{createPlantGenome,germinatePlant,growPlant,inheritPlantGenome,classifyPlantStage,advancePlantPhenology,plantPhenology,applyPlantDefenseOnBite,PLANT_GUILDS,PLANT_GUILD_IDS}from"./organisms/plant_genetics.js?v=20261215-world-scale-width-speed";
 import{createEnvironment,sampleEnvironment,terrainSurfaceAt,advanceEnvironment,environmentSummary,dawnClock}from"./organisms/environment.js?v=20261215-world-scale-width-speed";
 import{applyThermalStress,localHuddleTarget}from"./organisms/thermal.js?v=20261215-world-scale-width-speed";
 import{PARAMETER_GROUPS,resolveSettings}from"./organisms/parameters.js?v=20261215-world-scale-width-speed";
@@ -47,7 +47,7 @@ function reset(){
    const angle=randomWorld(world)*Math.PI*2,radial=shape===0?Math.pow(randomWorld(world),.72):shape===1?.42+randomWorld(world)*.58:shape===2?Math.sqrt(randomWorld(world)):shape===3?Math.pow(randomWorld(world),.38):Math.pow(randomWorld(world),.9),distance=radial*radius,lobe=shape===4?1+.24*Math.sin(angle*5+rotation):shape===2?1+.2*Math.cos(angle*3+rotation):1,dx=Math.cos(angle)*distance*stretch*lobe,dy=Math.sin(angle)*distance/stretch*lobe,rx=dx*Math.cos(rotation)-dy*Math.sin(rotation),ry=dx*Math.sin(rotation)+dy*Math.cos(rotation);
    let x=Math.max(0,Math.min(worldW,center.x+rx)),y=Math.max(0,Math.min(worldH,center.y+ry));
    if(sampleEnvironment(habitat,x,y).water){const point=randomLandPoint();x=point.x;y=point.y}
-   const genome=createPlantGenome(()=>randomWorld(world)),plant=germinatePlant(x,y,genome,()=>randomWorld(world));
+   const guildId=PLANT_GUILD_IDS[Math.floor(randomWorld(world)*PLANT_GUILD_IDS.length)],genome=createPlantGenome(()=>randomWorld(world),null,guildId),plant=germinatePlant(x,y,genome,()=>randomWorld(world));
    plant.phenologyTicks=0;plant.age=180;plant.energy=.82;plant.nodes[0].age=180;
    const starterBranches=2+Math.floor(randomWorld(world)*3);
    for(let branch=0;branch<starterBranches;branch++){const angle=-Math.PI/2+(branch-(starterBranches-1)/2)*.72,length=4+randomWorld(world)*3;plant.nodes.push({id:plant.nextNodeId++,parent:0,x:Math.cos(angle)*length,y:Math.sin(angle)*length,length,angle,direction:branch,age:180,order:1,food:.9})}
