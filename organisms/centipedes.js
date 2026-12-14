@@ -206,6 +206,72 @@ export function sampleCentipedeTrail(trail, distance, spacing = 10) {
   return { x: a.x, y: a.y, angle: Math.atan2(a.y - b.y, a.x - b.x) };
 }
 
+
+/** Centi-derived collision power: mass, attack, damage and defence determine
+ * how much an organism yields when two articulated bodies make contact. */
+export function effectiveBodyPower(agent) {
+  const mass = Math.max(0.12, Number(agent?.mass) || 1);
+  const attack = Math.max(0.15, Number(agent?.traits?.attack) || 1);
+  const defence = Math.max(0.15, Number(agent?.traits?.defense) || 1);
+  const damage = Math.max(0.15, Number(agent?.traits?.damage) || 0.4);
+  const tier = Number(agent?.ascensionTier) || 0;
+  const tierMultiplier = tier >= 3 ? 1.85 : tier === 2 ? 1.35 : 1;
+  return {
+    offense: mass * (0.4 + attack * 0.65 + damage * 0.35) * tierMultiplier,
+    resistance: mass * (0.4 + defence * 0.75 + attack * 0.25) * tierMultiplier
+  };
+}
+
+export function impactDisplacementShare(actorPower, targetResistance) {
+  const a = Math.max(0.01, Number(actorPower) || 1);
+  const b = Math.max(0.01, Number(targetResistance) || 1);
+  const ap = a * a * Math.sqrt(a), bp = b * b * Math.sqrt(b);
+  return ap / (ap + bp);
+}
+
+export function ensureSegmentDisplacements(agent, count) {
+  if (!Array.isArray(agent.segDispX) || agent.segDispX.length !== count) {
+    const oldX = Array.isArray(agent.segDispX) ? agent.segDispX : [];
+    const oldY = Array.isArray(agent.segDispY) ? agent.segDispY : [];
+    agent.segDispX = Array.from({ length: count }, (_, i) => Number(oldX[i]) || 0);
+    agent.segDispY = Array.from({ length: count }, (_, i) => Number(oldY[i]) || 0);
+  }
+}
+
+function coupleSegmentDisplacement(body, hitIndex, dx, dy, transferBodyMotion = true) {
+  const points = body.points, count = points.length;
+  if (!count || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
+  const agent = body.agent;
+  ensureSegmentDisplacements(agent, count);
+  const span = Math.max(1.8, Math.min(6, count * 0.16));
+  const reach = Math.ceil(span * 2.5);
+  const maxDisplacement = Math.max(2.5, body.radius * 2.2);
+  for (let i = Math.max(1, hitIndex - reach); i <= Math.min(count - 1, hitIndex + reach); i++) {
+    const falloff = Math.exp(-Math.abs(i - hitIndex) / span);
+    const ox = dx * falloff, oy = dy * falloff;
+    points[i].x += ox;
+    points[i].y += oy;
+    agent.segDispX[i] = clamp((agent.segDispX[i] || 0) + ox * 0.72, -maxDisplacement, maxDisplacement);
+    agent.segDispY[i] = clamp((agent.segDispY[i] || 0) + oy * 0.72, -maxDisplacement, maxDisplacement);
+  }
+  if (transferBodyMotion && (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002)) {
+    const proximity = Math.max(0.18, 1 - hitIndex / Math.max(1, count) * 0.55);
+    const maxWaveVelocity = Math.max(2, body.radius * 0.95);
+    agent.waveVx = clamp((agent.waveVx || 0) + dx * 0.18 * proximity, -maxWaveVelocity, maxWaveVelocity);
+    agent.waveVy = clamp((agent.waveVy || 0) + dy * 0.18 * proximity, -maxWaveVelocity, maxWaveVelocity);
+  }
+}
+
+function shiftSegmentTrail(trail, dx, dy, tailShare = 0.65) {
+  if (!Array.isArray(trail) || !trail.length || (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6)) return;
+  const denominator = Math.max(1, trail.length - 1);
+  for (let i = 0; i < trail.length; i++) {
+    const share = 1 - (1 - tailShare) * (i / denominator);
+    trail[i].x += dx * share;
+    trail[i].y += dy * share;
+  }
+}
+
 // Build a distance-spaced articulated body and resolve segment/body contacts.
 // Sprite overlap is intentional: smaller body plates sit close together behind the larger head.
 export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0, terrainAt = null, projectToLand = null, terrainProjection = .72, dt = 1 } = {}) {
@@ -222,8 +288,18 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
       const point = sampleCentipedeTrail(trail, index * spacing);
       points.push({ x: point.x, y: point.y, angle: point.angle });
     }
+    // Persist impact deformation across ticks, with dt-stable exponential decay.
+    if (Array.isArray(agent.segDispX) && Array.isArray(agent.segDispY)) {
+      const limit = Math.min(count, agent.segDispX.length, agent.segDispY.length);
+      const decay = Math.pow(0.84, Math.max(0, Number(dt) || 0));
+      for (let i = 1; i < limit; i++) {
+        const ox = agent.segDispX[i] || 0, oy = agent.segDispY[i] || 0;
+        points[i].x += ox; points[i].y += oy;
+        agent.segDispX[i] = ox * decay; agent.segDispY[i] = oy * decay;
+      }
+    }
     agent.bodySegments = points;
-    bodies.push({ agent, points, radius, spacing, flexibility });
+    bodies.push({ agent, points, radius, spacing, flexibility, trail, preCollX: points[0].x, preCollY: points[0].y });
   }
 
   const parts = [];
@@ -244,7 +320,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     const gx = Math.floor(a.point.x / cell), gy = Math.floor(a.point.y / cell);
     for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
       for (const b of grid.get(`${x}:${y}`) || []) {
-        if (a === b || (a.agent === b.agent && Math.abs(a.index - b.index) <= 1)) continue;
+        if (a === b || (a.agent === b.agent && Math.abs(a.index - b.index) <= 2)) continue;
         const aid = `${a.agent.id}:${a.index}`, bid = `${b.agent.id}:${b.index}`;
         const pair = aid < bid ? `${aid}|${bid}` : `${bid}|${aid}`;
         if (pairs.has(pair)) continue;
@@ -255,20 +331,34 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
         if (distance >= minimum) continue;
         if (distance < 1e-5) { dx = .001; dy = 0; distance = .001; }
         const nx = dx / distance, ny = dy / distance, overlap = minimum - distance;
-        // Head contacts must move the authoritative head as well as the
-        // articulated point. The old zero head weight let two heads occupy
-        // the same coordinates indefinitely.
-        const invMassA = 1 / Math.max(.1, a.agent.mass || 1);
-        const invMassB = 1 / Math.max(.1, b.agent.mass || 1);
-        const headWeightA = a.index === 0 ? .7 : 1;
-        const headWeightB = b.index === 0 ? .7 : 1;
-        const weightA = invMassA * headWeightA, weightB = invMassB * headWeightB;
-        const total = weightA + weightB || 1;
-        const moveA = overlap * weightA / total, moveB = overlap * weightB / total;
-        a.point.x -= nx * moveA; a.point.y -= ny * moveA;
-        b.point.x += nx * moveB; b.point.y += ny * moveB;
-        if (a.index === 0) { a.agent.x = a.point.x; a.agent.y = a.point.y; }
-        if (b.index === 0) { b.agent.x = b.point.x; b.agent.y = b.point.y; }
+        const sameBody = a.agent === b.agent;
+        const powerA = effectiveBodyPower(a.agent), powerB = effectiveBodyPower(b.agent);
+        const speedA = Math.hypot(a.agent.vx || 0, a.agent.vy || 0);
+        const speedB = Math.hypot(b.agent.vx || 0, b.agent.vy || 0);
+        const driveA = powerA.offense * (0.78 + Math.min(1.3, speedA * 0.35));
+        const driveB = powerB.offense * (0.78 + Math.min(1.3, speedB * 0.35));
+        const shareA = sameBody ? 0.5 : impactDisplacementShare(driveB, powerA.resistance);
+        const shareB = sameBody ? 0.5 : impactDisplacementShare(driveA, powerB.resistance);
+        // Head plates are anchored to the authoritative organism position;
+        // body-segment contacts distribute deformation through neighbouring links.
+        const headWeightA = a.index === 0 ? 0.25 : 1;
+        const headWeightB = b.index === 0 ? 0.25 : 1;
+        const rawA = shareA * headWeightA, rawB = shareB * headWeightB;
+        const total = rawA + rawB || 1;
+        const coilScale = sameBody ? 0.58 : 1;
+        const moveA = overlap * rawA / total * coilScale;
+        const moveB = overlap * rawB / total * coilScale;
+        if (a.index === 0) { a.point.x -= nx * moveA; a.point.y -= ny * moveA; a.agent.x = a.point.x; a.agent.y = a.point.y; }
+        else coupleSegmentDisplacement(a, a.index, -nx * moveA, -ny * moveA, !sameBody && shareA > 0.02);
+        if (b.index === 0) { b.point.x += nx * moveB; b.point.y += ny * moveB; b.agent.x = b.point.x; b.agent.y = b.point.y; }
+        else coupleSegmentDisplacement(b, b.index, nx * moveB, ny * moveB, !sameBody && shareB > 0.02);
+        if (sameBody) {
+          if (overlap > 0.2) {
+            const spring = Math.min(0.8, overlap * 0.22);
+            a.agent.spin = (a.agent.spin || 0) + (((a.point.x - a.agent.x) * (-ny * spring) - (a.point.y - a.agent.y) * (-nx * spring)) * 0.008);
+          }
+          continue;
+        }
         // Contact-point velocity includes each body's angular motion. Resolve normal
         // impulse with mass, then Coulomb-like tangential friction and torque.
         const armA={x:a.point.x-a.agent.x,y:a.point.y-a.agent.y},armB={x:b.point.x-b.agent.x,y:b.point.y-b.agent.y};
@@ -343,6 +433,22 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
       }
     }
   }
+  // Keep the stored trail coherent with collision displacement, and refresh
+  // segment tangents after the constraint solve.
+  for (const body of bodies) {
+    const head = body.points[0];
+    const dx = head.x - body.preCollX, dy = head.y - body.preCollY;
+    if (Math.abs(dx) > 1e-4 || Math.abs(dy) > 1e-4) {
+      body.agent.x = head.x; body.agent.y = head.y;
+      shiftSegmentTrail(body.trail, dx, dy, 0.35);
+    }
+    for (let i = 1; i < body.points.length; i++) {
+      const previous = body.points[i - 1], point = body.points[i];
+      const tx = point.x - previous.x, ty = point.y - previous.y;
+      if (tx * tx + ty * ty > 1e-6) point.angle = Math.atan2(ty, tx);
+    }
+  }
+
   // Propagate collision energy as a damped travelling wave through the
   // articulated body. This is deterministic and bounded, and never changes
   // the authoritative head trajectory or the stored trail.
