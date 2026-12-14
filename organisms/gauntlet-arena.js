@@ -64,7 +64,8 @@ export function updateGauntletArena(world,arena,dt=1){
    const d=Math.hypot(a.x-geyser.x,a.y-geyser.y);
    if(d<geyser.radius+r){
     const falloff=1-d/(geyser.radius+r),damage=.00125*falloff*dt;
-    a.health=Math.max(0,(a.health??1)-damage);a.injury=Math.min(1,(a.injury||0)+damage*1.4);
+    if(a.kind==="centipede"&&Number.isFinite(a.hp)){a.hp=Math.max(0,a.hp-damage*Math.max(.01,a.maxHp||1));a.health=a.hp/Math.max(.01,a.maxHp||1)}else a.health=Math.max(0,(a.health??1)-damage);
+    a.injury=Math.min(1,(a.injury||0)+damage*1.4);
     const nx=(a.x-geyser.x)/(d||1),ny=(a.y-geyser.y)/(d||1);
     a.vx=(a.vx||0)+nx*.16*falloff;a.vy=(a.vy||0)+ny*.16*falloff;
     a.lastHazard="fire-geyser";
