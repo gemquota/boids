@@ -21,3 +21,41 @@ test('articulated trailing segments project away from water while retaining the 
 
 test('head-on articulated contacts separate both authoritative heads',()=>{const a={id:1,x:0,y:0,vx:1,vy:0,radius:5,mass:1,massScale:1,segments:1,traits:{bodyFlexibility:1},segmentTrail:[{x:0,y:0}]},b={id:2,x:7,y:0,vx:-1,vy:0,radius:5,mass:1,massScale:1,segments:1,traits:{bodyFlexibility:1},segmentTrail:[{x:7,y:0}]};updateCentipedeBodies([a,b],{iterations:1,tick:1});assert.ok(a.x<b.x);assert.ok(b.x-a.x>7);});
 test('segment impacts seed bounded travelling collision waves',()=>{const a={id:1,x:0,y:0,vx:1,vy:0,radius:5,mass:2,massScale:1,segments:5,traits:{bodyFlexibility:1},segmentTrail:Array.from({length:8},(_,i)=>({x:-i*3,y:0}))},b={id:2,x:0,y:2,vx:-1,vy:0,radius:5,mass:2,massScale:1,segments:5,traits:{bodyFlexibility:1},segmentTrail:Array.from({length:8},(_,i)=>({x:-i*3,y:2}))};updateCentipedeBodies([a,b],{iterations:1,tick:2});assert.ok((a.collisionWaves?.length||0)>0);assert.ok(a.collisionWaves.length<=8);});
+
+import { CONTACT_MATERIALS, combineContactMaterials, createContactRecord, solveContactImpulse } from '../organisms/contact-physics.js';
+
+test('shared contact records normalize normals and preserve contact metadata',()=>{
+ const c=createContactRecord({bodyA:4,bodyB:9,point:{x:12,y:7},normal:{x:3,y:4},penetration:2.5,tick:31,materialA:'chitin',materialB:'plantStem'});
+ assert.deepEqual(c.normal,{x:.6,y:.8});
+ assert.equal(c.bodyA,4);assert.equal(c.bodyB,9);assert.equal(c.tick,31);
+ assert.equal(c.penetration,2.5);assert.equal(c.materialA,'chitin');
+});
+
+test('contact material mixing produces bounded pair properties',()=>{
+ const mixed=combineContactMaterials('chitin','foliage');
+ assert.ok(mixed.restitution>=0&&mixed.restitution<=1);
+ assert.ok(mixed.friction>0&&mixed.friction<=2);
+ assert.ok(mixed.compliance>=CONTACT_MATERIALS.chitin.compliance);
+});
+
+test('shared impulse solver resolves normal and friction impulses with angular mass',()=>{
+ const c=createContactRecord({normal:{x:1,y:0},relativeVelocity:{x:-2,y:1},materialA:'chitin',materialB:'chitin'});
+ const result=solveContactImpulse(c,{relativeVelocity:{x:-2,y:1},leverA:{x:0,y:1},leverB:{x:0,y:-1},inverseMassA:1,inverseMassB:1,inverseInertiaA:1,inverseInertiaB:1,restitution:.28,friction:.32});
+ assert.ok(result.normalImpulse>0);
+ assert.ok(result.tangentImpulse<0);
+ assert.ok(Math.abs(result.tangentImpulse)<=result.normalImpulse*.32+1e-9);
+ assert.ok(result.impulse.x>0&&result.impulse.y<0);
+ assert.equal(c.normalImpulse,result.normalImpulse);
+});
+
+test('separating contacts do not create an impulse without penetration bias',()=>{
+ const c=createContactRecord({normal:{x:1,y:0},relativeVelocity:{x:2,y:0}});
+ const result=solveContactImpulse(c,{inverseMassA:1,inverseMassB:1});
+ assert.equal(result.normalImpulse,0);assert.equal(result.tangentImpulse,0);
+});
+
+test('penetration bias stabilizes shallow overlap without unbounded impulse',()=>{
+ const c=createContactRecord({normal:{x:1,y:0},penetration:1,relativeVelocity:{x:1,y:0}});
+ const result=solveContactImpulse(c,{inverseMassA:1,inverseMassB:1,penetrationBias:.025});
+ assert.ok(result.normalImpulse>0&&result.normalImpulse<.1);
+});

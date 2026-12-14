@@ -1,3 +1,4 @@
+import { createContactRecord, solveContactImpulse } from "./contact-physics.js";
 // Segment art follows a heritable three-stage morphology tree:
 // common base -> one of six branch forms -> one of six deeper variants.
 export const MORPHOLOGY_BRANCHES = Object.freeze([
@@ -274,30 +275,38 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
         const spinA=a.agent.spin||0,spinB=b.agent.spin||0;
         const avx=a.agent.vx-spinA*armA.y,avy=a.agent.vy+spinA*armA.x;
         const bvx=b.agent.vx-spinB*armB.y,bvy=b.agent.vy+spinB*armB.x;
-        const rvx=bvx-avx,rvy=bvy-avy,normalVelocity=rvx*nx+rvy*ny;
+        const rvx=bvx-avx,rvy=bvy-avy;
         const massA=Math.max(.05,(a.agent.mass||1)/Math.max(1,a.points.length)),massB=Math.max(.05,(b.agent.mass||1)/Math.max(1,b.points.length));
-        const invA=1/massA,invB=1/massB,leverA=armA.x*ny-armA.y*nx,leverB=armB.x*ny-armB.y*nx;
+        const invA=1/massA,invB=1/massB;
         const inertiaA=Math.max(.02,(a.agent.mass||1)*Math.max(4,a.points.length*a.radius*a.radius)/12),inertiaB=Math.max(.02,(b.agent.mass||1)*Math.max(4,b.points.length*b.radius*b.radius)/12);
-        const effective=invA+invB+leverA*leverA/inertiaA+leverB*leverB/inertiaB;
-        if(normalVelocity<0||overlap>0){
-          const restitution=.28,closingVelocity=Math.min(normalVelocity,-overlap*.025),j=-(1+restitution)*closingVelocity/Math.max(.0001,effective),ix=j*nx,iy=j*ny;
+        const contact=createContactRecord({
+          bodyA:a.agent.id,bodyB:b.agent.id,
+          point:{x:(a.point.x+b.point.x)*.5,y:(a.point.y+b.point.y)*.5},
+          normal:{x:nx,y:ny},penetration:overlap,
+          relativeVelocity:{x:rvx,y:rvy},tick,
+          materialA:"chitin",materialB:"chitin"
+        });
+        const solved=solveContactImpulse(contact,{
+          leverA:armA,leverB:armB,inverseMassA:invA,inverseMassB:invB,
+          inverseInertiaA:1/inertiaA,inverseInertiaB:1/inertiaB,
+          restitution:.28,friction:.32,penetrationBias:overlap*.025
+        });
+        const j=solved.normalImpulse,ix=solved.impulse.x,iy=solved.impulse.y;
+        if(j>0||Math.abs(solved.tangentImpulse)>1e-8){
           a.agent.vx-=ix*invA;a.agent.vy-=iy*invA;b.agent.vx+=ix*invB;b.agent.vy+=iy*invB;
           a.agent.spin=(a.agent.spin||0)-(armA.x*iy-armA.y*ix)/inertiaA;
           b.agent.spin=(b.agent.spin||0)+(armB.x*iy-armB.y*ix)/inertiaB;
-          const tx=-ny,ty=nx,tangentVelocity=rvx*tx+rvy*ty;
-          const friction=Math.max(-j*.32,Math.min(j*.32,-tangentVelocity/Math.max(.0001,invA+invB)));
-          const fx=friction*tx,fy=friction*ty;
-          a.agent.vx-=fx*invA;a.agent.vy-=fy*invA;b.agent.vx+=fx*invB;b.agent.vy+=fy*invB;
-          a.agent.spin=(a.agent.spin||0)-(armA.x*fy-armA.y*fx)/inertiaA;
-          b.agent.spin=(b.agent.spin||0)+(armB.x*fy-armB.y*fx)/inertiaB;
-          a.agent.lastImpact={x:a.point.x,y:a.point.y,impulse:j};b.agent.lastImpact={x:b.point.x,y:b.point.y,impulse:j};
+          const totalImpulse=Math.hypot(ix,iy);
+          a.agent.lastImpact={x:a.point.x,y:a.point.y,impulse:totalImpulse};
+          b.agent.lastImpact={x:b.point.x,y:b.point.y,impulse:totalImpulse};
+          a.agent.lastContact={...contact};b.agent.lastContact={...contact};
           // A real contact seeds a travelling deformation pulse at the struck
           // segment. It propagates down each articulated chain and decays.
           if(j>.025){
             const seedWave=(agent,index,sign)=>{agent.collisionWaves??=[];agent.collisionWaves.push({segment:index,nx:nx*sign,ny:ny*sign,amplitude:clamp(j*1.8,.12,2.8),age:0,phase:tick*.13});if(agent.collisionWaves.length>8)agent.collisionWaves.shift()};
             seedWave(a.agent,a.index,-1);seedWave(b.agent,b.index,1);
           }
-          if(j>.08){a.agent.impactFlash={x:a.point.x,y:a.point.y,impulse:j,tick};b.agent.impactFlash={x:b.point.x,y:b.point.y,impulse:j,tick}}
+          if(totalImpulse>.08){a.agent.impactFlash={x:a.point.x,y:a.point.y,impulse:totalImpulse,tick};b.agent.impactFlash={x:b.point.x,y:b.point.y,impulse:totalImpulse,tick}}
         }
       }
     }
