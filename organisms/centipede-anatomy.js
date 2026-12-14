@@ -86,6 +86,55 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
   return { legs, antennae, forcipules };
 }
 
+
+/** Apply bounded world-space stance traction. A planted foot keeps its world
+ * anchor until swing begins; anchor error produces a small translational and
+ * rotational impulse on the next integration step. */
+export function applyCentipedeFootTraction(agent, tick = 0, dt = 1, terrainAt = null) {
+  if (!agent || agent.dead || !agent.bodySegments?.length) {
+    if (agent) agent.footAnchors = null;
+    return { contacts: 0, force: 0 };
+  }
+  const count = Math.max(1, Math.min(128, Number(agent.segments) || agent.bodySegments.length));
+  if (!agent.footAnchors || agent.footAnchorSegments !== count) {
+    agent.footAnchors = Object.create(null);
+    agent.footAnchorSegments = count;
+  }
+  const anchors = agent.footAnchors;
+  const anatomy = centipedeAppendageGeometry(agent, tick);
+  let fx = 0, fy = 0, torque = 0, contacts = 0;
+  for (const leg of anatomy.legs) {
+    const key = leg.segment * 2 + (leg.side > 0 ? 1 : 0);
+    if (!leg.stance) { delete anchors[key]; continue; }
+    const tip = leg.points[3], c = Math.cos(leg.angle), s = Math.sin(leg.angle);
+    const x = leg.x + tip[0] * c - tip[1] * s;
+    const y = leg.y + tip[0] * s + tip[1] * c;
+    if (terrainAt?.(x, y)?.water) { delete anchors[key]; continue; }
+    let anchor = anchors[key];
+    if (!anchor) { anchors[key] = anchor = { x, y }; continue; }
+    const dx = anchor.x - x, dy = anchor.y - y;
+    const error = Math.hypot(dx, dy);
+    if (error < 0.015) continue;
+    const gain = clamp(Math.max(0, Number(dt) || 0) * 0.10, 0, 0.18);
+    let ix = dx * gain, iy = dy * gain;
+    const magnitude = Math.hypot(ix, iy);
+    if (magnitude > 0.42) { ix *= 0.42 / magnitude; iy *= 0.42 / magnitude; }
+    fx += ix; fy += iy;
+    torque += (x - agent.x) * iy - (y - agent.y) * ix;
+    contacts++;
+  }
+  if (contacts) {
+    const scale = 1 / contacts;
+    const impulseX = clamp(fx * scale, -0.32, 0.32);
+    const impulseY = clamp(fy * scale, -0.32, 0.32);
+    agent.vx = (Number(agent.vx) || 0) + impulseX;
+    agent.vy = (Number(agent.vy) || 0) + impulseY;
+    agent.spin = clamp((Number(agent.spin) || 0) + torque * scale * 0.0008, -0.12, 0.12);
+    return { contacts, force: Math.hypot(impulseX, impulseY) };
+  }
+  return { contacts: 0, force: 0 };
+}
+
 function strokePolyline(ctx, points) {
   if (!points?.length) return;
   ctx.beginPath();
