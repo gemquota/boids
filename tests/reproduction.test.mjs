@@ -42,7 +42,7 @@ test("courtship, conception and gestation preserve the sire's genome if he dies 
   assert.equal(mother.pregnancy.fatherSnapshot.genome, "paternal-genome");
 
   father.dead = true;
-  for (let tick = 181; tick <= 1081; tick++) {
+  for (let tick = 181; tick <= 1800; tick++) {
     simulation.tick = tick;
     updateReproduction(simulation, 1, {
       random: () => 0.25,
