@@ -310,7 +310,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     const count = Math.max(1, Math.min(128, Number(agent.segments) || 1));
     const radius = Math.max(1.5, (agent.phenotype?.radius || agent.radius || 2) * (agent.massScale || 1));
     const flexibility = clamp(Number(agent.traits?.bodyFlexibility ?? 1), 0.4, 1.8);
-    const spacing = radius * .56;
+    const spacing = radius * .56 * clamp(Number(agent.segmentSpacingScale ?? 1), .25, 1.5);
     const trail = agent.segmentTrail?.length ? agent.segmentTrail : [{ x: agent.x, y: agent.y }];
     const points = [{ x: agent.x, y: agent.y, angle: Math.atan2(agent.vy || 0, agent.vx || 1) }];
     for (let index = 1; index < count; index++) {
