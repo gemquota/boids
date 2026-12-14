@@ -238,7 +238,7 @@ export function ensureSegmentDisplacements(agent, count) {
   }
 }
 
-function coupleSegmentDisplacement(body, hitIndex, dx, dy, transferBodyMotion = true) {
+export function coupleSegmentDisplacement(body, hitIndex, dx, dy, transferBodyMotion = true) {
   const points = body.points, count = points.length;
   if (!count || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
   const agent = body.agent;
