@@ -19,7 +19,8 @@ test("arena is mirrored with four adhesive arms and an open centre",()=>{
  assert.ok(a.walls.every(w=>w.thickness>=3));
  assert.ok(a.fruit.every(p=>p.x>.1*a.width&&p.x<.9*a.width&&p.y>.1*a.height&&p.y<.9*a.height));
  assert.equal(a.fruit.length,4);
- for(let i=0;i<2;i++){const p=a.sticky[i],q=a.sticky[i+2];assert.equal(p.w,q.w);assert.equal(p.h,q.h)}
+ assert.equal(a.sticky[0].w,a.sticky[1].w);assert.equal(a.sticky[0].h,a.sticky[1].h);
+ assert.equal(a.sticky[2].w,a.sticky[3].w);assert.equal(a.sticky[2].h,a.sticky[3].h);
 });
 
 test("sticky mats reduce motion and geysers damage nearby organisms",()=>{
