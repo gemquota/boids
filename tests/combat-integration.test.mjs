@@ -34,3 +34,17 @@ test("same-sex rivals can initiate mating conflict around an active courtship", 
   assert.equal(rival.combatIntent?.targetId, female.id);
   assert.equal(female.combatIntent?.motive, "mating");
 });
+
+
+test("jaw latch sync safely releases malformed mirrored latch records", async () => {
+  const { updateCombat } = await import("../organisms/predation.js");
+  const organism = {
+    x: 40, y: 40, vx: 0, vy: 0, mass: 1, radius: 3, health: 1,
+    energy: 1, dead: false, traits: {}, jawLatch: {
+      targetId: undefined, remaining: 8, initiator: true, mode: "grip"
+    }
+  };
+  const world = { agents: [organism], width: 100, height: 100, tick: 1, meatChunks: [] };
+  assert.doesNotThrow(() => updateCombat(world, 1, { random: () => 0.5 }));
+  assert.equal(organism.jawLatch, null);
+});
