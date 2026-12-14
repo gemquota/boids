@@ -48,7 +48,7 @@ export function updateGauntletArena(world,arena,dt=1){
   if(a.dead)continue;
   const r=Math.max(2,(a.radius||3)*(a.massScale||1)*.72);
   a.x=clamp(a.x,r,arena.width-r);a.y=clamp(a.y,r,arena.height-r);
-  a.gauntletSticky=arena.sticky.some(p=>inside(p,a.x,a.y));
+  const sticky=arena.sticky.some(p=>inside(p,a.x,a.y));if(sticky&&!a.gauntletSticky){a.vx=(a.vx||0)*.25;a.vy=(a.vy||0)*.25}a.gauntletSticky=sticky;
   a.hiddenInGrass=arena.grass.some(p=>inside(p,a.x,a.y));
   for(const wall of arena.walls)collideWall(a,wall);
   for(const ravine of arena.ravines){
