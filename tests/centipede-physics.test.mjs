@@ -59,3 +59,45 @@ test('penetration bias stabilizes shallow overlap without unbounded impulse',()=
  const result=solveContactImpulse(c,{inverseMassA:1,inverseMassB:1,penetrationBias:.025});
  assert.ok(result.normalImpulse>0&&result.normalImpulse<.1);
 });
+
+
+import { effectiveBodyPower, impactDisplacementShare, ensureSegmentDisplacements, coupleSegmentDisplacement } from '../organisms/centipedes.js';
+
+test('collision power reflects mass, attack, damage and defence traits',()=>{
+ const light=effectiveBodyPower({mass:1,traits:{attack:.3,defense:.3,damage:.2}});
+ const heavy=effectiveBodyPower({mass:4,traits:{attack:1.8,defense:1.8,damage:1.5}});
+ assert.ok(heavy.offense>light.offense);
+ assert.ok(heavy.resistance>light.resistance);
+});
+
+test('impact displacement share favours stronger attackers but remains bounded',()=>{
+ const strong=impactDisplacementShare(8,2);
+ const weak=impactDisplacementShare(2,8);
+ assert.ok(strong>.5&&strong<1);
+ assert.ok(weak<.5&&weak>0);
+ assert.ok(Math.abs(strong+weak-1)<1e-9);
+});
+
+test('segment impact deformation spreads locally and decays through a persistent displacement buffer',()=>{
+ const agent={segments:9};
+ const points=Array.from({length:9},(_,i)=>({x:0,y:i*4}));
+ const body={agent,points,radius:4};
+ coupleSegmentDisplacement(body,4,2,-1,false);
+ assert.ok(points[4].x>points[3].x);
+ assert.ok(points[4].x>points[5].x);
+ assert.ok(agent.segDispX[4]>agent.segDispX[3]);
+ assert.ok(agent.segDispX[4]>0);
+ ensureSegmentDisplacements(agent,11);
+ assert.equal(agent.segDispX.length,11);
+ assert.ok(agent.segDispX[4]>0);
+});
+
+test('segment impact deformation does not immediately translate the head for a tail strike',()=>{
+ const agent={segments:12};
+ const points=Array.from({length:12},(_,i)=>({x:0,y:i*4}));
+ const body={agent,points,radius:4};
+ coupleSegmentDisplacement(body,10,1,0,true);
+ assert.equal(points[0].x,0);
+ assert.ok(points[10].x>0);
+ assert.ok(Math.abs(agent.waveVx)>0);
+});
