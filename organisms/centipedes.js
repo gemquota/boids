@@ -144,8 +144,23 @@ export function inheritCentipedeMorphology(first = {}, second = {}, random = Mat
   return { branch, form, variant, apex };
 }
 
+export const CENTIPEDE_STAGE_SEGMENT_LIMITS=Object.freeze({
+  hatchling:Object.freeze([1,8]), juvenile:Object.freeze([8,16]),
+  subadult:Object.freeze([16,32]), adult:Object.freeze([32,48]),
+  greater:Object.freeze([48,64]), elder:Object.freeze([64,128]),
+  ancient:Object.freeze([128,256])
+});
+
+export function developmentalSegmentCount(stage="hatchling", progress=0, traits={}) {
+  const [minimum,maximum]=CENTIPEDE_STAGE_SEGMENT_LIMITS[stage]||CENTIPEDE_STAGE_SEGMENT_LIMITS.ancient;
+  const efficiency=clamp(Number(traits.segmentGrowth??1)*Number(traits.segmentCount??1)*Number(traits.growthEfficiency??1)*Number(traits.maturationRate??1),.35,2.5);
+  const ageProgress=clamp(Number(progress)||0,0,1);
+  const shapedProgress=Math.pow(ageProgress,1/efficiency);
+  return Math.max(minimum,Math.min(maximum,minimum+Math.floor((maximum-minimum)*shapedProgress+1e-9)));
+}
+
 export function centipedeSegmentCount(mass = 0.7) {
-  return Math.max(1, Math.min(128, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
+  return Math.max(1, Math.min(256, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
 }
 
 // Growth combines food availability, physical condition, age and inherited
