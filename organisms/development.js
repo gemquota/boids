@@ -32,7 +32,7 @@ export function updateDevelopment(agent,dt=1){
   const stageMultiplier=1.75;
   let completed=1;
   for(let i=0;i<index;i++)completed*=stageMultiplier;
-  const currentMultiplier=stage==="ancient"?2:1+(stageMultiplier-1)*agent.developmentProgress;
+  const currentMultiplier=stage==="ancient"?1+agent.developmentProgress:1+(stageMultiplier-1)*agent.developmentProgress;
   agent.juvenileScale=base*completed*currentMultiplier;
   agent.developmentGrowthCap=base*completed*(stage==="ancient"?2:stageMultiplier);
  }
