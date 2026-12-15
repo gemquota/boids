@@ -55,7 +55,8 @@ test('dead organisms do not produce active appendage geometry', () => {
 
 test('new anatomy genes are appended without shifting existing chromosome trait loci', () => {
   assert.equal(TRAIT_KEYS.indexOf('aggression'), 8);
-  assert.deepEqual(TRAIT_KEYS.slice(-3), ['legLength', 'antennaLength', 'bodyFlexibility']);
+  assert.deepEqual(TRAIT_KEYS.slice(34, 37), ['legLength', 'antennaLength', 'bodyFlexibility']);
+  assert.deepEqual(TRAIT_KEYS.slice(37), ['bodyLength','bodyWidth','bodyHeight','segmentCount','segmentSize','segmentUniformity','segmentSpacing','headSize','tailLength','exoskeletonThickness','armourCoverage','growthEfficiency','maturationRate','developmentalFlexibility','regionalGrowth']);
 });
 
 test('metachronal gait has a planted stance and lifted recovery swing',()=>{
