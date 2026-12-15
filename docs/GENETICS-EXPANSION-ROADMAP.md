@@ -31,11 +31,11 @@ Hatchlings grow from half the reference body scale to 1x. Juvenile through Elder
 
 1. Stable gene identities, categories, ranges, visibility and legacy mappings. (Registry foundation.)
 2. Gene-state validation, inheritance compatibility and chromosome-safe adapters.
-3. Body-proportion and segment architecture genes.
-4. Appendage and locomotion morphology genes.
+3. Body-proportion and segment architecture genes. (Initial subset active in Pass 6.)
+4. Appendage and locomotion morphology genes. (Current pass activates leg count, thickness, curvature and spacing.)
 5. Combat, armour, attack and defence morphology genes.
 6. Lifecycle-aware growth and visible morphology expression. (Current integration slice.)
-7. Sensory anatomy and antenna/eye variation.
+7. Sensory anatomy and antenna/eye variation. (Current pass activates antenna thickness, eye count and eye size.)
 8. Surface appearance: pigments, patterns, texture, iridescence and bioluminescence.
 9. Physiology, metabolic allocation, growth costs and regeneration.
 10. Reproductive morphology, dimorphism, egg and brood traits.
@@ -46,3 +46,11 @@ Hatchlings grow from half the reference body scale to 1x. Juvenile through Elder
 15. Lineage telemetry, controlled selection experiments and save/replay validation.
 
 This list is a staged implementation sequence, not a claim that every listed gene is already active. A gene is active only when it affects the live phenotype or a live mechanic and has tests for its effect.
+
+## Pass 7 active gene set
+
+- Locomotion: `legCount`, `legThickness`, `legCurvature`, `legSpacing`.
+- Sensory anatomy: `antennaThickness`, `eyeCount`, `eyeSize`.
+- Leg count changes the number of paired appendages per trunk segment (one or two pairs per side).
+- Eye count changes paired eye structures; eye size and antenna thickness alter rendered geometry.
+- These are inherited traits and are clamped by their registry ranges. Existing locomotion timing and stage ceilings are unchanged.
