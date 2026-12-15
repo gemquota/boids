@@ -39,7 +39,15 @@ const LEGACY_META = Object.freeze({
   parasitism: ["interaction", "direct"], grooming: ["behaviour", "indirect"],
   tolerance: ["behaviour", "indirect"], symbiosis: ["ecology", "conditional"],
   legLength: ["locomotion", "direct"], antennaLength: ["sensory", "direct"],
-  bodyFlexibility: ["morphology", "direct"]
+  bodyFlexibility: ["morphology", "direct"],
+  bodyLength: ["morphology", "direct"], bodyWidth: ["morphology", "direct"],
+  bodyHeight: ["morphology", "direct"], segmentCount: ["morphology", "direct"],
+  segmentSize: ["morphology", "direct"], segmentUniformity: ["morphology", "direct"],
+  segmentSpacing: ["morphology", "direct"], headSize: ["morphology", "direct"],
+  tailLength: ["morphology", "direct"], exoskeletonThickness: ["appearance", "direct"],
+  armourCoverage: ["appearance", "direct"], growthEfficiency: ["physiology", "conditional"],
+  maturationRate: ["physiology", "conditional"], developmentalFlexibility: ["regulation", "modifier"],
+  regionalGrowth: ["morphology", "direct"]
 });
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
