@@ -379,13 +379,17 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   }
 
   const parts = [];
+  for (const body of bodies) {
+    body.power = effectiveBodyPower(body.agent);
+    body.speed = Math.hypot(body.agent.vx || 0, body.agent.vy || 0);
+  }
   for (const body of bodies) for (let index = 0; index < body.points.length; index++) {
     const point = body.points[index];
     const uniformity=clamp(Number(body.agent.phenotype?.segmentUniformity??.85),.1,1);
     const regional=clamp(Number(body.agent.phenotype?.regionalGrowth??1),0,2);
     const wave=1+Math.sin(index*.37+(Number(body.agent.id)||0)*.13)*(1-uniformity)*.08*regional;
     const taper=(.94-.20*(index/Math.max(1,body.points.length-1)))*wave;
-    parts.push({ ...body, point, index, radius: body.radius * taper * (index ? .24 : .9) });
+    parts.push({ body, agent: body.agent, points: body.points, trail: body.trail, point, index, partIndex: parts.length, radius: body.radius * taper * (index ? .24 : .9) });
   }
   const cell = Math.max(12, cellSize), grid = new Map();
   const key = (x, y) => `${Math.floor(x / cell)}:${Math.floor(y / cell)}`;
@@ -394,16 +398,13 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(part);
   }
-  const pairs = new Set();
   for (const a of parts) {
     const gx = Math.floor(a.point.x / cell), gy = Math.floor(a.point.y / cell);
     for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
       for (const b of grid.get(`${x}:${y}`) || []) {
-        if (a === b || (a.agent === b.agent && Math.abs(a.index - b.index) <= 2)) continue;
-        const aid = `${a.agent.id}:${a.index}`, bid = `${b.agent.id}:${b.index}`;
-        const pair = aid < bid ? `${aid}|${bid}` : `${bid}|${aid}`;
-        if (pairs.has(pair)) continue;
-        pairs.add(pair);
+        // Each unordered pair is visited exactly once by its stable part index.
+        // This avoids allocating pair-key strings and a large Set every tick.
+        if (b.partIndex <= a.partIndex || (a.agent === b.agent && Math.abs(a.index - b.index) <= 2)) continue;
         let dx = b.point.x - a.point.x, dy = b.point.y - a.point.y;
         let distance = Math.hypot(dx, dy);
         const minimum = a.radius + b.radius;
@@ -411,11 +412,9 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
         if (distance < 1e-5) { dx = .001; dy = 0; distance = .001; }
         const nx = dx / distance, ny = dy / distance, overlap = minimum - distance;
         const sameBody = a.agent === b.agent;
-        const powerA = effectiveBodyPower(a.agent), powerB = effectiveBodyPower(b.agent);
-        const speedA = Math.hypot(a.agent.vx || 0, a.agent.vy || 0);
-        const speedB = Math.hypot(b.agent.vx || 0, b.agent.vy || 0);
-        const driveA = powerA.offense * (0.78 + Math.min(1.3, speedA * 0.35));
-        const driveB = powerB.offense * (0.78 + Math.min(1.3, speedB * 0.35));
+        const powerA = a.body.power, powerB = b.body.power;
+        const driveA = powerA.offense * (0.78 + Math.min(1.3, a.body.speed * 0.35));
+        const driveB = powerB.offense * (0.78 + Math.min(1.3, b.body.speed * 0.35));
         const shareA = sameBody ? 0.5 : impactDisplacementShare(driveB, powerA.resistance);
         const shareB = sameBody ? 0.5 : impactDisplacementShare(driveA, powerB.resistance);
         // Head plates are anchored to the authoritative organism position;
