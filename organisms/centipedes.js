@@ -349,7 +349,10 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   const parts = [];
   for (const body of bodies) for (let index = 0; index < body.points.length; index++) {
     const point = body.points[index];
-    const uniformity=clamp(Number(body.agent.phenotype?.segmentUniformity??.85),.1,1);\n    const regional=clamp(Number(body.agent.phenotype?.regionalGrowth??1),0,2);\n    const wave=1+Math.sin(index*.37+(Number(body.agent.id)||0)*.13)*(1-uniformity)*.08*regional;\n    const taper=(.94-.20*(index/Math.max(1,body.points.length-1)))*wave;
+    const uniformity=clamp(Number(body.agent.phenotype?.segmentUniformity??.85),.1,1);
+    const regional=clamp(Number(body.agent.phenotype?.regionalGrowth??1),0,2);
+    const wave=1+Math.sin(index*.37+(Number(body.agent.id)||0)*.13)*(1-uniformity)*.08*regional;
+    const taper=(.94-.20*(index/Math.max(1,body.points.length-1)))*wave;
     parts.push({ ...body, point, index, radius: body.radius * taper * (index ? .24 : .9) });
   }
   const cell = Math.max(12, cellSize), grid = new Map();
