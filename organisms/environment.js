@@ -12,7 +12,7 @@ export const ENVIRONMENT_PRESETS=Object.freeze({
 });
 const mainY=x=>.5+.13*Math.sin(x*7.4)+.07*Math.sin(x*17.1);
 const tributaryY=(index,x)=>index===0?.16+.42*x+.035*Math.sin(x*13):index===1?.86-.31*x+.03*Math.sin(x*11+1.4):index===2?.28+.16*Math.sin(x*8):.72-.2*x+.025*Math.sin(x*15+2);
-export function dawnClock(dayLength=28800){return Math.max(0,Number(dayLength)||28800)*.25}
+export function dawnClock(dayLength=7200){return Math.max(0,Number(dayLength)||7200)*.25}
 export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="temperate",nightCooling=.42}={}){
  const profile=ENVIRONMENT_PRESETS[preset]||ENVIRONMENT_PRESETS.temperate;
  let state=seed>>>0;const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
@@ -40,7 +40,7 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
  const starts=[.16,.86,.32,.72],merges=[.48,.69,.84,.58],curves=[.08,-.09,.055,-.045];
  for(let index=0;index<profile.tributaries;index++){const path=[],start=starts[index],merge=merges[index],curve=curves[index];for(let i=0;i<=48;i++){const t=i/48,x=.12+(merge-.12)*t,y=start+(mainY(merge)-start)*t+Math.sin(t*Math.PI)*curve+.025*Math.sin(t*8*Math.PI+start*12)*(1-t);if(isLand(x,y))path.push({x:x*width,y:y*height})}if(path.length>1)tributaries.push(path)}
   const clouds=Array.from({length:36},(_,id)=>({id,x:random()*width,y:random()*height,vx:(.08+random()*.16)*(random()<.5?-1:1),scale:.7+random()*1.4,moisture:.35+random()*.6}));
- return{version:4,preset,width,height,cols,rows,fields,river,tributaries,lakes,clouds,seed,state,clock:0,dayLength:14400,nightCooling,seasonLength:72000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};
+ return{version:4,preset,width,height,cols,rows,fields,river,tributaries,lakes,clouds,seed,state,clock:0,dayLength:7200,nightCooling,seasonLength:36000,season:0,day:0,year:0,coastWidth,coastDepth,coastline};
 }
 export function sampleEnvironment(env,x,y){
  // Agent coordinates can briefly become non-finite during recovery from an invalid
@@ -52,7 +52,7 @@ export function sampleEnvironment(env,x,y){
  const gx=clamp(Math.floor(px/width*cols),0,cols-1),gy=clamp(Math.floor(py/height*rows),0,rows-1);
  const f=env.fields[gy*cols+gx]||env.fields.find(Boolean)||{elevation:.5,latitude:0,water:false,baseTemperature:.5,baseMoisture:.4,temperature:.5,moisture:.4,nutrients:.3,light:.5};
  const latitude=Number.isFinite(f.latitude)?f.latitude:0,baseTemperature=Number.isFinite(f.baseTemperature)?f.baseTemperature:.5;
- const season=Number.isFinite(env.season)?env.season:0,clock=Number.isFinite(env.clock)?env.clock:0,dayLength=Number.isFinite(env.dayLength)&&env.dayLength>0?env.dayLength:28800;
+ const season=Number.isFinite(env.season)?env.season:0,clock=Number.isFinite(env.clock)?env.clock:0,dayLength=Number.isFinite(env.dayLength)&&env.dayLength>0?env.dayLength:7200;
  const seasonIndex=Math.floor(season)%4,dayPhase=(clock%dayLength)/dayLength,solar=Math.max(0,Math.sin((dayPhase-.25)*Math.PI*2));
  const seasonal=Math.sin(seasonIndex*Math.PI/2)*(.08+.16*latitude),temperature=clamp(baseTemperature+seasonal-(1-solar)*(Number.isFinite(env.nightCooling)?env.nightCooling:.42),0,1);
  return{...f,latitude,temperature,light:solar*(1-latitude*.25),daylight:solar,season,day:Number.isFinite(env.day)?env.day:0,year:Number.isFinite(env.year)?env.year:0};
