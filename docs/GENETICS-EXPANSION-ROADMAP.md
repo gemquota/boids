@@ -14,7 +14,7 @@ The simulated day is 7,200 ticks (six real minutes at 20 ticks/sec). Lifecycle b
 | Adult | 30–60 min | 36,000–71,999 | 32–48 | 3.375x |
 | Greater | 60–120 min | 72,000–143,999 | 48–64 | 5.0625x |
 | Elder | 120–240 min | 144,000–287,999 | 64–128 | 7.59375x |
-| Ancient | 240–480 min growth window | 288,000–575,999 growth interval | 128–256 | 15.1875x |
+| Ancient | 240–480 min growth window | 288,000–575,999 growth interval | 128–768 (maximum-length gene) | 15.1875x |
 
 Hatchlings grow from half the reference body scale to 1x. Juvenile through Elder each add 50% relative to the preceding stage maximum. Ancient doubles its size at entry over its 240-minute growth window. Reaching the Ancient size or segment ceiling does not itself kill the organism.
 
