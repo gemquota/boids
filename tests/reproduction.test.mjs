@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { updateReproduction } from "../organisms/reproduction.js";
+import { updateDevelopment } from "../organisms/development.js";
 
 function organism(id, sex, overrides = {}) {
   return {
@@ -212,4 +213,69 @@ test("completed nest shelter reduces environmental egg viability loss and orphan
  updateReproduction(sheltered,10,{environmentAt:harsh,random:()=>.5});
  assert.ok(sheltered.nests[0].eggs[0].viability>exposed.nests[0].eggs[0].viability);
  assert.equal(sheltered.nests[0].constructionProgress,1);
+});
+
+test("reproductive genes alter egg structure, nest protection, and infant attachment",()=>{
+ const mother=organism(1,"female",{pregnancy:{fatherId:2,remaining:0,clutchSize:2},traits:{eggSize:1.8,eggshellThickness:1.7,infantAttachment:1.8,nestDefence:2,eggProtection:2}});
+ const father=organism(2,"male",{traits:{nestConstruction:1.8}});
+ const simulation=world([mother,father]);
+ updateReproduction(simulation,1,{random:()=>.25,environmentAt:()=>({temperature:.7,moisture:.7}),inheritTraits:(a)=>({...a})});
+ const nest=simulation.nests[0];
+ assert.equal(nest.eggs.length,2);
+ assert.ok(nest.eggs.every(egg=>egg.size===1.8&&egg.shellThickness===1.7));
+ assert.ok(nest.eggs.every(egg=>egg.incubationDuration>450));
+ for(let tick=0;tick<1000;tick++){simulation.tick++;updateReproduction(simulation,1,{random:()=>.25,environmentAt:()=>({temperature:.7,moisture:.7}),inheritTraits:(a)=>({...a})})}
+ const infants=simulation.agents.filter(a=>a.infantStage);
+ assert.ok(infants.length>0);
+ assert.ok(infants.every(child=>child.infantUntil===1296));
+});
+
+
+test("reproductive longevity extends the adult breeding window", () => {
+  const female = organism(1, "female", { age: 20000, traits: { reproductiveLongevity: 2 } });
+  const male = organism(2, "male", { age: 20000, x: 108, traits: { reproductiveLongevity: 2 } });
+  const simulation = world([female, male]);
+  updateReproduction(simulation, 1, { random: () => 0.25 });
+  assert.equal(female.matePartner, male.id);
+  assert.equal(male.matePartner, female.id);
+});
+
+test("low fertilisation efficiency can prevent conception after courtship", () => {
+  const female = organism(1, "female", { matePartner: 2, courtshipProgress: 180, traits: { fertilisationEfficiency: 0.1 } });
+  const male = organism(2, "male", { x: 108, matePartner: 1, courtshipProgress: 180, traits: { fertilisationEfficiency: 0.1 } });
+  const simulation = world([female, male]);
+  updateReproduction(simulation, 1, { random: () => 0.99 });
+  assert.equal(female.pregnancy ?? null, null);
+  assert.equal(male.pregnancy ?? null, null);
+  assert.equal(female.reproductiveCooldown, 90);
+  assert.equal(male.reproductiveCooldown, 90);
+});
+
+test("juvenile growth and sexual dimorphism alter expressed growth without mutating inherited traits", () => {
+  const ordinary = organism(1, "female", { age: 1000, parents: [20, 21], juvenileScale: 0.3 });
+  const enhanced = organism(2, "male", { age: 1000, parents: [22, 23], juvenileScale: 0.3, sexExpression: 1.1, traits: { juvenileGrowth: 2 } });
+  updateDevelopment(ordinary, 1);
+  updateDevelopment(enhanced, 1);
+  assert.ok(enhanced.juvenileScale > ordinary.juvenileScale);
+  assert.equal(enhanced.traits.juvenileGrowth, 2);
+  assert.equal(enhanced.sexExpression, 1.1);
+});
+
+
+test("egg protection reduces viability loss even before the nest is constructed", () => {
+  const make = protection => {
+    const mother = organism(1, "female", { dead: true, traits: { eggProtection: protection } });
+    const father = organism(2, "male", { dead: true });
+    const simulation = world([mother, father]);
+    simulation.nests = [{ id: 1, x: 100, y: 100, motherId: 1, fatherId: 2,
+      motherSnapshot: mother, fatherSnapshot: father, constructionProgress: 0, coverage: 0,
+      eggs: [{ id: 1, incubationAge: 0, incubationDuration: 10000, viability: 1 }] }];
+    return simulation;
+  };
+  const unprotected = make(0);
+  const protectedNest = make(2);
+  const harsh = () => ({ temperature: 0, moisture: 0 });
+  updateReproduction(unprotected, 10, { environmentAt: harsh, random: () => 0.5 });
+  updateReproduction(protectedNest, 10, { environmentAt: harsh, random: () => 0.5 });
+  assert.ok(protectedNest.nests[0].eggs[0].viability > unprotected.nests[0].eggs[0].viability);
 });

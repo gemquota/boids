@@ -7,7 +7,7 @@ import {
 } from "../organisms/gene-registry.js";
 
 test("gene registry has stable unique identifiers and valid metadata", () => {
-  assert.equal(GENE_REGISTRY_VERSION, 6);
+  assert.equal(GENE_REGISTRY_VERSION, 7);
   assert.equal(new Set(GENE_IDS).size, GENE_IDS.length);
   assert.ok(GENE_IDS.length >= 150, `expected broad catalogue, got ${GENE_IDS.length}`);
   for (const gene of GENE_DEFINITIONS) {
@@ -46,7 +46,7 @@ test("registry extension preserves all legacy regulator target indices", () => {
   assert.deepEqual(TRAIT_KEYS.slice(legacy.length), [
     "bodyLength","bodyWidth","bodyHeight","segmentCount","segmentSize","segmentUniformity",
     "segmentSpacing","headSize","tailLength","exoskeletonThickness","armourCoverage",
-    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth","legCount","legThickness","legCurvature","legSpacing","antennaThickness","eyeCount","eyeSize","pigmentSaturation","pigmentLightness","pigmentContrast","patternComplexity","stripeDensity","spotDensity","countershading","iridescence","bioluminescence","fluorescence","warningColour","camouflage","seasonalColourShift","maximumLength","metabolicEfficiency","maintenanceEfficiency","locomotorEfficiency","repairEfficiency","regenerationRate","regenerationCapacity","energyReserve","reproductiveInvestment"
+    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth","legCount","legThickness","legCurvature","legSpacing","antennaThickness","eyeCount","eyeSize","pigmentSaturation","pigmentLightness","pigmentContrast","patternComplexity","stripeDensity","spotDensity","countershading","iridescence","bioluminescence","fluorescence","warningColour","camouflage","seasonalColourShift","maximumLength","metabolicEfficiency","maintenanceEfficiency","locomotorEfficiency","repairEfficiency","regenerationRate","regenerationCapacity","energyReserve","reproductiveInvestment","mateSelectivity","geneticCompatibility","fertilisationEfficiency","eggSize","eggshellThickness","eggProtection","broodSynchrony","juvenileGrowth","juvenileIndependence","infantAttachment","broodCohesion","reproductiveLongevity","sexualDimorphism","nestConstruction","nestDefence","offspringRecognition","geneticDiversityPreference"
   ]);
 });
 
@@ -108,4 +108,15 @@ test("reroll and synergy genes expose the specified modifier ranges", () => {
   assert.deepEqual([getGeneDefinition("reroll_attack_defence").min, getGeneDefinition("reroll_attack_defence").max], [0.5, 2]);
   assert.equal(getGeneDefinition("synergy_apex_pursuit_predator").status, "latent");
   assert.equal(getGeneDefinition("synergy_apex_pursuit_predator").category, "synergy");
+});
+
+
+test("Pass 10 reproductive genes are active, inherited traits with phenotype metadata", () => {
+  const genes = ["mate_selectivity","genetic_compatibility","fertilisation_efficiency","egg_size","eggshell_thickness","egg_protection","brood_synchrony","juvenile_growth","juvenile_independence","infant_attachment","brood_cohesion","reproductive_longevity","sexual_dimorphism","nest_construction","nest_defence","offspring_recognition","genetic_diversity_preference"];
+  for (const id of genes) assert.equal(getGeneDefinition(id).status, "active", id);
+  const p = phenotype({ eggSize: 1.8, juvenileGrowth: 1.7, reproductiveLongevity: 1.9, nestDefence: 1.8 });
+  assert.equal(p.physiology.eggSize, 1.8);
+  assert.equal(p.physiology.juvenileGrowth, 1.7);
+  assert.equal(p.physiology.reproductiveLongevity, 1.9);
+  assert.equal(p.physiology.nestDefence, 1.8);
 });

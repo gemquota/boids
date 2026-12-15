@@ -1,7 +1,7 @@
 import{createWorld,stepWorld,resizeWorld,randomWorld}from"./core/simulation.js?v=20261215-world-scale-width-speed";
 import{createFusionScenarioSuite,createMaximumCentipedeArenaScenario,createCustomGauntletScenario,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave,ensureRuntimeWorldShape}from"./core/scenarios.js?v=20261216-two-ancients";
 import{createHabitat,updateEcology}from"./organisms/ecology.js?v=20261215-world-scale-width-speed";
-import{inheritTraits,expressChromosome}from"./organisms/genetics.js?v=20261215-appendage-sensory";
+import{inheritTraits,expressChromosome}from"./organisms/genetics.js?v=20261216-pass10-reproductive-genetics";
 import{summarize}from"./labs/observatory.js?v=20261215-world-scale-width-speed";
 import{analyzePopulation,analyzeLineage}from"./labs/analysis.js?v=20261215-world-scale-width-speed";
 import{createKinshipIndex,summarizeKinship}from"./organisms/kinship.js?v=20261215-world-scale-width-speed";
@@ -10,7 +10,7 @@ import{speciesSharedFitness}from"./organisms/selection.js?v=20261215-world-scale
 import{createNetworkGenome,evaluateNetwork,createInnovationLedger}from"./organisms/neural.js?v=20261215-world-scale-width-speed";
 import{assignSpecies,organismCompatibilityDistance,speciesAdjustedFitness}from"./organisms/speciation.js?v=20261215-world-scale-width-speed";
 import{encodeChromosome}from"./organisms/genome.js?v=20261215-world-scale-width-speed";
-import{createTraits,phenotype}from"./organisms/genetics.js?v=20261216-maximum-length-pass9";
+import{createTraits,phenotype}from"./organisms/genetics.js?v=20261216-pass10-reproductive-genetics";
 import{createVisionField,castVision,neuralSenseVector}from"./organisms/senses.js?v=20261215-world-scale-width-speed";
 import{updateCombat,combatSummary}from"./organisms/predation.js?v=20261215-world-scale-width-speed";import{updateGrooming}from"./organisms/grooming.js?v=20261215-grooming";
 import{createGauntletFruitSources,gauntletBehaviour,updateGauntletFruit}from"./organisms/gauntlet.js?v=20261215-room-biomes";
@@ -23,7 +23,7 @@ import{advanceFieldEcology}from"./organisms/field-ecology.js?v=20261215-world-sc
 import{applyThermalStress,localHuddleTarget}from"./organisms/thermal.js?v=20261215-world-scale-width-speed";
 import{PARAMETER_GROUPS,resolveSettings}from"./organisms/parameters.js?v=20261215-world-scale-width-speed";
 import{createHistory,recordHistory,averageHistory,historySeries}from"./labs/history.js?v=20261215-world-scale-width-speed";
-import{updateReproduction}from"./organisms/reproduction.js?v=20261215-world-scale-width-speed";import{updateDevelopment}from"./organisms/development.js?v=20261215-appendage-sensory";import{updateParallelFusion,updateSharedTrunkFusion,updateHierarchicalFusion,updateSerialFusion,updateModularFusion,updateSharedTrunkGeometry,drawParallelFusionLinks}from"./organisms/fusion.js?v=20261215-world-scale-width-speed";
+import{updateReproduction}from"./organisms/reproduction.js?v=20261216-pass10-reproductive-genetics";import{updateDevelopment}from"./organisms/development.js?v=20261216-pass10-reproductive-genetics";import{updateParallelFusion,updateSharedTrunkFusion,updateHierarchicalFusion,updateSerialFusion,updateModularFusion,updateSharedTrunkGeometry,drawParallelFusionLinks}from"./organisms/fusion.js?v=20261215-world-scale-width-speed";
 import{resolvePlantContests}from"./organisms/plant_competition.js?v=20261215-world-scale-width-speed";
 import{CENTIPEDE_SPRITES,centipedeSpriteIndex,createCentipedeMorphology,inheritCentipedeMorphology,sampleCentipedeTrail,createCentipedeTrailSampler,updateCentipedeBodies,developmentalSegmentCount,maximumDevelopmentalSegmentCount}from"./organisms/centipedes.js?v=20261216-arena-performance";
 import{drawCentipedeAppendages,applyCentipedeFootTraction}from"./organisms/centipede-anatomy.js?v=20261215-appendage-sensory";
