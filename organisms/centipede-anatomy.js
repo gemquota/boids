@@ -18,7 +18,7 @@ export function metachronalLegPose(phase, stanceRatio = 0.66) {
 export function centipedeAppendageGeometry(agent, tick = 0) {
   if (!agent || agent.dead) return { legs: [], antennae: [], forcipules: [] };
   const body = agent.bodySegments || [];
-  const count = Math.max(1, Math.min(128, Number(agent.segments) || body.length || 1));
+  const count = Math.max(1, Math.min(256, Number(agent.segments) || body.length || 1));
   const traits = agent.traits || {};
   const legLength = clamp(Number(traits.legLength ?? 1), 0.5, 2) * 0.88;
   const antennaLength = clamp(Number(traits.antennaLength ?? 1), 0.5, 2);
@@ -96,7 +96,7 @@ export function applyCentipedeFootTraction(agent, tick = 0, dt = 1, terrainAt = 
     if (agent) agent.footAnchors = null;
     return { contacts: 0, force: 0 };
   }
-  const count = Math.max(1, Math.min(128, Number(agent.segments) || agent.bodySegments.length));
+  const count = Math.max(1, Math.min(256, Number(agent.segments) || agent.bodySegments.length));
   if (!agent.footAnchors || agent.footAnchorSegments !== count) {
     agent.footAnchors = Object.create(null);
     agent.footAnchorSegments = count;
