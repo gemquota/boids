@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   CENTIPEDE_SPRITES, MORPHOLOGY_BRANCHES, centipedeProgression,
   createCentipedeMorphology, inheritCentipedeMorphology,
-  centipedeSpriteIndex, centipedeSegmentCount, growCentipedeMass,
+  centipedeSpriteIndex, centipedeSegmentCount, developmentalSegmentCount, CENTIPEDE_STAGE_SEGMENT_LIMITS, growCentipedeMass,
   initializeCentipede, advanceCentipede, sampleCentipedeTrail, updateCentipedeBodies
 } from '../organisms/centipedes.js';
 
@@ -97,7 +97,7 @@ test('segment count scales beyond 64 without exceeding the expanded cap', () => 
   assert.equal(centipedeSegmentCount(0.7), 1);
   assert.ok(centipedeSegmentCount(3) > 1);
   assert.equal(centipedeSegmentCount(10), 80);
-  assert.equal(centipedeSegmentCount(100), 128);
+  assert.equal(centipedeSegmentCount(100), 256);
 });
 
 test('new segments are added behind the original as mass increases', () => {
@@ -155,4 +155,19 @@ test('segment impacts transfer mass-aware momentum and produce rotational respon
   assert.notEqual(b.vx, -2);
   assert.ok(Math.abs(a.vx - 2) < Math.abs(b.vx + 2), 'the heavier organism receives the smaller velocity change');
   assert.ok(Number.isFinite(a.spin) && Number.isFinite(b.spin));
+});
+
+test("developmental segment growth respects every agreed stage ceiling", () => {
+  const stages = [
+    ["hatchling", 1, 8], ["juvenile", 8, 16], ["subadult", 16, 32],
+    ["adult", 32, 48], ["greater", 48, 64], ["elder", 64, 128],
+    ["ancient", 128, 256]
+  ];
+  for (const [stage, minimum, maximum] of stages) {
+    assert.deepEqual(CENTIPEDE_STAGE_SEGMENT_LIMITS[stage], [minimum, maximum]);
+    assert.equal(developmentalSegmentCount(stage, 0), minimum);
+    assert.equal(developmentalSegmentCount(stage, 1), maximum);
+  }
+  assert.ok(developmentalSegmentCount("adult", .5, { segmentGrowth: 2 }) >
+    developmentalSegmentCount("adult", .5, { segmentGrowth: .5 }));
 });
