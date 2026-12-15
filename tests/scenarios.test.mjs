@@ -65,7 +65,7 @@ test("custom gauntlet generator applies configurable population, elder age, aren
   const scenario = createCustomGauntletScenario({
     count: 16, age: 9000, size: 1.25, width: 112, height: 72,
     health: 1.6, speed: 0.3, defense: 4.1, attack: 1.8,
-    acceleration: 0.09, teams: 4, seed: 161209
+    acceleration: 0.09, seed: 161209
   });
   assert.equal(validateScenario(scenario).valid, true, validateScenario(scenario).errors.join("; "));
   assert.equal(scenario.population.centipedes.length, 16);
@@ -81,9 +81,11 @@ test("custom gauntlet generator applies configurable population, elder age, aren
   assert.equal(scenario.simulation.enabledSystems.fusion, false);
 });
 
-test("default gauntlet generator supports the 32-body two-team duo setup", () => {
-  const scenario = createCustomGauntletScenario({ count: 32, age: 9000, width: 64, height: 40, teams: 2, seed: 161209 });
+test("default gauntlet generator supports 32 bodies in 16 independent duos", () => {
+  const scenario = createCustomGauntletScenario({ count: 32, age: 9000, width: 64, height: 40, seed: 161209 });
   assert.equal(scenario.name, "Ultra-tiny · 32-elder duo gauntlet");
+  assert.equal(new Set(scenario.population.centipedes.map(a=>a.gauntletDuo)).size,16);
+  assert.ok(scenario.population.centipedes.every(a=>a.gauntletTeam===undefined));
   assert.equal(scenario.population.centipedes.length, 32);
   assert.ok(scenario.population.centipedes.every(a => a.age >= 8460));
   assert.deepEqual([scenario.world.width, scenario.world.height], [64, 40]);
@@ -272,7 +274,6 @@ test("gauntlet starts dispersed with real locomotion and non-duplicated body sca
   const agents = scenario.population.centipedes;
   assert.ok(agents.every(a => Number.isFinite(a.vx) && Number.isFinite(a.vy) && Math.hypot(a.vx, a.vy) > 0.01));
   assert.ok(agents.every(a => a.massScale === 1));
-  assert.equal(new Set(agents.map(a => a.gauntletTeam)).size, 2);
   assert.ok(new Set(agents.map(a => Math.round(a.x)+":"+Math.round(a.y))).size > 12);
 });
 test("gauntlet fruit stations occupy four corners and centre and grant a five-second double buff after eating", async () => {
@@ -345,18 +346,16 @@ test("combat interrupts fruit eating and resets the full five-second timer", asy
 });
 
 
-test("startup gauntlet uses quarter-area arena and 16 coordinated duos", async () => {
-  const scenario = createCustomGauntletScenario({count:32,age:9000,size:1.15,lengthMultiplier:2,width:64,height:40,health:2.8,speed:.25,defense:6.8,attack:1.5,acceleration:.12,teams:2,seed:161209});
+test("startup gauntlet uses quarter-area arena and 16 independent coordinated duos", async () => {
+  const scenario = createCustomGauntletScenario({count:32,age:9000,size:1.15,lengthMultiplier:2,width:64,height:40,health:2.8,speed:.25,defense:6.8,attack:1.5,acceleration:.12,seed:161209});
   assert.equal(scenario.world.width,64);
   assert.equal(scenario.world.height,40);
   assert.equal(scenario.population.centipedes.length,32);
   assert.equal(new Set(scenario.population.centipedes.map(a=>a.gauntletDuo)).size,16);
-  assert.deepEqual([...new Set(scenario.population.centipedes.map(a=>a.gauntletTeam))].sort(),[0,1]);
   for (const a of scenario.population.centipedes) {
     const partner=scenario.population.centipedes.find(b=>b.id===a.gauntletPartnerId);
     assert.ok(partner);
     assert.equal(partner.gauntletDuo,a.gauntletDuo);
-    assert.equal(partner.gauntletTeam,a.gauntletTeam);
     assert.notEqual(partner.id,a.id);
   }
 });
