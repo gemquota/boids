@@ -3,10 +3,10 @@ import{decodeChromosome}from"./genome.js";
 export const TRAIT_DEFAULTS=Object.freeze({
  speed:.5,perception:1,metabolism:1,fertility:1,hue:195,size:1,mass:1,segmentGrowth:1,
  aggression:.16,attack:.55,damage:.35,defense:1,attackSpeed:.7,tracking:.7,carnivory:0,
- sexDrive:1,maturity:1,gestation:1,clutchSize:1.35,parentalCare:.8,courtship:1,seasonality:.6,flee:1,visionRange:1,visionArc:1,maneuverability:1,attackCost:1,fusionAffinity:.5,coordination:.7,fusionArchitecture:.5,parasitism:.2,grooming:.45,tolerance:.4,symbiosis:.2,legLength:1,antennaLength:1,bodyFlexibility:1
+ sexDrive:1,maturity:1,gestation:1,clutchSize:1.35,parentalCare:.8,courtship:1,seasonality:.6,flee:1,visionRange:1,visionArc:1,maneuverability:1,attackCost:1,fusionAffinity:.5,coordination:.7,fusionArchitecture:.5,parasitism:.2,grooming:.45,tolerance:.4,symbiosis:.2,legLength:1,antennaLength:1,bodyFlexibility:1,bodyLength:1,bodyWidth:1,bodyHeight:1,segmentCount:1,segmentSize:1,segmentUniformity:.85,segmentSpacing:1,headSize:1,tailLength:1,exoskeletonThickness:1,armourCoverage:.35,growthEfficiency:1,maturationRate:1,developmentalFlexibility:1,regionalGrowth:1
 });
 export const TRAIT_KEYS=Object.freeze(Object.keys(TRAIT_DEFAULTS));
-export const TRAIT_LIMITS={hue:[0,360],speed:[.35,2.4],perception:[.35,2.2],metabolism:[.3,2.4],fertility:[.2,2],size:[.45,1.8],mass:[.35,2.4],aggression:[0,2],attack:[.15,2.5],damage:[.1,2.5],defense:[.25,2.5],attackSpeed:[.2,2.5],tracking:[.1,2],carnivory:[0,1],sexDrive:[0,2],maturity:[.5,1.8],gestation:[.5,2],clutchSize:[1,4],parentalCare:[0,2],courtship:[.3,2],seasonality:[0,1],flee:[0,2],visionRange:[.3,2.2],visionArc:[.35,1.5],maneuverability:[.25,2.2],attackCost:[.25,2.5],segmentGrowth:[.35,2.5],legLength:[.5,2],antennaLength:[.5,2],bodyFlexibility:[.4,1.8],parasitism:[0,1],grooming:[0,1],tolerance:[0,1],symbiosis:[0,1],fusionAffinity:[0,2],coordination:[0,2],fusionArchitecture:[0,1]};
+export const TRAIT_LIMITS={hue:[0,360],speed:[.35,2.4],perception:[.35,2.2],metabolism:[.3,2.4],fertility:[.2,2],size:[.45,1.8],mass:[.35,2.4],aggression:[0,2],attack:[.15,2.5],damage:[.1,2.5],defense:[.25,2.5],attackSpeed:[.2,2.5],tracking:[.1,2],carnivory:[0,1],sexDrive:[0,2],maturity:[.5,1.8],gestation:[.5,2],clutchSize:[1,4],parentalCare:[0,2],courtship:[.3,2],seasonality:[0,1],flee:[0,2],visionRange:[.3,2.2],visionArc:[.35,1.5],maneuverability:[.25,2.2],attackCost:[.25,2.5],segmentGrowth:[.35,2.5],legLength:[.5,2],antennaLength:[.5,2],bodyFlexibility:[.4,1.8],bodyLength:[.5,2],bodyWidth:[.5,2],bodyHeight:[.5,2],segmentCount:[.5,2],segmentSize:[.5,2],segmentUniformity:[.1,1],segmentSpacing:[.5,1.8],headSize:[.5,2],tailLength:[.4,2.2],exoskeletonThickness:[.4,2],armourCoverage:[0,1],growthEfficiency:[.4,2],maturationRate:[.4,2],developmentalFlexibility:[.4,2],regionalGrowth:[0,2],parasitism:[0,1],grooming:[0,1],tolerance:[0,1],symbiosis:[0,1],fusionAffinity:[0,2],coordination:[0,2],fusionArchitecture:[0,1]};
 const LIMITS=TRAIT_LIMITS;
 export function createTraits(random=Math.random){
  const out={};for(const key of TRAIT_KEYS){const [lo,hi]=LIMITS[key];const base=TRAIT_DEFAULTS[key];out[key]=key==="hue"?Math.max(0,Math.min(360,base+(random()-.5)*90)):key==="carnivory"?0:key==="fusionArchitecture"?random():Math.max(lo,Math.min(hi,base*(.72+random()*.56)))}return out;
@@ -24,7 +24,24 @@ export function inheritTraits(a,b,random=Math.random){
 }
 export function phenotype(traits={}){
  const t={...TRAIT_DEFAULTS,...traits},size=t.size*Math.max(.72,Math.min(1.12,1.18-.2*t.speed));
- return{radius:1.4*size,mass:Math.max(.0625,t.mass*size*size*.25),length:1.1*size*(.72+t.attack*.34),width:1.6*size*(.62+t.defense*.48),height:.65*size*(.72+t.size*.28),tail:.55*size*(.65+t.speed*.3),fin:.25*size*(.5+t.maneuverability*.5),metabolicCost:t.metabolism*(.72+.28/Math.max(.4,size))*(.85+.15*t.speed),attackPower:t.attack*t.damage,turnRate:t.maneuverability/(.65+size*.35),legLength:t.legLength,antennaLength:t.antennaLength,bodyFlexibility:t.bodyFlexibility};
+ const bodyWidth=t.bodyWidth,bodyLength=t.bodyLength,bodyHeight=t.bodyHeight;
+ return{
+  radius:1.4*size*t.segmentSize*Math.sqrt(bodyWidth),
+  mass:Math.max(.0625,t.mass*size*size*bodyWidth*bodyHeight*.25),
+  length:1.1*size*(.72+t.attack*.34)*bodyLength,
+  width:1.6*size*(.62+t.defense*.48)*bodyWidth,
+  height:.65*size*(.72+t.size*.28)*bodyHeight,
+  tail:.55*size*(.65+t.speed*.3)*t.tailLength,
+  fin:.25*size*(.5+t.maneuverability*.5),
+  metabolicCost:t.metabolism*(.72+.28/Math.max(.4,size))*(.85+.15*t.speed),
+  attackPower:t.attack*t.damage,turnRate:t.maneuverability/(.65+size*.35),
+  legLength:t.legLength,antennaLength:t.antennaLength,bodyFlexibility:t.bodyFlexibility,
+  segmentSpacingScale:t.segmentSpacing*bodyLength,segmentUniformity:t.segmentUniformity,
+  headScale:t.headSize,exoskeletonThickness:t.exoskeletonThickness,
+  armourCoverage:t.armourCoverage,growthEfficiency:t.growthEfficiency,
+  maturationRate:t.maturationRate,developmentalFlexibility:t.developmentalFlexibility,
+  regionalGrowth:t.regionalGrowth,segmentCountScale:t.segmentCount
+ };
 }
 export function describeGenome(traits={}){return TRAIT_KEYS.map(key=>({key,value:Number(traits[key]??TRAIT_DEFAULTS[key])}))}
 
