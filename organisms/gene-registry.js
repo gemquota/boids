@@ -16,7 +16,8 @@ const GROUPS = Object.freeze({
   behaviour: `tracking flee curiosity exploration territoriality social_tolerance group_cohesion cooperation food_hoarding nest_fidelity grooming risk_aversion hunting_persistence ambush threat_display dominance_recognition defensive_coordination social_learning territorial_memory behavioural_persistence habituation learning_rate memory decision_consistency behavioural_flexibility`,
   ecology: `temperature_tolerance thermal_preference salinity_tolerance flood_tolerance uv_resistance seasonal_dormancy nocturnal_adaptation habitat_preference habitat_switching microhabitat_selection soil_penetration substrate_adhesion dietary_flexibility digestive_efficiency digestive_specialisation carnivory herbivory frugivory toxin_resistance environmental_responsiveness phenotypic_plasticity acclimatisation_rate epigenetic_memory reversible_seasonal_adaptation`,
   regulation: `expression_strength expression_suppression activation_threshold developmental_timing environmental_sensitivity expression_stability developmental_canalisation mutation_rate mutation_hotspot_sensitivity recombination_rate`,
-  interaction: `reroll_global reroll_body_proportions reroll_attack_defence reroll_speed_grappling reroll_agility_stability reroll_burst_endurance reroll_healing_regeneration reroll_sensory_strategy reroll_jaw_specialisation reroll_fertility_parental_investment reroll_armour_flexibility reroll_feeding_strategy reroll_neural_strategy reroll_growth_efficiency`
+  interaction: `reroll_global reroll_body_proportions reroll_attack_defence reroll_speed_grappling reroll_agility_stability reroll_burst_endurance reroll_healing_regeneration reroll_sensory_strategy reroll_jaw_specialisation reroll_fertility_parental_investment reroll_armour_flexibility reroll_feeding_strategy reroll_neural_strategy reroll_growth_efficiency`,
+  synergy: `synergy_global synergy_pursuit_predator synergy_grappling_hunter synergy_armoured_tank synergy_endurance_survivor synergy_ambush_specialist synergy_agile_climber synergy_pursuit_interceptor synergy_siege_predator synergy_fortress_defender synergy_efficient_forager synergy_brood_guardian synergy_apex_pursuit_predator synergy_living_fortress synergy_capture_specialist synergy_endurance_nomad synergy_cooperative_brood synergy_living_battering_ram synergy_precision_assassin synergy_regenerative_survivor synergy_aquatic_specialist synergy_tunnel_hunter synergy_silent_stalker synergy_maternal_fortress synergy_adaptive_generalist synergy_efficient_giant synergy_coordinated_predator`
 });
 
 const LEGACY_META = Object.freeze({
@@ -65,10 +66,10 @@ for (const [category, ids] of Object.entries(GROUPS)) {
     // is connected. 0..2 is a neutral normalised capacity range, not a promise
     // that every trait is already active in the simulation.
     const binary = /^(camouflage|bioluminescence|fluorescence|warning_colour|countershading|striping|spotting|iridescence|colour_change_response|seasonal_dormancy|nocturnal_adaptation|magnetic_sensitivity|cooperation|food_hoarding|nest_fidelity|social_learning|phenotypic_plasticity|epigenetic_memory|reversible_seasonal_adaptation)$/.test(id);
-    const [min, max, defaultValue] = binary ? [0, 1, 0.5] : [0, 2, 1];
+    const [min, max, defaultValue] = id === "reroll_global" ? [0.8, 1.25, 1] : id.startsWith("reroll_") ? [0.5, 2, 1] : binary ? [0, 1, 0.5] : [0, 2, 1];
     const visibility = category === "appearance" || category === "morphology" || category === "locomotion"
       ? "direct"
-      : category === "regulation" || category === "interaction"
+      : category === "regulation" || category === "interaction" || category === "synergy"
         ? "modifier"
         : category === "ecology" || category === "physiology"
           ? "conditional" : "indirect";
