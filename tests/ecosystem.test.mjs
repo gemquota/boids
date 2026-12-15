@@ -87,12 +87,12 @@ test("feeding groups create bounded physical contests when organisms crowd the s
 
 test("environment cycles through day and seasons and supplies watershed geography",()=>{
  const env=createEnvironment(800,600,7);assert.equal(env.tributaries.length,3);
- assert.equal(env.dayLength,14400);assert.equal(env.seasonLength,72000);
- advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"06:00 is dawn");
- advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight>.99,"12:00 is midday");
- advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"18:00 is dusk");
- advanceEnvironment(env,3600);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"00:00 is midnight");
- advanceEnvironment(env,57600);assert.equal(env.day,5);assert.equal(Math.floor(env.season),1);
+ assert.equal(env.dayLength,7200);assert.equal(env.seasonLength,36000);
+ advanceEnvironment(env,1800);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"06:00 is dawn");
+ advanceEnvironment(env,1800);assert.ok(sampleEnvironment(env,400,300).daylight>.99,"12:00 is midday");
+ advanceEnvironment(env,1800);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"18:00 is dusk");
+ advanceEnvironment(env,1800);assert.ok(sampleEnvironment(env,400,300).daylight<.001,"00:00 is midnight");
+ advanceEnvironment(env,28800);assert.equal(env.day,5);assert.equal(Math.floor(env.season),1);
  assert.ok(env.fields.some(f=>f.water));assert.ok(env.fields.some(f=>!f.water));
 });
 
