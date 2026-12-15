@@ -16,11 +16,11 @@ export function metachronalLegPose(phase, stanceRatio = 0.66) {
 }
 
 export function centipedeAppendageGeometry(agent, tick = 0) {
-  if (!agent || agent.dead) return { legs: [], antennae: [], forcipules: [] };
+  if (!agent || agent.dead) return { legs: [], antennae: [], forcipules: [], eyes: [] };
   const body = agent.bodySegments || [];
   const count = Math.max(1, Math.min(256, Number(agent.segments) || body.length || 1));
   const traits = agent.traits || {};
-  const legLength = clamp(Number(traits.legLength ?? 1), 0.5, 2) * 0.88;
+  const legLength = clamp(Number(traits.legLength ?? 1), 0.5, 2) * 0.88;\n  const pairCount = clamp(Math.round(Number(traits.legCount ?? 1)), 1, 2);\n  const legThickness = clamp(Number(traits.legThickness ?? 1), .4, 2);\n  const legCurvature = clamp(Number(traits.legCurvature ?? 1), 0, 2);\n  const legSpacing = clamp(Number(traits.legSpacing ?? 1), .4, 2);
   const antennaLength = clamp(Number(traits.antennaLength ?? 1), 0.5, 2);
   const bodyFlexibility = clamp(Number(traits.bodyFlexibility ?? 1), 0.4, 1.8);
   const radius = Math.max(1.2, Number(agent.phenotype?.radius ?? agent.radius ?? 2) * (agent.massScale || 1));
@@ -36,7 +36,7 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
     const heading = Number.isFinite(point.angle)
       ? point.angle + Math.PI
       : Math.atan2((body[index - 1]?.y ?? agent.y) - point.y, (body[index - 1]?.x ?? agent.x) - point.x);
-    for (const side of [-1, 1]) {
+    for (let pair = 0; pair < pairCount; pair++) for (const side of [-1, 1]) {
       const speed = Math.hypot(agent.vx || 0, agent.vy || 0);
       const frequency = clamp(Number(traits.gaitFrequency ?? 1) * (0.7 + speed * 0.09), 0.35, 2.4);
       const moving = speed > 0.035;
@@ -46,13 +46,15 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
       const lift = gait.lift;
       const s = segmentRadius;
       const forward = stride * s * 0.9 * legLength;
+      const longitudinalOffset = (pair - (pairCount - 1) * .5) * s * .48;
+      const bend = (legCurvature - 1) * s * .22;
       const points = [
-        [-s * 0.08, side * s * 0.42],
-        [forward * 0.24 - s * 0.08, side * s * (0.92 + lift * 0.12)],
-        [forward * 0.68 - s * 0.05, side * s * (1.48 + lift * 0.38) * legLength],
-        [forward, side * s * (1.82 + lift * 0.55) * legLength]
+        [-s * 0.08 + longitudinalOffset, side * s * 0.42 * legSpacing],
+        [forward * 0.24 - s * 0.08 + longitudinalOffset + bend, side * s * (0.92 + lift * 0.12) * legSpacing],
+        [forward * 0.68 - s * 0.05 + longitudinalOffset - bend * .55, side * s * (1.48 + lift * 0.38) * legLength * legSpacing],
+        [forward + longitudinalOffset, side * s * (1.82 + lift * 0.55) * legLength * legSpacing]
       ];
-      legs.push({ segment: index, side, x: point.x, y: point.y, angle: heading, points, lift, stride, stance: gait.stance, footContact: gait.footContact, stanceWeight: gait.stanceWeight, radius: s });
+      legs.push({ segment: index, side, pair, x: point.x, y: point.y, angle: heading, points, lift, stride, stance: gait.stance, footContact: gait.footContact, stanceWeight: gait.stanceWeight, radius: s, thickness: legThickness });
     }
   }
 
@@ -73,6 +75,13 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
     };
   });
 
+  const eyes = [];
+  const eyeCount = clamp(Math.round(Number(traits.eyeCount ?? 1)), 1, 3);
+  const eyeSize = clamp(Number(traits.eyeSize ?? 1), .4, 2);
+  for (let index = 0; index < eyeCount; index++) for (const side of [-1, 1]) {
+    eyes.push({ x: headRadius * (.34 + index * .2), y: side * headRadius * .48, radius: headRadius * .12 * eyeSize });
+  }
+
   // The first trunk appendages are transformed into short paired venom claws
   // (forcipules), visually distinct from the walking legs.
   const forcipules = [-1, 1].map(side => ({
@@ -84,7 +93,7 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
       [headRadius * 1.02, side * headRadius * 0.86]
     ]
   }));
-  return { legs, antennae, forcipules };
+  return { legs, antennae, forcipules, eyes };
 }
 
 
@@ -162,7 +171,7 @@ export function drawCentipedeAppendages(ctx, agent, { tick = 0, radius = 2, dead
     ctx.save();
     ctx.translate(leg.x, leg.y);
     ctx.rotate(leg.angle);
-    const width = Math.max(0.38, leg.radius * 0.16);
+    const width = Math.max(0.38, leg.radius * 0.16 * (leg.thickness ?? 1));
     ctx.strokeStyle = limb;
     ctx.lineWidth = width;
     strokePolyline(ctx, leg.points);
@@ -191,6 +200,17 @@ export function drawCentipedeAppendages(ctx, agent, { tick = 0, radius = 2, dead
     ctx.beginPath();
     ctx.arc(tip[0], tip[1], Math.max(0.35, radius * 0.09), 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.fillStyle = "rgba(220,250,245,.9)";
+  for (const eye of anatomy.eyes || []) {
+    ctx.beginPath();
+    ctx.arc(eye.x, eye.y, Math.max(.3, eye.radius), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#15252a";
+    ctx.beginPath();
+    ctx.arc(eye.x + radius * .025, eye.y, Math.max(.18, eye.radius * .42), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(220,250,245,.9)";
   }
   ctx.strokeStyle = limb;
   ctx.lineWidth = Math.max(0.45, radius * 0.16);
