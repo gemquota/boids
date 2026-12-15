@@ -25,9 +25,30 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   if(!mother&&livingFather){livingFather.nestRole="incubator";livingFather.reproductiveState="incubating";livingFather.activity="incubating"}
   const environment=environmentAt?.(nest)||environmentAt?.(caregiver)||{};
   const temperature=Number(environment.temperature??.5),moisture=Number(environment.moisture??.5);
+  // Parents weave a protective nest shell from local environmental resources.
+  // Construction is persistent state, not a cosmetic timer, and orphaned nests retain
+  // whatever shelter they had already built.
+  nest.constructionProgress=clamp(Number(nest.constructionProgress??nest.coverage??0),0,1);
+  const builders=[mother,livingFather].filter(parent=>parent&&!parent.dead);
+  let constructionWork=0;
+  for(const builder of builders){
+   const care=clamp(Number(builder.traits?.parentalCare??.8),0,2);
+   const energy=clamp(((Number(builder.energy)||0)-.2)/1.1,0,1);
+   const roleFactor=builder.nestRole==="patroller"?.58:1;
+   constructionWork+=dt*(.00072+care*.00052)*energy*roleFactor;
+  }
+  const resourceFactor=clamp(Number(environment.nutrients??.5),0,1);
+  constructionWork*=.55+resourceFactor*.45;
+  nest.constructionProgress=clamp(nest.constructionProgress+constructionWork,0,1);
+  nest.coverage=nest.constructionProgress;
+  nest.materialUnits=Math.max(Number(nest.materialUnits)||0,nest.constructionProgress*8);
+  nest.constructionLayers=Math.min(5,Math.floor(nest.constructionProgress*5));
+  for(const builder of builders)if(constructionWork>0)builder.energy=Math.max(0,builder.energy-constructionWork*.012*(builder.nestRole==="patroller"?.25:.75));
   nest.patrolAngle=(nest.patrolAngle||0)+dt*.035;
   for(const egg of [...nest.eggs]){
-   const stress=Math.max(0,.28-temperature)+Math.max(0,.24-moisture);
+   const rawStress=Math.max(0,.28-temperature)+Math.max(0,.24-moisture);
+   const shelter=clamp(nest.coverage??nest.constructionProgress??0,0,1);
+   const stress=rawStress*(1-shelter*.35);
    // Harsh conditions drain viability and slow development. An egg that loses
    // viability is removed immediately rather than remaining dormant forever.
    egg.viability=Math.max(0,(egg.viability??1)-stress*.004*dt);
@@ -79,7 +100,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   const count=Math.max(1,Math.min(12,pregnancy.clutchSize||1));
   const birthSite=findBirthSite?.(mother,random);
   const nestX=Number.isFinite(birthSite?.x)?birthSite.x:mother.x,nestY=Number.isFinite(birthSite?.y)?birthSite.y:mother.y;
-  const nest={id:world.nextNestId++,x:nestX,y:nestY,motherId:mother.id,motherSnapshot:snapshotParent(mother),fatherId:pregnancy.fatherId,fatherSnapshot:father,inbreedingCoefficient:pregnancy.inbreedingCoefficient??kinship.coefficient(mother,father||mother),createdAt:world.tick||0,patrolAngle:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
+  const nest={id:world.nextNestId++,x:nestX,y:nestY,motherId:mother.id,motherSnapshot:snapshotParent(mother),fatherId:pregnancy.fatherId,fatherSnapshot:father,inbreedingCoefficient:pregnancy.inbreedingCoefficient??kinship.coefficient(mother,father||mother),createdAt:world.tick||0,patrolAngle:0,constructionProgress:0,coverage:0,materialUnits:0,constructionLayers:0,eggs:Array.from({length:count},()=>({id:world.nextEggId++,incubationAge:0,incubationDuration:360+random()*180,viability:1}))};
   world.nests.push(nest);mother.nestId=nest.id;mother.nestRole="incubator";mother.reproductiveState="incubating";mother.activity="incubating";
   if(livingFather){livingFather.nestId=nest.id;livingFather.nestRole="patroller";livingFather.reproductiveState="patrolling";livingFather.activity="patrolling"}
   mother.energy=Math.max(0,mother.energy-.12);mother.pregnancy=null;

@@ -309,8 +309,12 @@ function draw(){
  // Nests and viable eggs are first-class visible world objects.
  for(const nest of world.nests||[]){
   ctx.save();ctx.translate(nest.x,nest.y);
+  const coverage=Math.max(0,Math.min(1,nest.coverage??nest.constructionProgress??0)),layers=Math.max(0,Math.min(5,nest.constructionLayers??Math.floor(coverage*5)));
   ctx.strokeStyle="rgba(190,150,102,.78)";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,17,10,-.12,0,Math.PI*2);ctx.stroke();
   ctx.strokeStyle="rgba(190,150,102,.35)";ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,0,22,14,.08,0,Math.PI*2);ctx.stroke();
+  for(let layer=0;layer<layers;layer++){const radius=18+layer*1.45,vertical=10.5+layer*.95;ctx.strokeStyle="rgba(170,126,82,"+(0.34+coverage*.28)+")";ctx.lineWidth=1.15;ctx.beginPath();ctx.ellipse(0,0,radius,vertical,-.12+layer*.035,0,Math.PI*2);ctx.stroke()}
+  const weaveCount=Math.round(coverage*12);ctx.strokeStyle="rgba(208,169,119,"+(.25+coverage*.45)+")";ctx.lineWidth=.8;
+  for(let strand=0;strand<weaveCount;strand++){const angle=strand*Math.PI*2/12;ctx.beginPath();ctx.moveTo(Math.cos(angle)*16,Math.sin(angle)*9);ctx.quadraticCurveTo(Math.cos(angle+.16)*20,Math.sin(angle+.16)*12,Math.cos(angle+.32)*22,Math.sin(angle+.32)*14);ctx.stroke()}
   for(let eggIndex=0;eggIndex<(nest.eggs||[]).length;eggIndex++){
    const egg=nest.eggs[eggIndex],angle=eggIndex*2.399,ring=4+Math.floor(eggIndex/5)*4,x=Math.cos(angle)*ring,y=Math.sin(angle)*ring*.58;
    ctx.save();ctx.translate(x,y);ctx.rotate(angle*.15);ctx.fillStyle=egg.viability<.35?"#8b7770":"#d6c59a";ctx.strokeStyle="#f1e3c0";ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(0,0,3.2,4.5,.15,0,Math.PI*2);ctx.fill();ctx.stroke();
