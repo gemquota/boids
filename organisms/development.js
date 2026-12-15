@@ -22,8 +22,7 @@ export function updateDevelopment(agent,dt=1){
  if(Number.isFinite(agent.juvenileScale)||age<3600&&agent.parents){
   const target=.3+.7*clamp(age/3600,0,1);
   const current=Number.isFinite(agent.juvenileScale)?agent.juvenileScale:.3;
-  const blend=clamp(Math.max(0,Number(dt)||0)*.08,0,1);
-  agent.juvenileScale=current+(target-current)*blend;
+  agent.juvenileScale=Math.max(current,target);
  }
  if(previous&&previous!==stage)agent.developmentTransition={from:previous,to:stage,age};
  return agent;
