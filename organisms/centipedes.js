@@ -166,7 +166,7 @@ export function developmentalSegmentCount(stage="hatchling", progress=0, traits=
 }
 
 export function centipedeSegmentCount(mass = 0.7) {
-  return Math.max(1, Math.min(256, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
+  return Math.max(1, Math.min(768, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
 }
 
 // Growth combines food availability, physical condition, age and inherited
