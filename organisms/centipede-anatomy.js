@@ -20,7 +20,11 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
   const body = agent.bodySegments || [];
   const count = Math.max(1, Math.min(256, Number(agent.segments) || body.length || 1));
   const traits = agent.traits || {};
-  const legLength = clamp(Number(traits.legLength ?? 1), 0.5, 2) * 0.88;\n  const pairCount = clamp(Math.round(Number(traits.legCount ?? 1)), 1, 2);\n  const legThickness = clamp(Number(traits.legThickness ?? 1), .4, 2);\n  const legCurvature = clamp(Number(traits.legCurvature ?? 1), 0, 2);\n  const legSpacing = clamp(Number(traits.legSpacing ?? 1), .4, 2);
+  const legLength = clamp(Number(traits.legLength ?? 1), 0.5, 2) * 0.88;
+  const pairCount = clamp(Math.round(Number(traits.legCount ?? 1)), 1, 2);
+  const legThickness = clamp(Number(traits.legThickness ?? 1), .4, 2);
+  const legCurvature = clamp(Number(traits.legCurvature ?? 1), 0, 2);
+  const legSpacing = clamp(Number(traits.legSpacing ?? 1), .4, 2);
   const antennaLength = clamp(Number(traits.antennaLength ?? 1), 0.5, 2);
   const bodyFlexibility = clamp(Number(traits.bodyFlexibility ?? 1), 0.4, 1.8);
   const radius = Math.max(1.2, Number(agent.phenotype?.radius ?? agent.radius ?? 2) * (agent.massScale || 1));
@@ -71,7 +75,8 @@ export function centipedeAppendageGeometry(agent, tick = 0) {
         [headRadius * (1.85 + Math.sin(phase) * 0.12), side * (headRadius * 1.2 + Math.cos(phase) * headRadius * 0.16)],
         [headRadius * (1.55 + Math.sin(phase + 0.7) * 0.2) + length * 0.45, side * (headRadius * 1.35 + Math.cos(phase + 0.7) * headRadius * 0.24)]
       ],
-      angle: heading
+      angle: heading,
+      thickness: clamp(Number(traits.antennaThickness ?? 1), .4, 2)
     };
   });
 
@@ -194,6 +199,7 @@ export function drawCentipedeAppendages(ctx, agent, { tick = 0, radius = 2, dead
   ctx.strokeStyle = highlight;
   ctx.lineWidth = Math.max(0.35, radius * 0.095);
   for (const antenna of anatomy.antennae) {
+    ctx.lineWidth = Math.max(0.35, radius * 0.095 * (antenna.thickness ?? 1));
     strokePolyline(ctx, antenna.points);
     const tip = antenna.points[antenna.points.length - 1];
     ctx.fillStyle = highlight;
