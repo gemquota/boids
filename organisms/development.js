@@ -36,7 +36,7 @@ export function updateDevelopment(agent,dt=1){
   const growthRate=clamp((Number(agent.traits?.growthEfficiency??1)*Number(agent.traits?.maturationRate??1)*Number(agent.traits?.developmentalFlexibility??1)),.35,2.5);
   const growthProgress=Math.pow(agent.developmentProgress,1/growthRate);
   const currentMultiplier=1+(stageMultiplier-1)*growthProgress;
-  agent.juvenileScale=base*completed*currentMultiplier;
+  agent.juvenileScale=base*completed*currentMultiplier*(Number(agent.sexExpression)||1);
   agent.developmentGrowthCap=base*completed*stageMultiplier;
  }
  if(previous&&previous!==stage)agent.developmentTransition={from:previous,to:stage,age};
