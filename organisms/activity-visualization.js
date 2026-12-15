@@ -3,6 +3,7 @@ export const ACTIVITY_VISUAL_CATALOG = Object.freeze([
  {id:"feeding",label:"Feeding",group:"behaviour",source:"activity + feedProgress",status:"live",shape:"head-hud"},
  {id:"drinking",label:"Drinking",group:"behaviour",source:"activity + thirst",status:"live",shape:"head-hud"},
  {id:"huddling",label:"Socializing",group:"social",source:"activity",status:"live",shape:"head-hud"},
+ {id:"grooming",label:"Grooming",group:"behaviour",source:"surface debris and irritation maintenance",status:"live",shape:"head-hud"},
  {id:"hunting",label:"Hunting",group:"behaviour",source:"predatory target state",status:"catalogued",shape:"head-hud"},
  {id:"mating",label:"Mating",group:"reproduction",source:"reproduction pair state",status:"live",shape:"head-hud"},
  {id:"nesting",label:"Nesting",group:"reproduction",source:"nesting state",status:"catalogued",shape:"head-hud"},
@@ -83,7 +84,7 @@ function drawHeadHud(ctx,agent,tick,scale){
  const speed=Math.hypot(finite(agent.vx),finite(agent.vy)),moveAngle=Math.atan2(finite(agent.vy),finite(agent.vx));
  const senses=agent.senses||[],senseStrength=clamp(senses.reduce((sum,s)=>sum+clamp(s.confidence??0,0,1),0)/Math.max(1,senses.length),0,1);
  const active=!!agent.activity&&!agent.dead,progress=activityProgress(agent);
- const intentColor="#83d58d",social=agent.activity==="mating"?"mating":(agent.activity==="fusing"||agent.fusionTransition||agent.fusionProgress>0)?"fusing":(agent.activity==="huddling"||agent.socialGroupId!=null)?"social":null;
+ const intentColor="#83d58d",social=agent.activity==="mating"?"mating":agent.activity==="grooming"?"grooming":(agent.activity==="fusing"||agent.fusionTransition||agent.fusionProgress>0)?"fusing":(agent.activity==="huddling"||agent.socialGroupId!=null)?"social":null;
  ctx.save();ctx.translate(agent.x,agent.y);
  // Movement V marks occupy an implied outer circle; sensing ticks share it, slightly inward.
  if(speed>.025){
