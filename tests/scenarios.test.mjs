@@ -65,7 +65,7 @@ test("custom gauntlet generator applies configurable population, elder age, aren
   const scenario = createCustomGauntletScenario({
     count: 16, age: 9000, size: 1.25, width: 112, height: 72,
     health: 1.6, speed: 0.3, defense: 4.1, attack: 1.8,
-    acceleration: 0.09, teams: 4, seed: 161209
+    acceleration: 0.09, seed: 161209
   });
   assert.equal(validateScenario(scenario).valid, true, validateScenario(scenario).errors.join("; "));
   assert.equal(scenario.population.centipedes.length, 16);
@@ -81,12 +81,14 @@ test("custom gauntlet generator applies configurable population, elder age, aren
   assert.equal(scenario.simulation.enabledSystems.fusion, false);
 });
 
-test("default gauntlet preset is a 16-elder ultra-tiny combat scenario", () => {
-  const scenario = createCustomGauntletScenario({ count: 16, age: 9000, width: 96, height: 64, seed: 161209 });
-  assert.equal(scenario.name, "Ultra-tiny · 16-elder gauntlet");
-  assert.equal(scenario.population.centipedes.length, 16);
+test("default gauntlet generator supports 32 bodies in 16 independent duos", () => {
+  const scenario = createCustomGauntletScenario({ count: 32, age: 9000, width: 64, height: 40, seed: 161209 });
+  assert.equal(scenario.name, "Ultra-tiny · 32-elder duo gauntlet");
+  assert.equal(new Set(scenario.population.centipedes.map(a=>a.gauntletDuo)).size,16);
+  assert.ok(scenario.population.centipedes.every(a=>a.gauntletTeam===undefined));
+  assert.equal(scenario.population.centipedes.length, 32);
   assert.ok(scenario.population.centipedes.every(a => a.age >= 8460));
-  assert.deepEqual([scenario.world.width, scenario.world.height], [96, 64]);
+  assert.deepEqual([scenario.world.width, scenario.world.height], [64, 40]);
 });
 
 test("seeded random generator is repeatable", () => {
@@ -272,7 +274,6 @@ test("gauntlet starts dispersed with real locomotion and non-duplicated body sca
   const agents = scenario.population.centipedes;
   assert.ok(agents.every(a => Number.isFinite(a.vx) && Number.isFinite(a.vy) && Math.hypot(a.vx, a.vy) > 0.01));
   assert.ok(agents.every(a => a.massScale === 1));
-  assert.equal(new Set(agents.map(a => a.gauntletTeam)).size, 4);
   assert.ok(new Set(agents.map(a => Math.round(a.x)+":"+Math.round(a.y))).size > 12);
 });
 test("gauntlet fruit stations occupy four corners and centre and grant a five-second double buff after eating", async () => {
@@ -282,14 +283,14 @@ test("gauntlet fruit stations occupy four corners and centre and grant a five-se
   assert.equal(sources[4].id,"centre");
   assert.deepEqual([sources[4].x,sources[4].y,sources[4].readyAt,sources[4].consumed],[250,150,0,0]);
   assert.equal(sources[4].radius,6);
-  const agent = { id:1, x:sources[0].x, y:sources[0].y, radius:3, massScale:1, gauntletTeam:0, vx:1, vy:0, dead:false };
+  const agent = { id:1, x:sources[0].x, y:sources[0].y, radius:3, massScale:1, vx:1, vy:0, dead:false };
   const world = { tick:0, agents:[agent], combatEvents:[] };
   for(let tick=0;tick<=100;tick++){world.tick=tick;updateGauntletFruit(world,sources)}
   assert.equal(agent.speedBoostTicks,100);
   assert.equal(agent.attackBoostTicks,100);
   assert.equal(sources[0].readyAt,300);
   assert.equal(sources[0].consumed,1);
-  const rival = { id:2, x:agent.x+30, y:agent.y, gauntletTeam:1, dead:false };
+  const rival = { id:2, x:agent.x+30, y:agent.y, dead:false };
   assert.equal(gauntletBehaviour(agent,[agent,rival],sources,101).thrust,1.5);
 });
 
@@ -342,4 +343,19 @@ test("combat interrupts fruit eating and resets the full five-second timer", asy
   updateGauntletFruit(world, sources);
   assert.equal(source.eaterId, 7);
   assert.equal(source.eatingTicks, 0);
+});
+
+
+test("startup gauntlet uses quarter-area arena and 16 independent coordinated duos", async () => {
+  const scenario = createCustomGauntletScenario({count:32,age:9000,size:1.15,lengthMultiplier:2,width:64,height:40,health:2.8,speed:.25,defense:6.8,attack:1.5,acceleration:.12,seed:161209});
+  assert.equal(scenario.world.width,64);
+  assert.equal(scenario.world.height,40);
+  assert.equal(scenario.population.centipedes.length,32);
+  assert.equal(new Set(scenario.population.centipedes.map(a=>a.gauntletDuo)).size,16);
+  for (const a of scenario.population.centipedes) {
+    const partner=scenario.population.centipedes.find(b=>b.id===a.gauntletPartnerId);
+    assert.ok(partner);
+    assert.equal(partner.gauntletDuo,a.gauntletDuo);
+    assert.notEqual(partner.id,a.id);
+  }
 });
