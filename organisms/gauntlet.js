@@ -25,15 +25,15 @@ export function gauntletBehaviour(agent,agents,sources,tick=0,agentIndex=null){
  let neural=[.5,.55,.5,.25,.5];try{if(agent.neural?.nodes?.length)neural=evaluateNetwork(agent.neural,input)}catch{}
  let target=null,targetDistance=Infinity,targetKind="";
  const visible=senses.filter(s=>s.visible&&s.targetId!=null&&s.kind!=="plant");
- for(const sense of visible){const other=byId(sense.targetId);if(!other||other.hiddenInGrass&&sense.distance>16)continue;
+ for(const sense of visible){const other=byId(sense.targetId);if(!other||other.dead||other.id===agent.gauntletPartnerId||other.hiddenInGrass&&sense.distance>16)continue;
   const score=(sense.distance||999)*(0.82+Math.max(0,other.health??1)*.28)/(1+Math.max(0,(other.mass||1)/(agent.mass||1)-1)*.08);
   if(score<targetDistance){target=other;targetDistance=score;targetKind="opponent"}
  }
  // Duo partners share target selection so both can pressure the same opponent.
  const partner=byId(agent.gauntletPartnerId);
- if(partner?.gauntletTargetId!=null){
+ if(partner&&!partner.dead&&partner.gauntletDuo===agent.gauntletDuo&&partner.gauntletTargetId!=null){
   const shared=byId(partner.gauntletTargetId);
-  if(shared){const d=Math.hypot(shared.x-agent.x,shared.y-agent.y);if(d<targetDistance*1.35||!target){target=shared;targetDistance=d;targetKind="opponent"}}
+  if(shared&&!shared.dead&&shared.id!==agent.id&&shared.id!==agent.gauntletPartnerId){const d=Math.hypot(shared.x-agent.x,shared.y-agent.y);if(d<targetDistance*1.35||!target){target=shared;targetDistance=d;targetKind="opponent"}}
  }
  if(targetKind==="opponent")agent.gauntletTargetId=target.id;
  // If no enemy is available, stay near the assigned partner instead of wandering off alone.
