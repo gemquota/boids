@@ -226,15 +226,15 @@ test("parents actively defend a nest against nearby predators and clear the alar
  assert.equal(simulation.nests[0].alert,true);
  assert.equal(simulation.nests[0].threatId,threat.id);
  assert.equal(simulation.nests[0].defenceCooldown,36);
- assert.equal(mother.combatIntent?.motive,"defense");
- assert.equal(mother.combatIntent?.targetId,threat.id);
- assert.equal(mother.nestDefending,true);
- assert.equal(mother.activity,"defending-nest");
+ assert.equal(father.combatIntent?.motive,"defense");
+ assert.equal(father.combatIntent?.targetId,threat.id);
+ assert.equal(father.nestDefending,true);
+ assert.equal(father.activity,"defending-nest");
  threat.x=420;threat.y=420;
  updateReproduction(simulation,1,{random:()=>.5});
  assert.equal(simulation.nests[0].alert,false);
- assert.equal(mother.nestDefending,false);
- assert.equal(mother.activity,"incubating");
+ assert.equal(father.nestDefending,false);
+ assert.equal(father.activity,"patrolling");
 });
 
 
