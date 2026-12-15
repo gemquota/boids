@@ -35,8 +35,8 @@ Hatchlings grow from half the reference body scale to 1x. Juvenile through Elder
 4. Appendage and locomotion morphology genes. (Current pass activates leg count, thickness, curvature and spacing.)
 5. Combat, armour, attack and defence morphology genes.
 6. Lifecycle-aware growth and visible morphology expression. (Current integration slice.)
-7. Sensory anatomy and antenna/eye variation. (Current pass activates antenna thickness, eye count and eye size.)
-8. Surface appearance: pigments, patterns, texture, iridescence and bioluminescence.
+7. Sensory anatomy and antenna/eye variation. (Pass 7 activates antenna thickness, eye count and eye size.)
+8. Surface appearance: pigments, patterns, texture, iridescence and bioluminescence. (Current pass activates pigment, striping, spotting, countershading, iridescence, fluorescence and glow rendering.)
 9. Physiology, metabolic allocation, growth costs and regeneration.
 10. Reproductive morphology, dimorphism, egg and brood traits.
 11. Environmental tolerance and seasonal phenotype expression.
@@ -54,3 +54,13 @@ This list is a staged implementation sequence, not a claim that every listed gen
 - Leg count changes the number of paired appendages per trunk segment (one or two pairs per side).
 - Eye count changes paired eye structures; eye size and antenna thickness alter rendered geometry.
 - These are inherited traits and are clamped by their registry ranges. Existing locomotion timing and stage ceilings are unchanged.
+
+## Pass 8 active appearance gene set
+
+- Pigment: `pigmentSaturation`, `pigmentLightness`, `pigmentContrast`.
+- Pattern architecture: `patternComplexity`, `stripeDensity`, `spotDensity`, `countershading`.
+- Optical effects: `iridescence`, `fluorescence`, `bioluminescence`.
+- Ecological coloration modifiers: `warningColour`, `camouflage`, `seasonalColourShift`.
+- Appearance values are inherited, expressed into the phenotype and rendered over every body segment and the head, including sprite-backed anatomy.
+- Pattern placement is deterministic for a given organism segment index and does not consume simulation randomness.
+- The current camouflage and seasonal-shift genes affect visible coloration only. They do not yet perform habitat-matched camouflage or time-varying seasonal regulation. Bioluminescence/fluorescence are currently visual effects; their metabolic costs are reserved for the physiology pass.
