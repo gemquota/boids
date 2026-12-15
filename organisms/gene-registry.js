@@ -59,7 +59,7 @@ for (const key of TRAIT_KEYS) {
 
 const LEGACY_IDS = new Set(definitions.map(gene => gene.id));
 for (const [category, ids] of Object.entries(GROUPS)) {
-  for (const id of ids.split(/\\s+/).filter(Boolean)) {
+  for (const id of ids.split(/\s+/).filter(Boolean)) {
     if (LEGACY_IDS.has(id)) continue;
     // Gene metadata is intentionally conservative until its dedicated mechanic
     // is connected. 0..2 is a neutral normalised capacity range, not a promise
