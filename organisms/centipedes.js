@@ -165,8 +165,9 @@ export function developmentalSegmentCount(stage="hatchling", progress=0, traits=
   return Math.max(minimum,Math.min(maximum,minimum+Math.floor((maximum-minimum)*clamp(shapedProgress*modifier,0,1)+1e-9)));
 }
 
-export function centipedeSegmentCount(mass = 0.7) {
-  return Math.max(1, Math.min(768, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
+export function centipedeSegmentCount(mass = 0.7, traits = {}) {
+  const cap = maximumDevelopmentalSegmentCount("ancient", traits);
+  return Math.max(1, Math.min(cap, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
 }
 
 // Growth combines food availability, physical condition, age and inherited
@@ -193,7 +194,7 @@ export function initializeCentipede(agent, random = Math.random) {
 export function advanceCentipede(agent, dt = 1, width = Infinity, height = Infinity) {
   if (!agent.segments?.length) initializeCentipede(agent);
   agent.mass = growCentipedeMass(agent.mass, agent.energy, dt, agent.traits, agent.age, agent.health);
-  const desired = centipedeSegmentCount(agent.mass);
+  const desired = centipedeSegmentCount(agent.mass, agent.traits);
   while (agent.segments.length < desired) agent.segments.push({ bornAt: agent.age });
 
   const trail = agent.trail || (agent.trail = [{ x: agent.x, y: agent.y }]);
