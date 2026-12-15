@@ -179,3 +179,37 @@ test("eggs fail instead of hatching in persistently cold and dry nest conditions
  assert.equal(simulation.failedEggs,1);
  assert.equal(simulation.nests.length,0);
 });
+
+
+test("living parents construct a persistent nest shell and pay a small energy cost",()=>{
+ const mother=organism(1,"female",{nestId:1,nestRole:"incubator",energy:1.5});
+ const father=organism(2,"male",{nestId:1,nestRole:"patroller",energy:1.5});
+ const simulation=world([mother,father]);
+ simulation.nests=[{id:1,x:108,y:100,motherId:1,fatherId:2,motherSnapshot:{...mother},fatherSnapshot:{...father},eggs:[{id:1,incubationAge:0,incubationDuration:10000,viability:1}],constructionProgress:0}];
+ const before=mother.energy+father.energy;
+ updateReproduction(simulation,100,{environmentAt:()=>({temperature:.5,moisture:.5,nutrients:1}),random:()=>.5});
+ const nest=simulation.nests[0];
+ assert.ok(nest.constructionProgress>0&&nest.constructionProgress<=1);
+ assert.equal(nest.coverage,nest.constructionProgress);
+ assert.equal(nest.materialUnits,nest.constructionProgress*8);
+ assert.ok(nest.constructionLayers>=0);
+ assert.ok(mother.energy+father.energy<before);
+});
+
+test("completed nest shelter reduces environmental egg viability loss and orphan nests retain construction",()=>{
+ const makeNest=(coverage)=>({
+  id:1,x:100,y:100,motherId:1,fatherId:2,
+  motherSnapshot:organism(1,"female"),fatherSnapshot:organism(2,"male"),
+  eggs:[{id:1,incubationAge:0,incubationDuration:10000,viability:1}],
+  constructionProgress:coverage,coverage
+ });
+ const exposed=world([organism(1,"female",{dead:true}),organism(2,"male",{dead:true})]);
+ exposed.nests=[makeNest(0)];
+ const sheltered=world([organism(1,"female",{dead:true}),organism(2,"male",{dead:true})]);
+ sheltered.nests=[makeNest(1)];
+ const harsh=()=>({temperature:0,moisture:0,nutrients:0});
+ updateReproduction(exposed,10,{environmentAt:harsh,random:()=>.5});
+ updateReproduction(sheltered,10,{environmentAt:harsh,random:()=>.5});
+ assert.ok(sheltered.nests[0].eggs[0].viability>exposed.nests[0].eggs[0].viability);
+ assert.equal(sheltered.nests[0].constructionProgress,1);
+});
