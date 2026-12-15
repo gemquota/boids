@@ -54,3 +54,12 @@ test("transitions are recorded and authored adult scenario scale is preserved",(
  updateDevelopment(child,1);child.age=3600;updateDevelopment(child,1);
  assert.deepEqual(child.developmentTransition,{from:"hatchling",to:"juvenile",age:3600});
 });
+
+test("developmental flexibility changes the within-stage growth curve, not the clock",()=>{
+ const rigid={age:1800,parents:[1,2],traits:{growthEfficiency:1,maturationRate:1,developmentalFlexibility:.5}};
+ const flexible={age:1800,parents:[1,2],traits:{growthEfficiency:1,maturationRate:1,developmentalFlexibility:2}};
+ updateDevelopment(rigid,1);updateDevelopment(flexible,1);
+ assert.equal(rigid.developmentStage,flexible.developmentStage);
+ assert.equal(rigid.developmentProgress,flexible.developmentProgress);
+ assert.ok(flexible.juvenileScale>rigid.juvenileScale);
+});
