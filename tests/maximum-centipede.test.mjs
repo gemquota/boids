@@ -18,11 +18,11 @@ test("segment-count modifiers shape realised count without changing stage schedu
   assert.equal(maximumDevelopmentalSegmentCount('ancient',{maximumLength:3}),768);
 });
 
-test("maximum-centipede arena contains four 768-segment Ancients",()=>{
+test("maximum-centipede arena contains two 768-segment Ancients",()=>{
   const scenario=createMaximumCentipedeArenaScenario();
-  assert.equal(scenario.population.centipedes.length,4);
-  assert.equal(scenario.world.width,36000);
-  assert.equal(scenario.world.height,27000);
+  assert.equal(scenario.population.centipedes.length,2);
+  assert.equal(scenario.world.width,72000);
+  assert.equal(scenario.world.height,54000);
   for(const organism of scenario.population.centipedes){
     assert.equal(organism.segments,768);
     assert.equal(organism.traits.maximumLength,3);
