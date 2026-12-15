@@ -2,7 +2,8 @@
 export const ACTIVITY_VISUAL_CATALOG = Object.freeze([
  {id:"feeding",label:"Feeding",group:"behaviour",source:"activity + feedProgress",status:"live",shape:"head-hud"},
  {id:"drinking",label:"Drinking",group:"behaviour",source:"activity + thirst",status:"live",shape:"head-hud"},
- {id:"huddling",label:"Socializing",group:"social",source:"activity",status:"live",shape:"head-hud"},\n {id:"grooming",label:"Grooming",group:"behaviour",source:"surface debris and irritation maintenance",status:"live",shape:"head-hud"},
+ {id:"huddling",label:"Socializing",group:"social",source:"activity",status:"live",shape:"head-hud"},
+ {id:"grooming",label:"Grooming",group:"behaviour",source:"surface debris and irritation maintenance",status:"live",shape:"head-hud"},
  {id:"hunting",label:"Hunting",group:"behaviour",source:"predatory target state",status:"catalogued",shape:"head-hud"},
  {id:"mating",label:"Mating",group:"reproduction",source:"reproduction pair state",status:"live",shape:"head-hud"},
  {id:"nesting",label:"Nesting",group:"reproduction",source:"nesting state",status:"catalogued",shape:"head-hud"},
