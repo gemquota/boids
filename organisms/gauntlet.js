@@ -16,7 +16,8 @@ export function createGauntletFruitSources(width,height){
  ];
 }
 
-export function gauntletBehaviour(agent,agents,sources,tick=0){
+export function gauntletBehaviour(agent,agents,sources,tick=0,agentIndex=null){
+ const byId=id=>agentIndex?.get(id)??(agents||[]).find(a=>a.id===id);
  const boosted=(agent.speedBoostTicks||0)>0,terrainScale=agent.gauntletSticky?.25:1;
  const senses=agent.senses||[],rays=[0,2,4,6],input=[];
  for(const i of rays){const s=senses[i]||{};input.push(s.confidence||0,s.visible?1:0,clamp((s.distance||0)/220,0,1),clamp((s.bearing||0)/Math.PI,-1,1),clamp((s.vx||0)/2,-1,1),clamp((s.vy||0)/2,-1,1),clamp((s.size||0)/18,0,1),s.kind==="plant"?1:0)}
@@ -24,14 +25,14 @@ export function gauntletBehaviour(agent,agents,sources,tick=0){
  let neural=[.5,.55,.5,.25,.5];try{if(agent.neural?.nodes?.length)neural=evaluateNetwork(agent.neural,input)}catch{}
  let target=null,targetDistance=Infinity,targetKind="";
  const visible=senses.filter(s=>s.visible&&s.targetId!=null&&s.kind!=="plant");
- for(const sense of visible){const other=(agents||[]).find(a=>a.id===sense.targetId&&!a.dead&&a.id!==agent.gauntletPartnerId);if(!other||other.hiddenInGrass&&sense.distance>16)continue;
+ for(const sense of visible){const other=byId(sense.targetId);if(!other||other.hiddenInGrass&&sense.distance>16)continue;
   const score=(sense.distance||999)*(0.82+Math.max(0,other.health??1)*.28)/(1+Math.max(0,(other.mass||1)/(agent.mass||1)-1)*.08);
   if(score<targetDistance){target=other;targetDistance=score;targetKind="opponent"}
  }
  // Duo partners share target selection so both can pressure the same opponent.
- const partner=(agents||[]).find(a=>a.id===agent.gauntletPartnerId&&!a.dead&&a.gauntletDuo===agent.gauntletDuo);
+ const partner=byId(agent.gauntletPartnerId);
  if(partner?.gauntletTargetId!=null){
-  const shared=(agents||[]).find(a=>a.id===partner.gauntletTargetId&&!a.dead&&a.id!==agent.id&&a.id!==agent.gauntletPartnerId);
+  const shared=byId(partner.gauntletTargetId);
   if(shared){const d=Math.hypot(shared.x-agent.x,shared.y-agent.y);if(d<targetDistance*1.35||!target){target=shared;targetDistance=d;targetKind="opponent"}}
  }
  if(targetKind==="opponent")agent.gauntletTargetId=target.id;
