@@ -58,3 +58,10 @@ test("gene records reject unknown, non-finite and out-of-range values", () => {
   assert.equal(validateGeneRecord({ id: "body_width", value: 3 }).reason, "out-of-range");
   assert.equal(validateGeneRecord(null).reason, "record-required");
 });
+
+test("reroll and synergy genes expose the specified modifier ranges", () => {
+  assert.deepEqual([getGeneDefinition("reroll_global").min, getGeneDefinition("reroll_global").max], [0.8, 1.25]);
+  assert.deepEqual([getGeneDefinition("reroll_attack_defence").min, getGeneDefinition("reroll_attack_defence").max], [0.5, 2]);
+  assert.equal(getGeneDefinition("synergy_apex_pursuit_predator").status, "latent");
+  assert.equal(getGeneDefinition("synergy_apex_pursuit_predator").category, "synergy");
+});
