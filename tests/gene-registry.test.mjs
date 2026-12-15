@@ -47,7 +47,6 @@ test("registry extension does not reorder legacy regulator targets", () => {
 test("gene value normalisation and state construction clamp safely", () => {
   assert.equal(normalizeGeneValue("body_width", 9), 2);
   assert.equal(normalizeGeneValue("body_width", -4), 0);
-  assert.equal(createGeneState({ speed: 1.7 }).speed, undefined);
   assert.equal(createGeneState({ speed: 1.7 }).speed, 1.7);
   assert.equal(createGeneState({ body_width: 8 }).body_width, 2);
 });
