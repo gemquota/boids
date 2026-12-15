@@ -77,6 +77,7 @@ for (const [category, ids] of Object.entries(GROUPS)) {
       visibility, status: "latent", legacyTrait: null,
       chromosome: "named-trait"
     });
+    LEGACY_IDS.add(id);
   }
 }
 
