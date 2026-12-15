@@ -168,6 +168,6 @@ test("developmental segment growth respects every agreed stage ceiling", () => {
     assert.equal(developmentalSegmentCount(stage, 0), minimum);
     assert.equal(developmentalSegmentCount(stage, 1), maximum);
   }
-  assert.ok(developmentalSegmentCount("adult", .5, { segmentGrowth: 2 }) >
-    developmentalSegmentCount("adult", .5, { segmentGrowth: .5 }));
+  assert.ok(developmentalSegmentCount("adult", .5, { segmentGrowth: 1, growthEfficiency: 2, maturationRate: 2, segmentCount: 2 }) >
+    developmentalSegmentCount("adult", .5, { segmentGrowth: 1, growthEfficiency: .5, maturationRate: .5, segmentCount: .5 }));
 });
