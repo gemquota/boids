@@ -1,5 +1,5 @@
 import{createWorld,stepWorld,resizeWorld,randomWorld}from"./core/simulation.js?v=20261215-world-scale-width-speed";
-import{createFusionScenarioSuite,createMaximumCentipedeArenaScenario,createCustomGauntletScenario,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave,ensureRuntimeWorldShape}from"./core/scenarios.js?v=20261215-room-biomes";
+import{createFusionScenarioSuite,createMaximumCentipedeArenaScenario,createCustomGauntletScenario,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave,ensureRuntimeWorldShape}from"./core/scenarios.js?v=20261216-arena-fix";
 import{createHabitat,updateEcology}from"./organisms/ecology.js?v=20261215-world-scale-width-speed";
 import{inheritTraits,expressChromosome}from"./organisms/genetics.js?v=20261215-appendage-sensory";
 import{summarize}from"./labs/observatory.js?v=20261215-world-scale-width-speed";
@@ -154,7 +154,7 @@ function resetScenario(){
   a.bornInitialized=true;a.visionClock=0;a.senses=[];a.thirst=0;a.activity=null;
   seedCentipedeSprite(a);if(definition.morphology)a.morphology=structuredClone(definition.morphology);if(Number.isInteger(definition.spriteSeed))a.spriteSeed=definition.spriteSeed;return a;
  });
- habitat=createEnvironment(worldW,worldH,world.seed,{cols:Math.max(8,Math.ceil(worldW/32)),rows:Math.max(8,Math.ceil(worldH/32)),preset:settings.environment,nightCooling:settings.nightCooling});
+ habitat=createEnvironment(worldW,worldH,world.seed,{cols:Math.min(192,Math.max(96,Math.ceil(worldW/96))),rows:Math.min(144,Math.max(64,Math.ceil(worldH/96))),preset:settings.environment,nightCooling:settings.nightCooling});
  habitat.gauntletArena=scenario.tags?.includes("gauntlet")?createGauntletArena(worldW,worldH):null;habitat.gauntletFruitSources=scenario.tags?.includes("gauntlet")?createGauntletFruitSources(worldW,worldH):[];if(habitat.gauntletArena){for(let i=0;i<habitat.gauntletFruitSources.length;i++){const point=habitat.gauntletArena.fruit[i];if(point){habitat.gauntletFruitSources[i].x=point.x;habitat.gauntletFruitSources[i].y=point.y}}}
  habitat.clock=dawnClock(habitat.dayLength);applyScenarioWorld(scenario);habitat.plants=[];habitat.spores=[];habitat.sporesReleased=0;habitat.sporesGerminated=0;habitat.asexualBuds=0;habitat.plantDeaths=0;
  for(const [index,definition] of (scenario.population.plants||[]).entries()){
