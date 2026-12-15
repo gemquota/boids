@@ -266,7 +266,7 @@ export function coupleSegmentDisplacement(body, hitIndex, dx, dy, transferBodyMo
 /** Seed a bounded travelling deformation wave from a physical combat impact. */
 export function triggerCentipedeWave(agent, hitIndex, nx, ny, amplitude = 1, options = {}) {
   if (!agent || agent.dead) return null;
-  const count = Math.max(1, Math.min(128, Number(agent.segments) || agent.bodySegments?.length || 1));
+  const count = Math.max(1, Math.min(256, Number(agent.segments) || agent.bodySegments?.length || 1));
   const segment = clamp(Math.round(Number(hitIndex) || 0), 0, count - 1);
   const length = Math.hypot(Number(nx) || 0, Number(ny) || 0) || 1;
   const ux = (Number(nx) || 0) / length, uy = (Number(ny) || 0) / length;
@@ -307,7 +307,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   const bodies = [];
   for (const agent of agents) {
     if (agent.dead) continue;
-    const count = Math.max(1, Math.min(128, Number(agent.segments) || 1));
+    const count = Math.max(1, Math.min(256, Number(agent.segments) || 1));
     const radius = Math.max(1.5, (agent.phenotype?.radius || agent.radius || 2) * (agent.massScale || 1));
     const flexibility = clamp(Number(agent.traits?.bodyFlexibility ?? 1), 0.4, 1.8);
     const spacing = radius * .56 * clamp(Number(agent.segmentSpacingScale ?? 1), .25, 1.5);
