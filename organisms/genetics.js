@@ -58,7 +58,7 @@ const SIGNAL_FOR_TRAIT=Object.freeze({
  speed:"temperature",metabolism:"temperature",size:"development",mass:"development",
  aggression:"stress",attack:"stress",damage:"stress",defense:"stress",flee:"stress",
  perception:"light",visionRange:"light",visionArc:"light",fertility:"nutrients",
- clutchSize:"nutrients",parentalCare:"nutrients",segmentGrowth:"moisture"
+ clutchSize:"nutrients",parentalCare:"nutrients",segmentGrowth:"moisture",bodyLength:"development",bodyWidth:"development",bodyHeight:"development",segmentCount:"development",segmentSize:"development",segmentSpacing:"development",headSize:"development",tailLength:"development",growthEfficiency:"nutrients",maturationRate:"development",developmentalFlexibility:"stress",regionalGrowth:"development",exoskeletonThickness:"stress",armourCoverage:"stress"
 });
 const signalValue=(context,key)=>{
  const value=Number(context?.[key]);
