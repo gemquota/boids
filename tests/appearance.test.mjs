@@ -7,7 +7,7 @@ function context() {
   const gradient = { addColorStop: (...args) => calls.push(["stop", ...args]) };
   const ctx = {
     calls, save(){calls.push(["save"]);}, restore(){calls.push(["restore"]);},
-    beginPath(){calls.push(["beginPath"]);}, ellipse(...a){calls.push(["ellipse",...a]);},
+    beginPath(){calls.push(["beginPath"]);}, clip(){calls.push(["clip"]);}, ellipse(...a){calls.push(["ellipse",...a]);},
     fillRect(...a){calls.push(["fillRect",...a]);}, stroke(){calls.push(["stroke"]);},
     fill(){calls.push(["fill"]);}, arc(...a){calls.push(["arc",...a]);},
     createLinearGradient(...a){calls.push(["gradient",...a]);return gradient;}
