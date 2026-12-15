@@ -148,7 +148,7 @@ export const CENTIPEDE_STAGE_SEGMENT_LIMITS=Object.freeze({
   hatchling:Object.freeze([1,8]), juvenile:Object.freeze([8,16]),
   subadult:Object.freeze([16,32]), adult:Object.freeze([32,48]),
   greater:Object.freeze([48,64]), elder:Object.freeze([64,128]),
-  ancient:Object.freeze([128,768])
+  ancient:Object.freeze([128,256])
 });
 
 export function maximumDevelopmentalSegmentCount(stage="hatchling",traits={}) {
