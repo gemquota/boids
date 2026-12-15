@@ -20,9 +20,11 @@ Hatchlings grow from half the reference body scale to 1x. Juvenile through Elder
 
 ## Gene constraints
 
+- Ancient physical segment ceiling is 768 when `maximumLength` reaches 3. The maximum-length gene raises the stage-specific ceiling; `segmentCount`, `bodyLength`, `segmentGrowth`, `growthEfficiency`, `maturationRate`, `developmentalFlexibility` and `regionalGrowth` independently shape realised segment production. Segment width/size remains independent.
+
 - `segmentGrowth`, `segmentCount`, `growthEfficiency` and `maturationRate` may reshape when growth occurs within a stage.
 - The lifecycle boundaries and stage maxima remain fixed for every genotype.
-- Segment growth is clamped to the current stage's interval and cannot exceed the absolute 256-segment Ancient ceiling.
+- Segment growth is clamped to the current stage's interval and cannot exceed the absolute 768-segment Ancient ceiling.
 - `bodyLength`, `bodyWidth`, `bodyHeight`, `segmentSize`, `segmentSpacing`, `segmentUniformity`, `headSize`, `tailLength`, `exoskeletonThickness` and `armourCoverage` alter measurable phenotype geometry or rendered morphology.
 - Existing `TRAIT_KEYS` indices are append-only. Never insert or reorder legacy traits because regulatory chromosome targets use their stable positions.
 - Gene expression must remain deterministic for a fixed genome, context and random stream. Rendering reads phenotype state and must not mutate it.
@@ -54,6 +56,12 @@ This list is a staged implementation sequence, not a claim that every listed gen
 - Leg count changes the number of paired appendages per trunk segment (one or two pairs per side).
 - Eye count changes paired eye structures; eye size and antenna thickness alter rendered geometry.
 - These are inherited traits and are clamped by their registry ranges. Existing locomotion timing and stage ceilings are unchanged.
+
+## Pass 9 active length and physiology loci
+
+- `maximumLength` raises the physical segment ceiling to 768 for maximum-length Ancients.
+- Segment-count expression is modified by `segmentCount`, `bodyLength`, `segmentGrowth`, `growthEfficiency`, `maturationRate`, `developmentalFlexibility` and `regionalGrowth`.
+- Physiology loci include `metabolicEfficiency`, `maintenanceEfficiency`, `locomotorEfficiency`, `repairEfficiency`, `regenerationRate`, `regenerationCapacity`, `energyReserve` and `reproductiveInvestment`.
 
 ## Pass 8 active appearance gene set
 
