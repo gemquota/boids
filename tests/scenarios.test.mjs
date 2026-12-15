@@ -81,12 +81,12 @@ test("custom gauntlet generator applies configurable population, elder age, aren
   assert.equal(scenario.simulation.enabledSystems.fusion, false);
 });
 
-test("default gauntlet preset is a 16-elder ultra-tiny combat scenario", () => {
-  const scenario = createCustomGauntletScenario({ count: 16, age: 9000, width: 96, height: 64, seed: 161209 });
-  assert.equal(scenario.name, "Ultra-tiny · 16-elder gauntlet");
-  assert.equal(scenario.population.centipedes.length, 16);
+test("default gauntlet generator supports the 32-body two-team duo setup", () => {
+  const scenario = createCustomGauntletScenario({ count: 32, age: 9000, width: 64, height: 40, teams: 2, seed: 161209 });
+  assert.equal(scenario.name, "Ultra-tiny · 32-elder duo gauntlet");
+  assert.equal(scenario.population.centipedes.length, 32);
   assert.ok(scenario.population.centipedes.every(a => a.age >= 8460));
-  assert.deepEqual([scenario.world.width, scenario.world.height], [96, 64]);
+  assert.deepEqual([scenario.world.width, scenario.world.height], [64, 40]);
 });
 
 test("seeded random generator is repeatable", () => {
@@ -272,7 +272,7 @@ test("gauntlet starts dispersed with real locomotion and non-duplicated body sca
   const agents = scenario.population.centipedes;
   assert.ok(agents.every(a => Number.isFinite(a.vx) && Number.isFinite(a.vy) && Math.hypot(a.vx, a.vy) > 0.01));
   assert.ok(agents.every(a => a.massScale === 1));
-  assert.equal(new Set(agents.map(a => a.gauntletTeam)).size, 4);
+  assert.equal(new Set(agents.map(a => a.gauntletTeam)).size, 2);
   assert.ok(new Set(agents.map(a => Math.round(a.x)+":"+Math.round(a.y))).size > 12);
 });
 test("gauntlet fruit stations occupy four corners and centre and grant a five-second double buff after eating", async () => {
