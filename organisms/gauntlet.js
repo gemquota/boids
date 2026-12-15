@@ -24,21 +24,21 @@ export function gauntletBehaviour(agent,agents,sources,tick=0){
  let neural=[.5,.55,.5,.25,.5];try{if(agent.neural?.nodes?.length)neural=evaluateNetwork(agent.neural,input)}catch{}
  let target=null,targetDistance=Infinity,targetKind="";
  const visible=senses.filter(s=>s.visible&&s.targetId!=null&&s.kind!=="plant");
- for(const sense of visible){const other=(agents||[]).find(a=>a.id===sense.targetId&&!a.dead&&a.gauntletTeam!==agent.gauntletTeam);if(!other||other.hiddenInGrass&&sense.distance>16)continue;
+ for(const sense of visible){const other=(agents||[]).find(a=>a.id===sense.targetId&&!a.dead&&a.id!==agent.gauntletPartnerId);if(!other||other.hiddenInGrass&&sense.distance>16)continue;
   const score=(sense.distance||999)*(0.82+Math.max(0,other.health??1)*.28)/(1+Math.max(0,(other.mass||1)/(agent.mass||1)-1)*.08);
   if(score<targetDistance){target=other;targetDistance=score;targetKind="opponent"}
  }
  // Duo partners share target selection so both can pressure the same opponent.
  const partner=(agents||[]).find(a=>a.id===agent.gauntletPartnerId&&!a.dead&&a.gauntletDuo===agent.gauntletDuo);
  if(partner?.gauntletTargetId!=null){
-  const shared=(agents||[]).find(a=>a.id===partner.gauntletTargetId&&!a.dead&&a.gauntletTeam!==agent.gauntletTeam);
+  const shared=(agents||[]).find(a=>a.id===partner.gauntletTargetId&&!a.dead&&a.id!==agent.id&&a.id!==agent.gauntletPartnerId);
   if(shared){const d=Math.hypot(shared.x-agent.x,shared.y-agent.y);if(d<targetDistance*1.35||!target){target=shared;targetDistance=d;targetKind="opponent"}}
  }
  if(targetKind==="opponent")agent.gauntletTargetId=target.id;
  // If no enemy is available, stay near the assigned partner instead of wandering off alone.
  if(!target&&partner){const d=Math.hypot(partner.x-agent.x,partner.y-agent.y);if(d>18){return{turn:Math.atan2(partner.y-agent.y,partner.x-agent.x),thrust:Math.min(.7,(d-12)/24)}}}
  // A bounded local fallback prevents blind milling before the first vision refresh.
- if(!target)for(const other of agents||[]){if(other===agent||other.dead||other.gauntletTeam===agent.gauntletTeam||other.hiddenInGrass)continue;const d=Math.hypot(other.x-agent.x,other.y-agent.y);if(d<targetDistance){target=other;targetDistance=d;targetKind="opponent"}}
+ if(!target)for(const other of agents||[]){if(other===agent||other.dead||other.id===agent.gauntletPartnerId||other.hiddenInGrass)continue;const d=Math.hypot(other.x-agent.x,other.y-agent.y);if(d<targetDistance){target=other;targetDistance=d;targetKind="opponent"}}
  const lowEnergy=(agent.energy||0)<.7;
  if(lowEnergy&&!boosted){let fruit=null,best=Infinity;for(const source of sources||[]){if((source.readyAt||0)>tick||source.eaterId!=null&&source.eaterId!==agent.id)continue;const d=Math.hypot(source.x-agent.x,source.y-agent.y);if(d<best){best=d;fruit=source}}if(fruit&&(!target||best<targetDistance*.8)){target=fruit;targetDistance=best;targetKind="fruit"}}
  if(!target){const heading=Math.atan2(agent.vy||0,agent.vx||1)+(neural[0]-.5)*.7;return{turn:heading,thrust:(.35+neural[1]*.7)*terrainScale}}
