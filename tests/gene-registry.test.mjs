@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TRAIT_DEFAULTS, TRAIT_KEYS, TRAIT_LIMITS } from "../organisms/genetics.js";
+import { TRAIT_DEFAULTS, TRAIT_KEYS, TRAIT_LIMITS, phenotype } from "../organisms/genetics.js";
 import {
   GENE_REGISTRY_VERSION, GENE_DEFINITIONS, GENE_IDS, GENE_CATEGORIES,
   getGeneDefinition, normalizeGeneValue, createGeneState, validateGeneRecord
@@ -33,15 +33,46 @@ test("every legacy trait remains mapped with its original range and default", ()
   }
 });
 
-test("registry extension does not reorder legacy regulator targets", () => {
-  assert.deepEqual(TRAIT_KEYS, [
+test("registry extension preserves all legacy regulator target indices", () => {
+  const legacy = [
     "speed","perception","metabolism","fertility","hue","size","mass","segmentGrowth",
     "aggression","attack","damage","defense","attackSpeed","tracking","carnivory",
     "sexDrive","maturity","gestation","clutchSize","parentalCare","courtship","seasonality",
     "flee","visionRange","visionArc","maneuverability","attackCost","fusionAffinity",
     "coordination","fusionArchitecture","parasitism","grooming","tolerance","symbiosis",
     "legLength","antennaLength","bodyFlexibility"
+  ];
+  assert.deepEqual(TRAIT_KEYS.slice(0, legacy.length), legacy);
+  assert.deepEqual(TRAIT_KEYS.slice(legacy.length), [
+    "bodyLength","bodyWidth","bodyHeight","segmentCount","segmentSize","segmentUniformity",
+    "segmentSpacing","headSize","tailLength","exoskeletonThickness","armourCoverage",
+    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth"
   ]);
+});
+
+test("morphology and growth genes are active, heritable phenotype inputs", () => {
+  const ids = [
+    "body_length","body_width","body_height","segment_count","segment_size",
+    "segment_uniformity","segment_spacing","head_size","tail_length",
+    "exoskeleton_thickness","armour_coverage","growth_efficiency",
+    "maturation_rate","developmental_flexibility","regional_growth"
+  ];
+  for (const id of ids) assert.equal(getGeneDefinition(id).status, "active", id);
+  const base = phenotype({});
+  const altered = phenotype({
+    bodyLength: 1.8, bodyWidth: 1.7, bodyHeight: 1.5, segmentSize: 1.6,
+    headSize: 1.8, tailLength: 1.7, exoskeletonThickness: 1.6,
+    armourCoverage: .9, segmentSpacing: 1.5
+  });
+  assert.ok(altered.length > base.length);
+  assert.ok(altered.width > base.width);
+  assert.ok(altered.height > base.height);
+  assert.ok(altered.radius > base.radius);
+  assert.ok(altered.headScale > base.headScale);
+  assert.ok(altered.tail > base.tail);
+  assert.ok(altered.exoskeletonThickness > base.exoskeletonThickness);
+  assert.ok(altered.armourCoverage > base.armourCoverage);
+  assert.ok(altered.segmentSpacingScale > base.segmentSpacingScale);
 });
 
 test("gene value normalisation and state construction clamp safely", () => {
