@@ -283,14 +283,14 @@ test("gauntlet fruit stations occupy four corners and centre and grant a five-se
   assert.equal(sources[4].id,"centre");
   assert.deepEqual([sources[4].x,sources[4].y,sources[4].readyAt,sources[4].consumed],[250,150,0,0]);
   assert.equal(sources[4].radius,6);
-  const agent = { id:1, x:sources[0].x, y:sources[0].y, radius:3, massScale:1, gauntletTeam:0, vx:1, vy:0, dead:false };
+  const agent = { id:1, x:sources[0].x, y:sources[0].y, radius:3, massScale:1, vx:1, vy:0, dead:false };
   const world = { tick:0, agents:[agent], combatEvents:[] };
   for(let tick=0;tick<=100;tick++){world.tick=tick;updateGauntletFruit(world,sources)}
   assert.equal(agent.speedBoostTicks,100);
   assert.equal(agent.attackBoostTicks,100);
   assert.equal(sources[0].readyAt,300);
   assert.equal(sources[0].consumed,1);
-  const rival = { id:2, x:agent.x+30, y:agent.y, gauntletTeam:1, dead:false };
+  const rival = { id:2, x:agent.x+30, y:agent.y, dead:false };
   assert.equal(gauntletBehaviour(agent,[agent,rival],sources,101).thrust,1.5);
 });
 
