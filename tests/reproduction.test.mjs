@@ -215,6 +215,29 @@ test("completed nest shelter reduces environmental egg viability loss and orphan
  assert.equal(sheltered.nests[0].constructionProgress,1);
 });
 
+
+test("parents actively defend a nest against nearby predators and clear the alarm when danger leaves",()=>{
+ const mother=organism(1,"female",{nestId:1,nestRole:"incubator"});
+ const father=organism(2,"male",{nestId:1,nestRole:"patroller"});
+ const threat=organism(3,"male",{x:140,traits:{carnivory:.9,aggression:.9}});
+ const simulation=world([mother,father,threat]);
+ simulation.nests=[{id:1,x:108,y:100,motherId:1,fatherId:2,motherSnapshot:{...mother},fatherSnapshot:{...father},constructionProgress:.5,eggs:[{id:1,incubationAge:0,incubationDuration:10000,viability:1}]}];
+ updateReproduction(simulation,1,{random:()=>.5});
+ assert.equal(simulation.nests[0].alert,true);
+ assert.equal(simulation.nests[0].threatId,threat.id);
+ assert.equal(simulation.nests[0].defenceCooldown,36);
+ assert.equal(father.combatIntent?.motive,"defense");
+ assert.equal(father.combatIntent?.targetId,threat.id);
+ assert.equal(father.nestDefending,true);
+ assert.equal(father.activity,"defending-nest");
+ threat.x=420;threat.y=420;
+ updateReproduction(simulation,1,{random:()=>.5});
+ assert.equal(simulation.nests[0].alert,false);
+ assert.equal(father.nestDefending,false);
+ assert.equal(father.activity,"patrolling");
+});
+
+
 test("reproductive genes alter egg structure, nest protection, and infant attachment",()=>{
  const mother=organism(1,"female",{pregnancy:{fatherId:2,remaining:0,clutchSize:2},traits:{eggSize:1.8,eggshellThickness:1.7,infantAttachment:1.8,nestDefence:2,eggProtection:2}});
  const father=organism(2,"male",{traits:{nestConstruction:1.8}});

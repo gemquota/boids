@@ -45,6 +45,35 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   nest.constructionLayers=Math.min(5,Math.floor(nest.constructionProgress*5));
   for(const builder of builders)if(constructionWork>0)builder.energy=Math.max(0,builder.energy-constructionWork*.012*(builder.nestRole==="patroller"?.25:.75));
   nest.patrolAngle=(nest.patrolAngle||0)+dt*.035;
+  // Parents actively defend viable clutches. A nearby predator or highly aggressive
+  // outsider raises a short-lived alarm and gives the nearest available parent a
+  // defensive combat intent; the nest itself never attacks or deals damage.
+  nest.defenceCooldown=Math.max(0,(nest.defenceCooldown||0)-dt);
+  const nestThreats=agents.filter(candidate=>{
+   if(!candidate||candidate.dead||candidate.id===nest.motherId||candidate.id===nest.fatherId)return false;
+   const predatory=Number(candidate.traits?.carnivory)||0,aggression=Number(candidate.traits?.aggression)||0;
+   return (predatory>.18||aggression>.82)&&distance(candidate,nest)<=(76+nest.constructionProgress*24);
+  }).sort((a,b)=>distance(a,nest)-distance(b,nest));
+  if(nestThreats.length&&nest.defenceCooldown<=0){
+   const threat=nestThreats[0],guardians=[mother,livingFather].filter(parent=>parent&&!parent.dead&&parent.energy>.28)
+    .sort((a,b)=>distance(a,nest)-distance(b,nest));
+   const defender=guardians[0];
+   if(defender&&requestCombatIntent(defender,threat,"defense",world.tick,72)){
+    nest.alert=true;nest.alertUntil=(world.tick||0)+72;nest.threatId=threat.id;
+    defender.nestDefending=true;defender.nestThreatId=threat.id;
+    defender.reproductiveState="defending";defender.activity="defending-nest";
+    defender.energy=Math.max(0,defender.energy-.006*dt);
+    nest.defenceCooldown=36;
+    world.nestDefenceEvents=(world.nestDefenceEvents||0)+1;
+   }
+  }else if(!nestThreats.length){
+   nest.alert=false;nest.threatId=null;
+   for(const parent of [mother,livingFather])if(parent?.nestDefending){
+    parent.nestDefending=false;parent.nestThreatId=null;
+    if(parent.nestRole==="incubator"){parent.reproductiveState="incubating";parent.activity="incubating"}
+    else if(parent.nestRole==="patroller"){parent.reproductiveState="patrolling";parent.activity="patrolling"}
+   }
+  }
   for(const egg of [...nest.eggs]){
    const rawStress=Math.max(0,.28-temperature)+Math.max(0,.24-moisture);
    const shelter=clamp(nest.coverage??nest.constructionProgress??0,0,1);
