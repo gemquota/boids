@@ -195,8 +195,8 @@ export function createFightCageScenarioSuite(seed = 9101) {
 
 export function createCustomGauntletScenario(options = {}) {
   const count = Math.max(2, Math.min(500, Math.floor(Number(options.count) || 16)));
-  const width = Math.max(32, Math.min(4096, Math.floor(Number(options.width) || 96)));
-  const height = Math.max(32, Math.min(4096, Math.floor(Number(options.height) || 64)));
+  const width = Math.max(8, Math.min(4096, Math.floor(Number(options.width) || 16)));
+  const height = Math.max(8, Math.min(4096, Math.floor(Number(options.height) || 10)));
   const age = Math.max(100, Math.min(100000, Number(options.age) || 9000));
   const size = Math.max(0.35, Math.min(4, Number(options.size) || 1.15));
   const lengthMultiplier = Math.max(0.5, Math.min(2.5, Number(options.lengthMultiplier) || 1));
@@ -225,12 +225,12 @@ export function createCustomGauntletScenario(options = {}) {
       tracking: 1.2, flee: 0.18, visionRange: 1.6, visionArc: 1.8,
       maneuverability: 0.75 + random() * 0.25
     };
-    const heading = angle + Math.PI + (random() - 0.5) * 0.4;
+    const heading = angle + (random() - 0.5) * 0.4;
     const mass = phenotypeSize ** 3 * 1.25;
     return makeCentipede(index + 1, x, y, architecture, {
       age: age * (0.94 + random() * 0.12), energy: 2.4,
       health, segments, segmentAges: Array.from({ length: segments }, (_, part) => Math.max(0, age - part * 180)),
-      radius: 5 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletDuo: Math.floor(index/2)+1, gauntletPartnerId: index%2===0?index+2:index,
+      radius: 1.25 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletDuo: Math.floor(index/2)+1, gauntletPartnerId: index%2===0?index+2:index,
       vx: Math.cos(heading) * speed * 0.65, vy: Math.sin(heading) * speed * 0.65,
       sex: index % 2 ? "male" : "female", traits
     });
@@ -276,7 +276,7 @@ export function validateScenario(input) {
   if (typeof input.name !== "string" || !input.name.trim()) errors.push("Scenario name is required.");
   if (!finite(input.seed) || !Number.isInteger(input.seed)) errors.push("Scenario seed must be an integer.");
   const world = input.world;
-  if (!world || !finite(world.width) || !finite(world.height) || world.width < 32 || world.height < 32) errors.push("World dimensions must be finite and at least 32 × 32.");
+  if (!world || !finite(world.width) || !finite(world.height) || world.width < 8 || world.height < 8) errors.push("World dimensions must be finite and at least 8 × 8.");
   if (!Array.isArray(world?.landmasses)) errors.push("world.landmasses must be an array.");
   const heightmap = world?.terrain?.heightmap;
   if (heightmap != null) {
