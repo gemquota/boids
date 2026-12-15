@@ -205,13 +205,11 @@ export function createCustomGauntletScenario(options = {}) {
   const defense = Math.max(0.1, Math.min(8, Number(options.defense) || 3.4));
   const attack = Math.max(0.1, Math.min(8, Number(options.attack) || 1.5));
   const acceleration = Math.max(0.01, Math.min(1, Number(options.acceleration) || 0.12));
-  const teams = Math.max(2, Math.min(8, Math.floor(Number(options.teams) || 4)));
   const seed = Math.floor(Number(options.seed) || 161209);
   const random = seededRandom(seed);
   const centipedes = Array.from({ length: count }, (_, index) => {
-    const duoIndex=Math.floor(index/2),team=duoIndex<Math.ceil(count/4)?0:1;
-    const sideX=team===0?.24:.76,duoColumn=duoIndex%4,duoRow=Math.floor((duoIndex%(Math.ceil(count/4)))/4);
-    const x=width*(sideX+(duoColumn-1.5)*.12)+(index%2?1.4:-1.4),y=height*(.22+duoRow*.18);
+    const duoIndex=Math.floor(index/2),duoColumn=duoIndex%4,duoRow=Math.floor(duoIndex/4);
+    const x=width*(.2+duoColumn*.2)+(index%2?1.4:-1.4),y=height*(.14+duoRow*.24);
     const angle=Math.atan2(height/2-y,width/2-x);
     const phenotypeSize = size * (0.88 + random() * 0.24);
     const segments = Math.max(8, Math.min(48, Math.round(12 * phenotypeSize * lengthMultiplier)));
@@ -232,7 +230,7 @@ export function createCustomGauntletScenario(options = {}) {
     return makeCentipede(index + 1, x, y, architecture, {
       age: age * (0.94 + random() * 0.12), energy: 2.4,
       health, segments, segmentAges: Array.from({ length: segments }, (_, part) => Math.max(0, age - part * 180)),
-      radius: 5 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletTeam: team, gauntletDuo: Math.floor(index/2)+1, gauntletPartnerId: index%2===0?index+2:index,
+      radius: 5 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletDuo: Math.floor(index/2)+1, gauntletPartnerId: index%2===0?index+2:index,
       vx: Math.cos(heading) * speed * 0.65, vy: Math.sin(heading) * speed * 0.65,
       sex: index % 2 ? "male" : "female", traits
     });
@@ -240,7 +238,7 @@ export function createCustomGauntletScenario(options = {}) {
   return {
     kind: SCENARIO_KIND, schemaVersion: SCENARIO_SCHEMA_VERSION,
     id: "custom-gauntlet-" + seed, name: `Ultra-tiny · ${count}-elder duo gauntlet`,
-    description: `Compact arena with ${count} adult centipedes in ${Math.floor(count/2)} bonded combat duos across two opposing teams. Partners coordinate target focus and support.`,
+    description: `Compact free-for-all arena with ${count} adult centipedes in ${Math.floor(count/2)} independent bonded duos. Each pair coordinates target focus and supports its partner; every other duo is a rival.`,
     tags: ["combat", "fight-cage", "gauntlet", "ultra-tiny", "deterministic", "no-background", "arena"],
     seed, createdAt: null,
     simulation: {
