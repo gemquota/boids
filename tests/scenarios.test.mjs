@@ -343,3 +343,20 @@ test("combat interrupts fruit eating and resets the full five-second timer", asy
   assert.equal(source.eaterId, 7);
   assert.equal(source.eatingTicks, 0);
 });
+
+
+test("startup gauntlet uses quarter-area arena and 16 coordinated duos", async () => {
+  const scenario = createCustomGauntletScenario({count:32,age:9000,size:1.15,lengthMultiplier:2,width:64,height:40,health:2.8,speed:.25,defense:6.8,attack:1.5,acceleration:.12,teams:2,seed:161209});
+  assert.equal(scenario.world.width,64);
+  assert.equal(scenario.world.height,40);
+  assert.equal(scenario.population.centipedes.length,32);
+  assert.equal(new Set(scenario.population.centipedes.map(a=>a.gauntletDuo)).size,16);
+  assert.deepEqual([...new Set(scenario.population.centipedes.map(a=>a.gauntletTeam))].sort(),[0,1]);
+  for (const a of scenario.population.centipedes) {
+    const partner=scenario.population.centipedes.find(b=>b.id===a.gauntletPartnerId);
+    assert.ok(partner);
+    assert.equal(partner.gauntletDuo,a.gauntletDuo);
+    assert.equal(partner.gauntletTeam,a.gauntletTeam);
+    assert.notEqual(partner.id,a.id);
+  }
+});
