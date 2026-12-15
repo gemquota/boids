@@ -50,7 +50,8 @@ test('head has paired antennae and a separate pair of forcipules', () => {
 test('dead organisms do not produce active appendage geometry', () => {
   const anatomy = centipedeAppendageGeometry(makeAgent({ dead: true }));
   assert.equal(anatomy.legs.length, 0);
-  assert.equal(anatomy.antennae.length, 0);\n  assert.equal(anatomy.eyes.length, 0);
+  assert.equal(anatomy.antennae.length, 0);
+  assert.equal(anatomy.eyes.length, 0);
 });
 
 test('new anatomy genes are appended without shifting existing chromosome trait loci', () => {
