@@ -151,16 +151,23 @@ export const CENTIPEDE_STAGE_SEGMENT_LIMITS=Object.freeze({
   ancient:Object.freeze([128,256])
 });
 
+export function maximumDevelopmentalSegmentCount(stage="hatchling",traits={}) {
+  const [,baseMaximum]=CENTIPEDE_STAGE_SEGMENT_LIMITS[stage]||CENTIPEDE_STAGE_SEGMENT_LIMITS.ancient;
+  return Math.min(768,Math.max(1,Math.floor(baseMaximum*clamp(Number(traits.maximumLength??1),1,3))));
+}
 export function developmentalSegmentCount(stage="hatchling", progress=0, traits={}) {
-  const [minimum,maximum]=CENTIPEDE_STAGE_SEGMENT_LIMITS[stage]||CENTIPEDE_STAGE_SEGMENT_LIMITS.ancient;
-  const efficiency=clamp(Number(traits.segmentGrowth??1)*Number(traits.segmentCount??1)*Number(traits.growthEfficiency??1)*Number(traits.maturationRate??1),.35,2.5);
-  const ageProgress=clamp(Number(progress)||0,0,1);
-  const shapedProgress=Math.pow(ageProgress,1/efficiency);
-  return Math.max(minimum,Math.min(maximum,minimum+Math.floor((maximum-minimum)*shapedProgress+1e-9)));
+  const [minimum]=CENTIPEDE_STAGE_SEGMENT_LIMITS[stage]||CENTIPEDE_STAGE_SEGMENT_LIMITS.ancient;
+  const maximum=maximumDevelopmentalSegmentCount(stage,traits);
+  const countPotential=clamp(Number(traits.segmentCount??1),.5,2),bodyPotential=clamp(Number(traits.bodyLength??1),.5,2),regionalPotential=clamp(Number(traits.regionalGrowth??1),0,2),flexibility=clamp(Number(traits.developmentalFlexibility??1),.4,2);
+  const efficiency=clamp(Number(traits.segmentGrowth??1)*Number(traits.growthEfficiency??1)*Number(traits.maturationRate??1)*flexibility,.35,3.5);
+  const shapedProgress=Math.pow(clamp(Number(progress)||0,0,1),1/efficiency);
+  const modifier=clamp(.72+.18*countPotential+.12*bodyPotential+.08*regionalPotential,.65,1.45);
+  return Math.max(minimum,Math.min(maximum,minimum+Math.floor((maximum-minimum)*clamp(shapedProgress*modifier,0,1)+1e-9)));
 }
 
-export function centipedeSegmentCount(mass = 0.7) {
-  return Math.max(1, Math.min(256, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
+export function centipedeSegmentCount(mass = 0.7, traits = {}) {
+  const cap = maximumDevelopmentalSegmentCount("ancient", traits);
+  return Math.max(1, Math.min(cap, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
 }
 
 // Growth combines food availability, physical condition, age and inherited
@@ -187,7 +194,7 @@ export function initializeCentipede(agent, random = Math.random) {
 export function advanceCentipede(agent, dt = 1, width = Infinity, height = Infinity) {
   if (!agent.segments?.length) initializeCentipede(agent);
   agent.mass = growCentipedeMass(agent.mass, agent.energy, dt, agent.traits, agent.age, agent.health);
-  const desired = centipedeSegmentCount(agent.mass);
+  const desired = centipedeSegmentCount(agent.mass, agent.traits);
   while (agent.segments.length < desired) agent.segments.push({ bornAt: agent.age });
 
   const trail = agent.trail || (agent.trail = [{ x: agent.x, y: agent.y }]);
@@ -281,7 +288,7 @@ export function coupleSegmentDisplacement(body, hitIndex, dx, dy, transferBodyMo
 /** Seed a bounded travelling deformation wave from a physical combat impact. */
 export function triggerCentipedeWave(agent, hitIndex, nx, ny, amplitude = 1, options = {}) {
   if (!agent || agent.dead) return null;
-  const count = Math.max(1, Math.min(256, Number(agent.segments) || agent.bodySegments?.length || 1));
+  const count = Math.max(1, Math.min(768, Number(agent.segments) || agent.bodySegments?.length || 1));
   const segment = clamp(Math.round(Number(hitIndex) || 0), 0, count - 1);
   const length = Math.hypot(Number(nx) || 0, Number(ny) || 0) || 1;
   const ux = (Number(nx) || 0) / length, uy = (Number(ny) || 0) / length;
@@ -322,7 +329,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   const bodies = [];
   for (const agent of agents) {
     if (agent.dead) continue;
-    const count = Math.max(1, Math.min(256, Number(agent.segments) || 1));
+    const count = Math.max(1, Math.min(768, Number(agent.segments) || 1));
     const radius = Math.max(1.5, (agent.phenotype?.radius || agent.radius || 2) * (agent.massScale || 1));
     const flexibility = clamp(Number(agent.traits?.bodyFlexibility ?? 1), 0.4, 1.8);
     const spacing = radius * .56 * clamp(Number(agent.segmentSpacingScale ?? agent.phenotype?.segmentSpacingScale ?? agent.traits?.segmentSpacing ?? 1), .25, 1.8);

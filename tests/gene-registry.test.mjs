@@ -7,7 +7,7 @@ import {
 } from "../organisms/gene-registry.js";
 
 test("gene registry has stable unique identifiers and valid metadata", () => {
-  assert.equal(GENE_REGISTRY_VERSION, 4);
+  assert.equal(GENE_REGISTRY_VERSION, 6);
   assert.equal(new Set(GENE_IDS).size, GENE_IDS.length);
   assert.ok(GENE_IDS.length >= 150, `expected broad catalogue, got ${GENE_IDS.length}`);
   for (const gene of GENE_DEFINITIONS) {
@@ -46,7 +46,7 @@ test("registry extension preserves all legacy regulator target indices", () => {
   assert.deepEqual(TRAIT_KEYS.slice(legacy.length), [
     "bodyLength","bodyWidth","bodyHeight","segmentCount","segmentSize","segmentUniformity",
     "segmentSpacing","headSize","tailLength","exoskeletonThickness","armourCoverage",
-    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth","legCount","legThickness","legCurvature","legSpacing","antennaThickness","eyeCount","eyeSize","pigmentSaturation","pigmentLightness","pigmentContrast","patternComplexity","stripeDensity","spotDensity","countershading","iridescence","bioluminescence","fluorescence","warningColour","camouflage","seasonalColourShift"
+    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth","legCount","legThickness","legCurvature","legSpacing","antennaThickness","eyeCount","eyeSize","pigmentSaturation","pigmentLightness","pigmentContrast","patternComplexity","stripeDensity","spotDensity","countershading","iridescence","bioluminescence","fluorescence","warningColour","camouflage","seasonalColourShift","maximumLength","metabolicEfficiency","maintenanceEfficiency","locomotorEfficiency","repairEfficiency","regenerationRate","regenerationCapacity","energyReserve","reproductiveInvestment"
   ]);
 });
 

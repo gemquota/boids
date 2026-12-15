@@ -259,6 +259,13 @@ export function createCustomGauntletScenario(options = {}) {
   };
 }
 
+export function createMaximumCentipedeArenaScenario(seed=768004) {
+  const width=5200,height=3600,positions=[[.22,.25],[.78,.25],[.22,.75],[.78,.75]];
+  const traits={size:1.8,mass:2.4,speed:.35,metabolism:.3,maximumLength:3,segmentCount:2,bodyLength:2,bodyWidth:2,bodyHeight:2,segmentSize:2,segmentSpacing:1.8,segmentGrowth:2.5,growthEfficiency:2,maturationRate:2,developmentalFlexibility:2,regionalGrowth:2,exoskeletonThickness:2,armourCoverage:1,attack:2.5,damage:2.5,defense:2.5,aggression:1.8,attackSpeed:2.5,attackCost:.25,locomotorEfficiency:1.8,metabolicEfficiency:1.8,maintenanceEfficiency:1.8,repairEfficiency:2,regenerationRate:2,regenerationCapacity:2,energyReserve:.8,bioluminescence:.65,fluorescence:.45};
+  const centipedes=positions.map(([px,py],index)=>{const x=width*px,y=height*py,angle=Math.atan2(height/2-y,width/2-x),segments=768,age=576000;return makeCentipede(index+1,x,y,.5,{age,energy:2.8,health:1,injury:0,segments,segmentAges:Array.from({length:segments},(_,i)=>Math.max(0,age-i*600)),mass:1400,baseMass:1400,massScale:3.2,juvenileScale:1,radius:8.5,vx:Math.cos(angle)*.16,vy:Math.sin(angle)*.16,traits:{...traits,hue:[8,112,202,292][index]}})});
+  return {kind:SCENARIO_KIND,schemaVersion:SCENARIO_SCHEMA_VERSION,id:"maximum-centipede-arena",name:"Maximum Centipedes · Four Ancients",description:"Four maximum-build Ancient centipedes, each starting with 768 articulated segments and maximum-length, segment-count and body-proportion genetics. Combat is enabled; feeding, reproduction and fusion are disabled.",tags:["fight-cage","maximum-centipede","four-ancients","arena"],seed,createdAt:null,simulation:{tickRate:20,timeScale:1,startPaused:false,maxTicks:120000,enabledSystems:{fusion:false,vision:true,reproduction:false,combat:true,needs:false,plants:false,spores:false,climate:false,weather:false,predation:false,parasitism:false},enabledFusionTopologies:Object.keys(FUSION_ARCHITECTURES),fusionOptions:{contactTicks:999999,minContactTicks:999999,contactDistance:0}},world:{width,height,wrap:false,terrain:{mode:"uniform",elevation:.5,moisture:.35,temperature:.62},landmasses:[{id:"arena-floor",type:"polygon",points:[[0,0],[width,0],[width,height],[0,height]]}],tides:{enabled:false,meanLevel:0,amplitude:0,period:2400,phase:0}},population:{centipedes,plants:[],entities:[]},observation:{camera:{x:width/2,y:height/2,zoom:1},selectedEntityIds:[],telemetry:["fps","population","combatHits","combatKills","injuries"],stopAfterFusionEvents:999999}};
+}
+
 export function validateScenario(input) {
   const errors = [];
   if (!input || typeof input !== "object" || Array.isArray(input)) return { valid: false, errors: ["Scenario must be an object."] };

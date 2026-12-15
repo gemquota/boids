@@ -98,6 +98,7 @@ test('segment count scales beyond 64 without exceeding the expanded cap', () => 
   assert.ok(centipedeSegmentCount(3) > 1);
   assert.equal(centipedeSegmentCount(10), 80);
   assert.equal(centipedeSegmentCount(100), 256);
+  assert.equal(centipedeSegmentCount(100, { maximumLength: 3 }), 768);
 });
 
 test('new segments are added behind the original as mass increases', () => {
