@@ -26,11 +26,11 @@ export function phenotype(traits={}){
  const t={...TRAIT_DEFAULTS,...traits},size=t.size*Math.max(.72,Math.min(1.12,1.18-.2*t.speed));
  const bodyWidth=t.bodyWidth,bodyLength=t.bodyLength,bodyHeight=t.bodyHeight;
  return{
-  radius:1.4*size*t.segmentSize*Math.sqrt(bodyWidth),
+  radius:1.4*size*t.segmentSize*Math.sqrt(bodyWidth*bodyHeight),
   mass:Math.max(.0625,t.mass*size*size*bodyWidth*bodyHeight*.25),
   length:1.1*size*(.72+t.attack*.34)*bodyLength,
   width:1.6*size*(.62+t.defense*.48)*bodyWidth,
-  height:.65*size*(.72+t.size*.28)*bodyHeight,
+  height:.65*size*(.72+t.size*.28)*bodyHeight,heightScale:bodyHeight,
   tail:.55*size*(.65+t.speed*.3)*t.tailLength,
   fin:.25*size*(.5+t.maneuverability*.5),
   metabolicCost:t.metabolism*(.72+.28/Math.max(.4,size))*(.85+.15*t.speed),
