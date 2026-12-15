@@ -51,12 +51,13 @@ test('dead organisms do not produce active appendage geometry', () => {
   const anatomy = centipedeAppendageGeometry(makeAgent({ dead: true }));
   assert.equal(anatomy.legs.length, 0);
   assert.equal(anatomy.antennae.length, 0);
+  assert.equal(anatomy.eyes.length, 0);
 });
 
 test('new anatomy genes are appended without shifting existing chromosome trait loci', () => {
   assert.equal(TRAIT_KEYS.indexOf('aggression'), 8);
   assert.deepEqual(TRAIT_KEYS.slice(34, 37), ['legLength', 'antennaLength', 'bodyFlexibility']);
-  assert.deepEqual(TRAIT_KEYS.slice(37), ['bodyLength','bodyWidth','bodyHeight','segmentCount','segmentSize','segmentUniformity','segmentSpacing','headSize','tailLength','exoskeletonThickness','armourCoverage','growthEfficiency','maturationRate','developmentalFlexibility','regionalGrowth']);
+  assert.deepEqual(TRAIT_KEYS.slice(37), ['bodyLength','bodyWidth','bodyHeight','segmentCount','segmentSize','segmentUniformity','segmentSpacing','headSize','tailLength','exoskeletonThickness','armourCoverage','growthEfficiency','maturationRate','developmentalFlexibility','regionalGrowth','legCount','legThickness','legCurvature','legSpacing','antennaThickness','eyeCount','eyeSize']);
 });
 
 test('metachronal gait has a planted stance and lifted recovery swing',()=>{
@@ -122,4 +123,20 @@ test('walking legs are modestly shorter and remain evenly paired on every segmen
  const unshortened=centipedeAppendageGeometry(makeAgent({traits:{legLength:1/0.88,antennaLength:1}}));
  assert.equal(normal.legs.length,10);
  assert.ok(Math.abs(normal.legs[0].points[3][1])<Math.abs(unshortened.legs[0].points[3][1]));
+});
+
+test('appendage and eye genes produce visible anatomy differences', () => {
+  const baseline = centipedeAppendageGeometry(makeAgent());
+  const evolved = centipedeAppendageGeometry(makeAgent({
+    traits: { legLength: 1, antennaLength: 1, legCount: 2, legThickness: 1.8,
+      legCurvature: 1.8, legSpacing: 1.6, antennaThickness: 1.8, eyeCount: 3, eyeSize: 1.8 }
+  }));
+  assert.equal(baseline.legs.length, 10);
+  assert.equal(evolved.legs.length, 20);
+  assert.ok(evolved.legs[0].thickness > baseline.legs[0].thickness);
+  assert.ok(evolved.antennae[0].thickness > baseline.antennae[0].thickness);
+  assert.equal(baseline.eyes.length, 2);
+  assert.equal(evolved.eyes.length, 6);
+  assert.ok(evolved.eyes[0].radius > baseline.eyes[0].radius);
+  assert.notDeepEqual(evolved.legs[0].points, baseline.legs[0].points);
 });
