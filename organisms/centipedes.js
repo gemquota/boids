@@ -211,6 +211,30 @@ export function advanceCentipede(agent, dt = 1, width = Infinity, height = Infin
   if (trail.length > maxPoints) trail.length = maxPoints;
 }
 
+// Build one cumulative-distance index per body update. Repeated samples then use
+// binary search instead of rescanning the entire movement history for every link.
+export function createCentipedeTrailSampler(trail) {
+  if (!trail?.length) return () => ({ x: 0, y: 0, angle: 0 });
+  const cumulative = new Float64Array(trail.length);
+  for (let i = 1; i < trail.length; i++) {
+    const dx = trail[i].x - trail[i - 1].x, dy = trail[i].y - trail[i - 1].y;
+    cumulative[i] = cumulative[i - 1] + Math.hypot(dx, dy);
+  }
+  return distance => {
+    const target = Math.max(0, Number(distance) || 0);
+    let lo = 0, hi = cumulative.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (cumulative[mid] < target) lo = mid + 1; else hi = mid;
+    }
+    const index = Math.max(1, lo), a = trail[index - 1], b = trail[index];
+    const span = cumulative[index] - cumulative[index - 1];
+    if (!(span > 0)) return { x: b.x, y: b.y, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+    const t = clamp((target - cumulative[index - 1]) / span, 0, 1);
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+  };
+}
+
 // Return the point and local heading at a distance behind the head.
 export function sampleCentipedeTrail(trail, distance, spacing = 10) {
   if (!trail?.length) return { x: 0, y: 0, angle: 0 };
@@ -334,9 +358,10 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     const flexibility = clamp(Number(agent.traits?.bodyFlexibility ?? 1), 0.4, 1.8);
     const spacing = radius * .56 * clamp(Number(agent.segmentSpacingScale ?? agent.phenotype?.segmentSpacingScale ?? agent.traits?.segmentSpacing ?? 1), .25, 1.8);
     const trail = agent.segmentTrail?.length ? agent.segmentTrail : [{ x: agent.x, y: agent.y }];
+    const sampleTrail = createCentipedeTrailSampler(trail);
     const points = [{ x: agent.x, y: agent.y, angle: Math.atan2(agent.vy || 0, agent.vx || 1) }];
     for (let index = 1; index < count; index++) {
-      const point = sampleCentipedeTrail(trail, index * spacing);
+      const point = sampleTrail(index * spacing);
       points.push({ x: point.x, y: point.y, angle: point.angle });
     }
     // Persist impact deformation across ticks, with dt-stable exponential decay.
