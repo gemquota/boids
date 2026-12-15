@@ -213,3 +213,18 @@ test("completed nest shelter reduces environmental egg viability loss and orphan
  assert.ok(sheltered.nests[0].eggs[0].viability>exposed.nests[0].eggs[0].viability);
  assert.equal(sheltered.nests[0].constructionProgress,1);
 });
+
+test("reproductive genes alter egg structure, nest protection, and infant attachment",()=>{
+ const mother=organism(1,"female",{pregnancy:{fatherId:2,remaining:0,clutchSize:2},traits:{eggSize:1.8,eggshellThickness:1.7,infantAttachment:1.8,nestDefence:2,eggProtection:2}});
+ const father=organism(2,"male",{traits:{nestConstruction:1.8}});
+ const simulation=world([mother,father]);
+ updateReproduction(simulation,1,{random:()=>.25,environmentAt:()=>({temperature:.7,moisture:.7}),inheritTraits:(a)=>({...a})});
+ const nest=simulation.nests[0];
+ assert.equal(nest.eggs.length,2);
+ assert.ok(nest.eggs.every(egg=>egg.size===1.8&&egg.shellThickness===1.7));
+ assert.ok(nest.eggs.every(egg=>egg.incubationDuration>450));
+ for(let tick=0;tick<1000;tick++){simulation.tick++;updateReproduction(simulation,1,{random:()=>.25,environmentAt:()=>({temperature:.7,moisture:.7}),inheritTraits:(a)=>({...a})})}
+ const infants=simulation.agents.filter(a=>a.infantStage);
+ assert.ok(infants.length>0);
+ assert.ok(infants.every(child=>child.infantUntil===1296));
+});
