@@ -7,7 +7,7 @@ import {
 } from "../organisms/gene-registry.js";
 
 test("gene registry has stable unique identifiers and valid metadata", () => {
-  assert.equal(GENE_REGISTRY_VERSION, 1);
+  assert.equal(GENE_REGISTRY_VERSION, 2);
   assert.equal(new Set(GENE_IDS).size, GENE_IDS.length);
   assert.ok(GENE_IDS.length >= 150, `expected broad catalogue, got ${GENE_IDS.length}`);
   for (const gene of GENE_DEFINITIONS) {
