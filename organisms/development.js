@@ -33,7 +33,9 @@ export function updateDevelopment(agent,dt=1){
   let completed=1;
   for(let i=0;i<index;i++)completed*=STAGE_GROWTH_MULTIPLIERS[i];
   const stageMultiplier=STAGE_GROWTH_MULTIPLIERS[index];
-  const growthRate=clamp((Number(agent.traits?.growthEfficiency??1)*Number(agent.traits?.maturationRate??1)),.35,2.5);\n  const growthProgress=Math.pow(agent.developmentProgress,1/growthRate);\n  const currentMultiplier=1+(stageMultiplier-1)*growthProgress;
+  const growthRate=clamp((Number(agent.traits?.growthEfficiency??1)*Number(agent.traits?.maturationRate??1)),.35,2.5);
+  const growthProgress=Math.pow(agent.developmentProgress,1/growthRate);
+  const currentMultiplier=1+(stageMultiplier-1)*growthProgress;
   agent.juvenileScale=base*completed*currentMultiplier;
   agent.developmentGrowthCap=base*completed*stageMultiplier;
  }
