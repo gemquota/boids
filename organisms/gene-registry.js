@@ -3,7 +3,7 @@
 // TRAIT_KEYS or chromosome regulator indices; phenotype integration follows later.
 import { TRAIT_DEFAULTS, TRAIT_LIMITS, TRAIT_KEYS } from "./genetics.js";
 
-export const GENE_REGISTRY_VERSION = 1;
+export const GENE_REGISTRY_VERSION = 2;
 
 const GROUPS = Object.freeze({
   morphology: `body_length body_width body_height segment_count segment_size segment_growth segment_uniformity segment_spacing segment_shape segment_specialisation front_body_proportion rear_body_proportion head_size head_shape neck_flexibility tail_length tail_shape tail_flexibility body_flexibility joint_flexibility body_streamlining exoskeleton_thickness armour_coverage segment_redundancy regional_growth segment_differentiation morphological_integration symmetry developmental_stability`,
