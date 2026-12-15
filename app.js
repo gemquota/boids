@@ -1,5 +1,5 @@
 import{createWorld,stepWorld,resizeWorld,randomWorld}from"./core/simulation.js?v=20261215-world-scale-width-speed";
-import{createFusionScenarioSuite,createMaximumCentipedeArenaScenario,createCustomGauntletScenario,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave,ensureRuntimeWorldShape}from"./core/scenarios.js?v=20261216-arena-fix";
+import{createFusionScenarioSuite,createMaximumCentipedeArenaScenario,createCustomGauntletScenario,createScenarioStore,exportScenario,importScenario,createRuntimeSave,createRuntimeSaveStore,exportRuntimeSave,importRuntimeSave,ensureRuntimeWorldShape}from"./core/scenarios.js?v=20261216-two-ancients";
 import{createHabitat,updateEcology}from"./organisms/ecology.js?v=20261215-world-scale-width-speed";
 import{inheritTraits,expressChromosome}from"./organisms/genetics.js?v=20261215-appendage-sensory";
 import{summarize}from"./labs/observatory.js?v=20261215-world-scale-width-speed";
