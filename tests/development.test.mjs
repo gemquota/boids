@@ -1,60 +1,53 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { developmentalStage, updateDevelopment } from "../organisms/development.js";
+import { developmentalStage, updateDevelopment, DEVELOPMENT_STAGES, ANCIENT_GROWTH_DURATION } from "../organisms/development.js";
 
-test("developmental stages have stable age boundaries",()=>{
- assert.equal(developmentalStage(0),"hatchling");
- assert.equal(developmentalStage(719),"hatchling");
- assert.equal(developmentalStage(720),"juvenile");
- assert.equal(developmentalStage(1799),"juvenile");
- assert.equal(developmentalStage(1800),"subadult");
- assert.equal(developmentalStage(3599),"subadult");
- assert.equal(developmentalStage(3600),"adult");
- assert.equal(developmentalStage(7199),"adult");
- assert.equal(developmentalStage(7200),"greater");
- assert.equal(developmentalStage(11999),"greater");
- assert.equal(developmentalStage(12000),"elder");
- assert.equal(developmentalStage(17999),"elder");
- assert.equal(developmentalStage(18000),"ancient");
- assert.equal(developmentalStage(50000),"ancient");
+test("seven lifecycle stages use the agreed extended tick boundaries",()=>{
+ const boundaries=[0,7199,7200,28799,28800,71999,72000,172799,172800,345599,345600,575999,576000,900000];
+ const expected=["hatchling","hatchling","juvenile","juvenile","subadult","subadult","adult","adult","greater","greater","elder","elder","ancient","ancient"];
+ assert.deepEqual(boundaries.map(developmentalStage),expected);
+ assert.deepEqual(DEVELOPMENT_STAGES.map(s=>s.id),["hatchling","juvenile","subadult","adult","greater","elder","ancient"]);
 });
 
-test("offspring grow gradually through the four visible life stages",()=>{
+test("offspring grow continuously through each stage without transition shrinkage",()=>{
  const child={age:0,parents:[1,2],juvenileScale:.3};
- updateDevelopment(child,1);
- assert.equal(child.developmentStage,"hatchling");
- assert.ok(child.juvenileScale>=.3&&child.juvenileScale<.31);
- child.age=1800;updateDevelopment(child,1);
- assert.equal(child.developmentStage,"subadult");
- assert.ok(child.juvenileScale<.8);
- child.age=3600;updateDevelopment(child,1);
- assert.equal(child.developmentStage,"adult");
- assert.ok(child.juvenileScale<=1&&child.juvenileScale>.79);
+ const samples=[0,7199,7200,28799,28800,71999,72000,172799,172800,345599,345600,575999,576000];
+ const sizes=samples.map(age=>{child.age=age;updateDevelopment(child,1);return child.juvenileScale});
+ for(let i=1;i<sizes.length;i++)assert.ok(sizes[i]>=sizes[i-1],`growth regressed at sample ${i}`);
+ for(let i=1;i<sizes.length;i++)assert.ok(sizes[i]>sizes[i-1],`growth stalled at sample ${i}`);
+ assert.ok(sizes[2]>=sizes[1],"juvenile transition must not reset size");
+ assert.ok(sizes[4]>=sizes[3],"subadult transition must not reset size");
+ assert.ok(sizes[6]>=sizes[5],"adult transition must not reset size");
 });
 
-test("stage transitions are recorded and established adult scale is preserved",()=>{
- const adult={age:3600,juvenileScale:1};
+test("each completed pre-ancient stage grows the body by 75 percent",()=>{
+ const child={age:0,parents:[1,2],juvenileScale:.3};
+ const entry=[0,7200,28800,72000,172800,345600,576000];
+ const exit=[7200,28800,72000,172800,345600,576000];
+ for(let i=0;i<exit.length;i++){
+  child.age=entry[i];updateDevelopment(child,1);const start=child.juvenileScale;
+  child.age=exit[i]-1;updateDevelopment(child,1);
+  assert.ok(child.juvenileScale/start>1.74&&child.juvenileScale/start<=1.75);
+ }
+});
+
+test("Ancient organisms grow to exactly twice entry size then stop",()=>{
+ const child={age:576000,parents:[1,2],juvenileScale:.3};
+ updateDevelopment(child,1);const entry=child.juvenileScale;
+ child.age=576000+ANCIENT_GROWTH_DURATION/2;updateDevelopment(child,1);
+ assert.ok(Math.abs(child.juvenileScale-entry*1.5)<1e-9);
+ child.age=576000+ANCIENT_GROWTH_DURATION;updateDevelopment(child,1);
+ assert.ok(Math.abs(child.juvenileScale-entry*2)<1e-9);
+ child.age=900000;updateDevelopment(child,1);
+ assert.equal(child.juvenileScale,entry*2);
+});
+
+test("transitions are recorded and authored adult scenario scale is preserved",()=>{
+ const adult={age:72000,juvenileScale:1};
  updateDevelopment(adult,1);
  assert.equal(adult.developmentStage,"adult");
  assert.equal(adult.juvenileScale,1);
- const growing={age:719,parents:[1,2],juvenileScale:.4};
- updateDevelopment(growing,1);growing.age=720;updateDevelopment(growing,1);
- assert.deepEqual(growing.developmentTransition,{from:"hatchling",to:"juvenile",age:720});
-});
-
-test("advanced age stages progress independently after adult maturity",()=>{
- const agent={age:3600,juvenileScale:1};
- updateDevelopment(agent,1);
- assert.equal(agent.developmentStage,"adult");
- assert.equal(agent.developmentProgress,0);
- agent.age=9600;updateDevelopment(agent,1);
- assert.equal(agent.developmentStage,"greater");
- assert.equal(agent.developmentProgress,.5);
- agent.age=12000;updateDevelopment(agent,1);
- assert.equal(agent.developmentStage,"elder");
- assert.equal(agent.developmentProgress,0);
- agent.age=18000;updateDevelopment(agent,1);
- assert.equal(agent.developmentStage,"ancient");
- assert.equal(agent.developmentProgress,1);
- assert.equal(agent.juvenileScale,1);
+ const child={age:7199,parents:[1,2],juvenileScale:.3};
+ updateDevelopment(child,1);child.age=7200;updateDevelopment(child,1);
+ assert.deepEqual(child.developmentTransition,{from:"hatchling",to:"juvenile",age:7200});
 });
