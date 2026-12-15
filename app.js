@@ -22,7 +22,7 @@ import{advanceFieldEcology}from"./organisms/field-ecology.js?v=20261215-world-sc
 import{applyThermalStress,localHuddleTarget}from"./organisms/thermal.js?v=20261215-world-scale-width-speed";
 import{PARAMETER_GROUPS,resolveSettings}from"./organisms/parameters.js?v=20261215-world-scale-width-speed";
 import{createHistory,recordHistory,averageHistory,historySeries}from"./labs/history.js?v=20261215-world-scale-width-speed";
-import{updateReproduction}from"./organisms/reproduction.js?v=20261215-world-scale-width-speed";import{updateDevelopment}from"./organisms/development.js?v=20261215-development";import{updateParallelFusion,updateSharedTrunkFusion,updateHierarchicalFusion,updateSerialFusion,updateModularFusion,updateSharedTrunkGeometry,drawParallelFusionLinks}from"./organisms/fusion.js?v=20261215-world-scale-width-speed";
+import{updateReproduction}from"./organisms/reproduction.js?v=20261215-world-scale-width-speed";import{updateDevelopment}from"./organisms/development.js?v=20261215-lifecycle-growth";import{updateParallelFusion,updateSharedTrunkFusion,updateHierarchicalFusion,updateSerialFusion,updateModularFusion,updateSharedTrunkGeometry,drawParallelFusionLinks}from"./organisms/fusion.js?v=20261215-world-scale-width-speed";
 import{resolvePlantContests}from"./organisms/plant_competition.js?v=20261215-world-scale-width-speed";
 import{CENTIPEDE_SPRITES,centipedeSpriteIndex,createCentipedeMorphology,inheritCentipedeMorphology,sampleCentipedeTrail,updateCentipedeBodies,developmentalSegmentCount}from"./organisms/centipedes.js?v=20261215-lifecycle-growth";
 import{drawCentipedeAppendages,applyCentipedeFootTraction}from"./organisms/centipede-anatomy.js?v=20261215-room-biomes";
