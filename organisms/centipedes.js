@@ -144,8 +144,23 @@ export function inheritCentipedeMorphology(first = {}, second = {}, random = Mat
   return { branch, form, variant, apex };
 }
 
+export const CENTIPEDE_STAGE_SEGMENT_LIMITS=Object.freeze({
+  hatchling:Object.freeze([1,8]), juvenile:Object.freeze([8,16]),
+  subadult:Object.freeze([16,32]), adult:Object.freeze([32,48]),
+  greater:Object.freeze([48,64]), elder:Object.freeze([64,128]),
+  ancient:Object.freeze([128,256])
+});
+
+export function developmentalSegmentCount(stage="hatchling", progress=0, traits={}) {
+  const [minimum,maximum]=CENTIPEDE_STAGE_SEGMENT_LIMITS[stage]||CENTIPEDE_STAGE_SEGMENT_LIMITS.ancient;
+  const efficiency=clamp(Number(traits.segmentGrowth??1)*Number(traits.segmentCount??1)*Number(traits.growthEfficiency??1)*Number(traits.maturationRate??1),.35,2.5);
+  const ageProgress=clamp(Number(progress)||0,0,1);
+  const shapedProgress=Math.pow(ageProgress,1/efficiency);
+  return Math.max(minimum,Math.min(maximum,minimum+Math.floor((maximum-minimum)*shapedProgress+1e-9)));
+}
+
 export function centipedeSegmentCount(mass = 0.7) {
-  return Math.max(1, Math.min(128, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
+  return Math.max(1, Math.min(256, 1 + Math.floor((Math.max(0.7, mass) - 0.7) * 8.5)));
 }
 
 // Growth combines food availability, physical condition, age and inherited
@@ -266,7 +281,7 @@ export function coupleSegmentDisplacement(body, hitIndex, dx, dy, transferBodyMo
 /** Seed a bounded travelling deformation wave from a physical combat impact. */
 export function triggerCentipedeWave(agent, hitIndex, nx, ny, amplitude = 1, options = {}) {
   if (!agent || agent.dead) return null;
-  const count = Math.max(1, Math.min(128, Number(agent.segments) || agent.bodySegments?.length || 1));
+  const count = Math.max(1, Math.min(256, Number(agent.segments) || agent.bodySegments?.length || 1));
   const segment = clamp(Math.round(Number(hitIndex) || 0), 0, count - 1);
   const length = Math.hypot(Number(nx) || 0, Number(ny) || 0) || 1;
   const ux = (Number(nx) || 0) / length, uy = (Number(ny) || 0) / length;
@@ -307,7 +322,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   const bodies = [];
   for (const agent of agents) {
     if (agent.dead) continue;
-    const count = Math.max(1, Math.min(128, Number(agent.segments) || 1));
+    const count = Math.max(1, Math.min(256, Number(agent.segments) || 1));
     const radius = Math.max(1.5, (agent.phenotype?.radius || agent.radius || 2) * (agent.massScale || 1));
     const flexibility = clamp(Number(agent.traits?.bodyFlexibility ?? 1), 0.4, 1.8);
     const spacing = radius * .56 * clamp(Number(agent.segmentSpacingScale ?? 1), .25, 1.5);
