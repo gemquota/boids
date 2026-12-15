@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { updateReproduction } from "../organisms/reproduction.js";
+import { updateDevelopment } from "../organisms/development.js";
 
 function organism(id, sex, overrides = {}) {
   return {
@@ -227,4 +228,35 @@ test("reproductive genes alter egg structure, nest protection, and infant attach
  const infants=simulation.agents.filter(a=>a.infantStage);
  assert.ok(infants.length>0);
  assert.ok(infants.every(child=>child.infantUntil===1296));
+});
+
+
+test("reproductive longevity extends the adult breeding window", () => {
+  const female = organism(1, "female", { age: 20000, traits: { reproductiveLongevity: 2 } });
+  const male = organism(2, "male", { age: 20000, x: 108, traits: { reproductiveLongevity: 2 } });
+  const simulation = world([female, male]);
+  updateReproduction(simulation, 1, { random: () => 0.25 });
+  assert.equal(female.matePartner, male.id);
+  assert.equal(male.matePartner, female.id);
+});
+
+test("low fertilisation efficiency can prevent conception after courtship", () => {
+  const female = organism(1, "female", { matePartner: 2, courtshipProgress: 180, traits: { fertilisationEfficiency: 0.1 } });
+  const male = organism(2, "male", { x: 108, matePartner: 1, courtshipProgress: 180, traits: { fertilisationEfficiency: 0.1 } });
+  const simulation = world([female, male]);
+  updateReproduction(simulation, 1, { random: () => 0.99 });
+  assert.equal(female.pregnancy ?? null, null);
+  assert.equal(male.pregnancy ?? null, null);
+  assert.equal(female.reproductiveCooldown, 90);
+  assert.equal(male.reproductiveCooldown, 90);
+});
+
+test("juvenile growth and sexual dimorphism alter expressed growth without mutating inherited traits", () => {
+  const ordinary = organism(1, "female", { age: 1000, parents: [20, 21], juvenileScale: 0.3 });
+  const enhanced = organism(2, "male", { age: 1000, parents: [22, 23], juvenileScale: 0.3, sexExpression: 1.1, traits: { juvenileGrowth: 2 } });
+  updateDevelopment(ordinary, 1);
+  updateDevelopment(enhanced, 1);
+  assert.ok(enhanced.juvenileScale > ordinary.juvenileScale);
+  assert.equal(enhanced.traits.juvenileGrowth, 2);
+  assert.equal(enhanced.sexExpression, 1.1);
 });
