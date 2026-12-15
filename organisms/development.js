@@ -4,7 +4,10 @@ export const DEVELOPMENT_STAGES=Object.freeze([
  {id:"hatchling",start:0,end:720},
  {id:"juvenile",start:720,end:1800},
  {id:"subadult",start:1800,end:3600},
- {id:"adult",start:3600,end:Infinity}
+ {id:"adult",label:"Adult",start:3600,end:7200},
+ {id:"greater",label:"Greater",start:7200,end:12000},
+ {id:"elder",label:"Elder",start:12000,end:18000},
+ {id:"ancient",label:"Ancient",start:18000,end:Infinity}
 ]);
 export function developmentalStage(age=0){
  const value=Math.max(0,Number(age)||0);
@@ -16,7 +19,8 @@ export function updateDevelopment(agent,dt=1){
  const previous=agent.developmentStage;
  const stage=developmentalStage(age);
  agent.developmentStage=stage;
- agent.developmentProgress=stage==="adult"?1:clamp((age-DEVELOPMENT_STAGES.find(item=>item.id===stage).start)/(DEVELOPMENT_STAGES.find(item=>item.id===stage).end-DEVELOPMENT_STAGES.find(item=>item.id===stage).start),0,1);
+ const stageDefinition=DEVELOPMENT_STAGES.find(item=>item.id===stage);
+ agent.developmentProgress=Number.isFinite(stageDefinition.end)?clamp((age-stageDefinition.start)/(stageDefinition.end-stageDefinition.start),0,1):1;
  // Hatchlings grow over the full juvenile-to-adult interval rather than reaching
  // full size almost immediately. Mature scenario organisms remain unchanged.
  if(Number.isFinite(agent.juvenileScale)||age<3600&&agent.parents){
