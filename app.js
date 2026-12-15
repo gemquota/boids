@@ -149,7 +149,7 @@ function resetScenario(){
   a.neural=freezeNetwork(definition.neural?.nodes&&definition.neural?.connections?structuredClone(definition.neural):createNetworkGenome({inputs:40,outputs:5,random:()=>randomWorld(world)}));
   a.genome=definition.genome??encodeChromosome(Object.entries(a.traits).map(([name,value],locus)=>({type:"trait",locus,name,value})));
   a.sex=definition.sex??"female";a.reproductiveState=null;a.matePartner=null;a.pregnancy=null;
-  a.fusionId=null;a.fusionRole=null;a.fusionTopology=null;a.segmentTrail=Array.from({length:Math.max(24,a.segments*2)},(_,i)=>({x:a.x-i*2.2,y:a.y}));
+  a.fusionId=null;a.fusionRole=null;a.fusionTopology=null;const heading=Math.atan2(a.vy||0,a.vx||1);a.segmentTrail=Array.from({length:Math.max(24,a.segments*2)},(_,i)=>({x:a.x-Math.cos(heading)*i*2.2,y:a.y-Math.sin(heading)*i*2.2}));
   a.bodySegments=[];a.morphology=definition.morphology??createCentipedeMorphology(a.traits,()=>randomWorld(world));
   a.bornInitialized=true;a.visionClock=0;a.senses=[];a.thirst=0;a.activity=null;
   seedCentipedeSprite(a);if(definition.morphology)a.morphology=structuredClone(definition.morphology);if(Number.isInteger(definition.spriteSeed))a.spriteSeed=definition.spriteSeed;return a;
