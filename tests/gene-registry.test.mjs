@@ -7,7 +7,7 @@ import {
 } from "../organisms/gene-registry.js";
 
 test("gene registry has stable unique identifiers and valid metadata", () => {
-  assert.equal(GENE_REGISTRY_VERSION, 2);
+  assert.equal(GENE_REGISTRY_VERSION, 3);
   assert.equal(new Set(GENE_IDS).size, GENE_IDS.length);
   assert.ok(GENE_IDS.length >= 150, `expected broad catalogue, got ${GENE_IDS.length}`);
   for (const gene of GENE_DEFINITIONS) {
@@ -46,7 +46,7 @@ test("registry extension preserves all legacy regulator target indices", () => {
   assert.deepEqual(TRAIT_KEYS.slice(legacy.length), [
     "bodyLength","bodyWidth","bodyHeight","segmentCount","segmentSize","segmentUniformity",
     "segmentSpacing","headSize","tailLength","exoskeletonThickness","armourCoverage",
-    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth"
+    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth","legCount","legThickness","legCurvature","legSpacing","antennaThickness","eyeCount","eyeSize"
   ]);
 });
 
@@ -55,14 +55,14 @@ test("morphology and growth genes are active, heritable phenotype inputs", () =>
     "body_length","body_width","body_height","segment_count","segment_size",
     "segment_uniformity","segment_spacing","head_size","tail_length",
     "exoskeleton_thickness","armour_coverage","growth_efficiency",
-    "maturation_rate","developmental_flexibility","regional_growth"
+    "maturation_rate","developmental_flexibility","regional_growth","leg_count","leg_thickness","leg_curvature","leg_spacing","antenna_thickness","eye_count","eye_size"
   ];
   for (const id of ids) assert.equal(getGeneDefinition(id).status, "active", id);
   const base = phenotype({});
   const altered = phenotype({
     bodyLength: 1.8, bodyWidth: 1.7, bodyHeight: 1.5, segmentSize: 1.6,
     headSize: 1.8, tailLength: 1.7, exoskeletonThickness: 1.6,
-    armourCoverage: .9, segmentSpacing: 1.5
+    armourCoverage: .9, segmentSpacing: 1.5, legCount: 2, legThickness: 1.8, legCurvature: 1.7, legSpacing: 1.6, antennaThickness: 1.8, eyeCount: 3, eyeSize: 1.8
   });
   assert.ok(altered.length > base.length);
   assert.ok(altered.width > base.width);
@@ -72,7 +72,7 @@ test("morphology and growth genes are active, heritable phenotype inputs", () =>
   assert.ok(altered.tail > base.tail);
   assert.ok(altered.exoskeletonThickness > base.exoskeletonThickness);
   assert.ok(altered.armourCoverage > base.armourCoverage);
-  assert.ok(altered.segmentSpacingScale > base.segmentSpacingScale);
+  assert.ok(altered.segmentSpacingScale > base.segmentSpacingScale);\n  assert.equal(altered.legCount, 2);\n  assert.ok(altered.legThickness > base.legThickness);\n  assert.ok(altered.legCurvature > base.legCurvature);\n  assert.ok(altered.legSpacing > base.legSpacing);\n  assert.ok(altered.antennaThickness > base.antennaThickness);\n  assert.ok(altered.eyeCount > base.eyeCount);\n  assert.ok(altered.eyeSize > base.eyeSize);
 });
 
 test("gene value normalisation and state construction clamp safely", () => {
