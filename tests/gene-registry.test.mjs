@@ -46,7 +46,7 @@ test("registry extension preserves all legacy regulator target indices", () => {
   assert.deepEqual(TRAIT_KEYS.slice(legacy.length), [
     "bodyLength","bodyWidth","bodyHeight","segmentCount","segmentSize","segmentUniformity",
     "segmentSpacing","headSize","tailLength","exoskeletonThickness","armourCoverage",
-    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth","legCount","legThickness","legCurvature","legSpacing","antennaThickness","eyeCount","eyeSize","pigmentSaturation","pigmentLightness","pigmentContrast","patternComplexity","stripeDensity","spotDensity","countershading","iridescence","bioluminescence","fluorescence","warningColour","camouflage","seasonalColourShift"
+    "growthEfficiency","maturationRate","developmentalFlexibility","regionalGrowth","legCount","legThickness","legCurvature","legSpacing","antennaThickness","eyeCount","eyeSize","pigmentSaturation","pigmentLightness","pigmentContrast","patternComplexity","stripeDensity","spotDensity","countershading","iridescence","bioluminescence","fluorescence","warningColour","camouflage","seasonalColourShift","maximumLength","metabolicEfficiency","maintenanceEfficiency","locomotorEfficiency","repairEfficiency","regenerationRate","regenerationCapacity","energyReserve","reproductiveInvestment"
   ]);
 });
 
