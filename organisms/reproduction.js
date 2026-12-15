@@ -48,7 +48,7 @@ export function updateReproduction(world,dt=1,{maxPopulation=800,birthInterval=4
   for(const egg of [...nest.eggs]){
    const rawStress=Math.max(0,.28-temperature)+Math.max(0,.24-moisture);
    const shelter=clamp(nest.coverage??nest.constructionProgress??0,0,1);
-   const defence=clamp(((Number(mother?.traits?.nestDefence)||0)+(Number(livingFather?.traits?.nestDefence)||0))*.25,0,1);const protection=clamp(((Number(mother?.traits?.eggProtection)||0)+(Number(livingFather?.traits?.eggProtection)||0))*.25,0,1);const shellProtection=clamp(((Number(motherRecord?.traits?.eggshellThickness??1)+Number(father?.traits?.eggshellThickness??1))*.25)-.2,0,.8);const stress=rawStress*(1-shelter*(.35+defence*.25))*(1-protection*.2)*(1-shellProtection*.18);
+   const defence=clamp(((Number(mother?.traits?.nestDefence)||0)+(Number(livingFather?.traits?.nestDefence)||0))*.25,0,1);const protection=clamp(((Number(motherRecord?.traits?.eggProtection)||0)+(Number(father?.traits?.eggProtection)||0))*.25,0,1);const shellProtection=clamp(((Number(motherRecord?.traits?.eggshellThickness??1)+Number(father?.traits?.eggshellThickness??1))*.25)-.2,0,.8);const stress=rawStress*(1-shelter*(.35+defence*.25))*(1-protection*.2)*(1-shellProtection*.18);
    // Harsh conditions drain viability and slow development. An egg that loses
    // viability is removed immediately rather than remaining dormant forever.
    egg.viability=Math.max(0,(egg.viability??1)-stress*.004*dt);
