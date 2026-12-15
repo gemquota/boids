@@ -260,3 +260,22 @@ test("juvenile growth and sexual dimorphism alter expressed growth without mutat
   assert.equal(enhanced.traits.juvenileGrowth, 2);
   assert.equal(enhanced.sexExpression, 1.1);
 });
+
+
+test("egg protection reduces viability loss even before the nest is constructed", () => {
+  const make = protection => {
+    const mother = organism(1, "female", { dead: true, traits: { eggProtection: protection } });
+    const father = organism(2, "male", { dead: true });
+    const simulation = world([mother, father]);
+    simulation.nests = [{ id: 1, x: 100, y: 100, motherId: 1, fatherId: 2,
+      motherSnapshot: mother, fatherSnapshot: father, constructionProgress: 0, coverage: 0,
+      eggs: [{ id: 1, incubationAge: 0, incubationDuration: 10000, viability: 1 }] }];
+    return simulation;
+  };
+  const unprotected = make(0);
+  const protectedNest = make(2);
+  const harsh = () => ({ temperature: 0, moisture: 0 });
+  updateReproduction(unprotected, 10, { environmentAt: harsh, random: () => 0.5 });
+  updateReproduction(protectedNest, 10, { environmentAt: harsh, random: () => 0.5 });
+  assert.ok(protectedNest.nests[0].eggs[0].viability > unprotected.nests[0].eggs[0].viability);
+});
