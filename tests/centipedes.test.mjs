@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CENTIPEDE_SPRITES, MORPHOLOGY_BRANCHES, centipedeProgression,
-  createCentipedeMorphology, inheritCentipedeMorphology,
+  createCentipedeMorphology, inheritCentipedeMorphology, createCentipedeTrailSampler,
   centipedeSpriteIndex, centipedeSegmentCount, developmentalSegmentCount, CENTIPEDE_STAGE_SEGMENT_LIMITS, growCentipedeMass,
   initializeCentipede, advanceCentipede, sampleCentipedeTrail, updateCentipedeBodies
 } from '../organisms/centipedes.js';
@@ -171,4 +171,15 @@ test("developmental segment growth respects every agreed stage ceiling", () => {
   }
   assert.ok(developmentalSegmentCount("adult", .5, { segmentGrowth: 1, growthEfficiency: 2, maturationRate: 2, segmentCount: 2 }) >
     developmentalSegmentCount("adult", .5, { segmentGrowth: 1, growthEfficiency: .5, maturationRate: .5, segmentCount: .5 }));
+});
+
+test("indexed trail sampling matches linear samples at long-body distances",()=>{
+ const trail=Array.from({length:2000},(_,i)=>({x:2000-i*2,y:Math.sin(i*.02)*3}));
+ const indexed=createCentipedeTrailSampler(trail);
+ for(const distance of [0,1,10,100,1000,2500,3990]){
+  const expected=sampleCentipedeTrail(trail,distance),actual=indexed(distance);
+  assert.ok(Math.abs(actual.x-expected.x)<1e-8);
+  assert.ok(Math.abs(actual.y-expected.y)<1e-8);
+  assert.ok(Math.abs(actual.angle-expected.angle)<1e-8);
+ }
 });
