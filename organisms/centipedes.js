@@ -325,7 +325,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     const count = Math.max(1, Math.min(256, Number(agent.segments) || 1));
     const radius = Math.max(1.5, (agent.phenotype?.radius || agent.radius || 2) * (agent.massScale || 1));
     const flexibility = clamp(Number(agent.traits?.bodyFlexibility ?? 1), 0.4, 1.8);
-    const spacing = radius * .56 * clamp(Number(agent.segmentSpacingScale ?? 1), .25, 1.5);
+    const spacing = radius * .56 * clamp(Number(agent.segmentSpacingScale ?? agent.phenotype?.segmentSpacingScale ?? agent.traits?.segmentSpacing ?? 1), .25, 1.8);
     const trail = agent.segmentTrail?.length ? agent.segmentTrail : [{ x: agent.x, y: agent.y }];
     const points = [{ x: agent.x, y: agent.y, angle: Math.atan2(agent.vy || 0, agent.vx || 1) }];
     for (let index = 1; index < count; index++) {
@@ -349,7 +349,10 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   const parts = [];
   for (const body of bodies) for (let index = 0; index < body.points.length; index++) {
     const point = body.points[index];
-    const taper=.94-.20*(index/Math.max(1,body.points.length-1));
+    const uniformity=clamp(Number(body.agent.phenotype?.segmentUniformity??.85),.1,1);
+    const regional=clamp(Number(body.agent.phenotype?.regionalGrowth??1),0,2);
+    const wave=1+Math.sin(index*.37+(Number(body.agent.id)||0)*.13)*(1-uniformity)*.08*regional;
+    const taper=(.94-.20*(index/Math.max(1,body.points.length-1)))*wave;
     parts.push({ ...body, point, index, radius: body.radius * taper * (index ? .24 : .9) });
   }
   const cell = Math.max(12, cellSize), grid = new Map();

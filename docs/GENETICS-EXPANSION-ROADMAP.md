@@ -1,0 +1,48 @@
+# Centipede genetics expansion
+
+## Fixed developmental contract
+
+The genetics system may alter growth timing and visible phenotype, but it must not silently rewrite the lifecycle schedule or exceed the stage ceilings.
+
+The simulated day is 7,200 ticks (six real minutes at 20 ticks/sec). Lifecycle boundaries are:
+
+| Stage | Real clock age | Tick interval | Segment interval | Maximum body scale |
+|---|---:|---:|---:|---:|
+| Hatchling | 0–3 min | 0–3,599 | 1–8 | 1.0x |
+| Juvenile | 3–12 min | 3,600–14,399 | 8–16 | 1.5x |
+| Subadult | 12–30 min | 14,400–35,999 | 16–32 | 2.25x |
+| Adult | 30–60 min | 36,000–71,999 | 32–48 | 3.375x |
+| Greater | 60–120 min | 72,000–143,999 | 48–64 | 5.0625x |
+| Elder | 120–240 min | 144,000–287,999 | 64–128 | 7.59375x |
+| Ancient | 240–480 min growth window | 288,000–575,999 growth interval | 128–256 | 15.1875x |
+
+Hatchlings grow from half the reference body scale to 1x. Juvenile through Elder each add 50% relative to the preceding stage maximum. Ancient doubles its size at entry over its 240-minute growth window. Reaching the Ancient size or segment ceiling does not itself kill the organism.
+
+## Gene constraints
+
+- `segmentGrowth`, `segmentCount`, `growthEfficiency` and `maturationRate` may reshape when growth occurs within a stage.
+- The lifecycle boundaries and stage maxima remain fixed for every genotype.
+- Segment growth is clamped to the current stage's interval and cannot exceed the absolute 256-segment Ancient ceiling.
+- `bodyLength`, `bodyWidth`, `bodyHeight`, `segmentSize`, `segmentSpacing`, `segmentUniformity`, `headSize`, `tailLength`, `exoskeletonThickness` and `armourCoverage` alter measurable phenotype geometry or rendered morphology.
+- Existing `TRAIT_KEYS` indices are append-only. Never insert or reorder legacy traits because regulatory chromosome targets use their stable positions.
+- Gene expression must remain deterministic for a fixed genome, context and random stream. Rendering reads phenotype state and must not mutate it.
+
+## Expansion passes
+
+1. Stable gene identities, categories, ranges, visibility and legacy mappings. (Registry foundation.)
+2. Gene-state validation, inheritance compatibility and chromosome-safe adapters.
+3. Body-proportion and segment architecture genes.
+4. Appendage and locomotion morphology genes.
+5. Combat, armour, attack and defence morphology genes.
+6. Lifecycle-aware growth and visible morphology expression. (Current integration slice.)
+7. Sensory anatomy and antenna/eye variation.
+8. Surface appearance: pigments, patterns, texture, iridescence and bioluminescence.
+9. Physiology, metabolic allocation, growth costs and regeneration.
+10. Reproductive morphology, dimorphism, egg and brood traits.
+11. Environmental tolerance and seasonal phenotype expression.
+12. Feeding specialisation, jaws, venom and digestive morphology.
+13. Neural, learning, memory and behavioural gene expression.
+14. Regulatory networks, epistasis, synergies and opposing-trait interactions.
+15. Lineage telemetry, controlled selection experiments and save/replay validation.
+
+This list is a staged implementation sequence, not a claim that every listed gene is already active. A gene is active only when it affects the live phenotype or a live mechanic and has tests for its effect.
