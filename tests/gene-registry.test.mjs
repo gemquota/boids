@@ -72,7 +72,14 @@ test("morphology and growth genes are active, heritable phenotype inputs", () =>
   assert.ok(altered.tail > base.tail);
   assert.ok(altered.exoskeletonThickness > base.exoskeletonThickness);
   assert.ok(altered.armourCoverage > base.armourCoverage);
-  assert.ok(altered.segmentSpacingScale > base.segmentSpacingScale);\n  assert.equal(altered.legCount, 2);\n  assert.ok(altered.legThickness > base.legThickness);\n  assert.ok(altered.legCurvature > base.legCurvature);\n  assert.ok(altered.legSpacing > base.legSpacing);\n  assert.ok(altered.antennaThickness > base.antennaThickness);\n  assert.ok(altered.eyeCount > base.eyeCount);\n  assert.ok(altered.eyeSize > base.eyeSize);
+  assert.ok(altered.segmentSpacingScale > base.segmentSpacingScale);
+  assert.equal(altered.legCount, 2);
+  assert.ok(altered.legThickness > base.legThickness);
+  assert.ok(altered.legCurvature > base.legCurvature);
+  assert.ok(altered.legSpacing > base.legSpacing);
+  assert.ok(altered.antennaThickness > base.antennaThickness);
+  assert.ok(altered.eyeCount > base.eyeCount);
+  assert.ok(altered.eyeSize > base.eyeSize);
 });
 
 test("gene value normalisation and state construction clamp safely", () => {
