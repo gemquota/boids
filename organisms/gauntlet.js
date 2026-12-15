@@ -28,6 +28,15 @@ export function gauntletBehaviour(agent,agents,sources,tick=0){
   const score=(sense.distance||999)*(0.82+Math.max(0,other.health??1)*.28)/(1+Math.max(0,(other.mass||1)/(agent.mass||1)-1)*.08);
   if(score<targetDistance){target=other;targetDistance=score;targetKind="opponent"}
  }
+ // Duo partners share target selection so both can pressure the same opponent.
+ const partner=(agents||[]).find(a=>a.id===agent.gauntletPartnerId&&!a.dead&&a.gauntletDuo===agent.gauntletDuo);
+ if(partner?.gauntletTargetId!=null){
+  const shared=(agents||[]).find(a=>a.id===partner.gauntletTargetId&&!a.dead&&a.gauntletTeam!==agent.gauntletTeam);
+  if(shared){const d=Math.hypot(shared.x-agent.x,shared.y-agent.y);if(d<targetDistance*1.35||!target){target=shared;targetDistance=d;targetKind="opponent"}}
+ }
+ if(targetKind==="opponent")agent.gauntletTargetId=target.id;
+ // If no enemy is available, stay near the assigned partner instead of wandering off alone.
+ if(!target&&partner){const d=Math.hypot(partner.x-agent.x,partner.y-agent.y);if(d>18){return{turn:Math.atan2(partner.y-agent.y,partner.x-agent.x),thrust:Math.min(.7,(d-12)/24)}}}
  // A bounded local fallback prevents blind milling before the first vision refresh.
  if(!target)for(const other of agents||[]){if(other===agent||other.dead||other.gauntletTeam===agent.gauntletTeam||other.hiddenInGrass)continue;const d=Math.hypot(other.x-agent.x,other.y-agent.y);if(d<targetDistance){target=other;targetDistance=d;targetKind="opponent"}}
  const lowEnergy=(agent.energy||0)<.7;
