@@ -1,65 +1,28 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#06121b"><title>BOIDS // evolutionary field</title><style>
-:root{color-scheme:dark;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#d8e8e6;background:#050d13}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}#world{position:fixed;inset:0;width:100%;height:100%;touch-action:none}.bar{position:fixed;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 14px;border:1px solid #33565a;border-radius:2px;background:linear-gradient(110deg,#03080ff2,#07101bf2);backdrop-filter:blur(16px);box-shadow:0 12px 42px #0007}button{border:1px solid #45636c;border-radius:2px;padding:8px 12px;background:#122c37;color:#e4f1f2;font:inherit;cursor:pointer}.brand{font-weight:800;letter-spacing:.22em;color:#00f5c4;margin-right:auto;text-transform:uppercase}.brand:after{content:" / FIELD SYSTEM";font-size:8px;color:#789b9b;letter-spacing:.14em}.tabs{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:5px;padding:6px;border:1px solid #33565a;border-radius:2px;background:#071820ed;box-shadow:0 12px 40px #0008}.tabs button{font:inherit;font-size:10px;letter-spacing:.12em;text-transform:uppercase;border-radius:2px;background:#102a31;border-color:#31545a}.tabs button.active{color:#8bf0ce;border-color:#8bf0ce;background:#153b3a}.tabs{position:fixed}.more-menu{position:absolute;right:0;bottom:calc(100% + 8px);display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:190px;padding:7px;border:1px solid #33565a;background:#071820f5;box-shadow:0 12px 40px #000b}.more-menu[hidden]{display:none}.more-menu button{white-space:nowrap}.panel{position:fixed;right:12px;top:76px;bottom:76px;width:min(290px,calc(100vw - 24px));padding:19px;border:1px solid #365c5c;border-radius:2px;background:linear-gradient(155deg,#070b14fa,#030810fa);box-shadow:0 20px 65px #000a;overflow:auto;transform:translateX(calc(100% + 20px));transition:transform .22s}.panel.open{transform:translateX(0)}.panel h2{letter-spacing:.19em;color:#8bf0ce;font-size:12px;text-transform:uppercase;border-bottom:1px solid #31545a;padding-bottom:12px}.panel h3{font-size:13px;color:#00d9ff}.panel p{color:#b5c9ce;line-height:1.5}.muted{font-size:12px;color:#86a2ab!important}.control{margin:17px 0}.control>div,.metric{display:flex;justify-content:space-between;gap:10px}.control label,.metric span{color:#b5c9ce}.control output,.metric b{font-variant-numeric:tabular-nums;color:#80ddca}.control input{display:block;width:100%;margin-top:8px;accent-color:#80ddca}.control select{display:block;width:100%;margin-top:8px;padding:8px;border:1px solid #45636c;border-radius:2px;background:#122c37;color:#e4f1f2;font:inherit}.toggles label{display:block;margin:13px 0;color:#b5c9ce}.toggles input{accent-color:#80ddca}.metric{padding:10px 0;border-bottom:1px solid #24414c;font-size:11px}.historyCharts{display:grid;gap:10px;margin:16px 0}.historyCharts canvas{width:100%;height:90px;border:1px solid #29484b;background:linear-gradient(180deg,#102a2d80,#08151d)}.panel button{display:block;width:100%;margin:10px 0 0}.panel input:not([type=range]),.panel select,.panel textarea{width:100%;max-width:100%}.parameter-row{padding:10px 0;border-bottom:1px solid #24414c}.parameter-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.parameter-head>span{color:#c3d4d7}.parameter-value{margin:0!important;padding:5px 8px!important;color:#8bf0ce!important;font-weight:700;touch-action:pan-y}.parameter-bounds{display:flex;justify-content:space-between;margin-top:5px;color:#77939b;font-size:9px}.parameter-range{height:3px;margin-top:6px;background:#1b303a}.parameter-range>div{height:100%;background:#55cdb0}.parameter-slider-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.slider-line{display:flex;align-items:center;gap:6px;margin-top:7px}.slider-line input[type=range]{display:block;flex:1 1 auto;min-width:72px;width:100%;height:32px;margin:0;padding:0;accent-color:#80ddca;touch-action:pan-y;cursor:pointer;appearance:auto;-webkit-appearance: auto}.slider-line{min-height:36px}.slider-line input[type=range]::-webkit-slider-thumb{width:22px;height:22px}.bound-edit{flex:0 0 auto;min-width:48px;margin:0!important;padding:5px 4px!important;border-color:#31545a;color:#9ab9c1;font-size:9px;line-height:1.1;touch-action:pan-y;user-select:none}.bound-edit:active{border-color:#8bf0ce;color:#8bf0ce}.parameter-control{margin:14px 0}#stats,#fps{font-size:11px;color:#a8c0c8;font-variant-numeric:tabular-nums}#fps,#zoom-display{padding:5px 9px;border:1px solid #31545a;border-radius:2px;color:#8bf0ce;min-width:76px;text-align:center}@media(max-width:560px){.bar{gap:5px;padding:8px}.bar button{padding:7px 9px}.tabs{bottom:max(10px,env(safe-area-inset-bottom))}#stats{width:100%}.panel{top:90px;bottom:70px}}
-.panel,.bar,.tabs,button{border-radius:2px!important}.panel{border-left:2px solid #00f5c4}.tabs{max-width:calc(100vw - 12px);overflow:visible;left:6px;right:6px;transform:none}.panel details{border-top:1px solid #18313d;padding:8px 0}.panel summary{color:#00f5c4;cursor:pointer;text-transform:uppercase;padding:7px 0}.panel [hidden]{display:none!important}.scenario-json{display:block;width:100%;min-height:230px;resize:vertical;background:#06121b;color:#c8e5df;border:1px solid #31545a;padding:9px;font:10px/1.45 ui-monospace,monospace;white-space:pre;tab-size:2}.panel details{margin:12px 0}.panel details summary{font-size:10px;letter-spacing:.08em}</style><style>
-.icon-btn{display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:9px 13px}
-.icon-btn svg,.more-menu svg{width:19px;height:19px;display:block;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tabs{left:50%;right:auto;width:max-content;max-width:calc(100vw - 12px);transform:translateX(-50%);overflow:visible}
-.tabs [data-category="world"]{color:#43e6c0}.tabs [data-category="organisms"]{color:#ff77ad}.tabs [data-category="insights"]{color:#62b9ff}.tabs [data-category="lab"]{color:#ffc15c}.tabs [data-category="more"]{color:#b9c8d4}
-.tabs [data-category="flora"]{color:#78df91}.tabs [data-category="analysis"]{color:#c29aff}.tabs [data-category="neural"]{color:#64d9ee}.tabs [data-category="settings"]{color:#b7c4ce}
-.tabs button.active{background:#17313b;border-color:currentColor;filter:brightness(1.18)}
-.more-menu button{display:flex;align-items:center;gap:9px;text-align:left}.more-menu button span{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
-#more-tabs svg{transition:transform .18s ease}#more-tabs[aria-expanded="true"] svg{transform:rotate(180deg)}
-@media(max-width:560px){.tabs{bottom:max(10px,env(safe-area-inset-bottom))}.tabs .icon-btn{padding:9px 12px}}
-#fps{background:#091a26;cursor:pointer}#fps:hover{border-color:#38f2c7;color:#7efce0}.bar .icon-btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 9px;line-height:1}.bar .icon-btn svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bar button.active{color:#38f2c7;border-color:#38f2c7;background:#123338}#more-tabs svg{transition:transform .18s ease}#more-tabs[aria-expanded="true"] svg{transform:rotate(180deg)}.perf-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.perf-kpi{padding:8px 10px;border:1px solid #1e3844;background:#07141f}.perf-kpi span{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#7d9aa3}.perf-kpi b{display:block;margin-top:3px;font-size:14px;color:#38f2c7;font-variant-numeric:tabular-nums}.perf-spark{display:block;width:100%;height:78px;margin:10px 0 14px;border:1px solid #24454f;background:linear-gradient(180deg,#0c222a80,#06111c)}.perf-bar-row{margin:8px 0}.perf-bar-head{display:flex;justify-content:space-between;font-size:10px;color:#b5c9ce;font-variant-numeric:tabular-nums}.perf-bar-head b{color:#7de6cf}.perf-bar-track{height:4px;margin-top:4px;background:#102532}.perf-bar-fill{height:100%;background:#4cd8ff;transition:width .18s linear}.perf-status{margin-top:8px;font-size:11px;color:#38f2c7;min-height:16px}</style><style>
-#drawer-toggle{position:fixed;z-index:30;right:calc(12px + min(145px, (100vw - 24px)/2));bottom:76px;width:54px;height:23px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #00cda9;border-bottom:0;background:#071820f5;color:#8bf0ce;box-shadow:0 -5px 18px #0007;touch-action:manipulation;transition:bottom .2s}
-#drawer-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
-#drawer-toggle[aria-expanded="false"] svg{transform:rotate(180deg)}
-.panel{touch-action:pan-y}
-@media(max-width:560px){.tabs{gap:4px;padding:5px}.tabs .icon-btn{padding:9px 12px;min-width:42px}#drawer-toggle{bottom:calc(70px + env(safe-area-inset-bottom))}}
-</style></head><body><canvas id="world"></canvas><header class="bar"><span class="brand">BOIDS</span><button id="pause">Pause</button><button id="reset">Reset</button><button id="fps" type="button" title="Open live performance &amp; benchmark panel">FPS --</button><span id="zoom-display" aria-live="off">ZOOM 100%</span><span id="stats"></span></header><nav class="tabs" aria-label="Main navigation">
-<button data-tab="FIELD" class="icon-btn active" data-category="world" type="button" aria-label="World" title="World"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg></button>
-<button data-tab="DNA" class="icon-btn" data-category="organisms" type="button" aria-label="Organisms" title="Organisms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c0 4.5 10 4.5 10 9s-10 4.5-10 9M17 3c0 4.5-10 4.5-10 9s10 4.5 10 9M8.5 6h7M8.5 18h7M9.5 12h5"/></svg></button>
-<button data-tab="OBSERVATORY" class="icon-btn" data-category="insights" type="button" aria-label="Insights and charts" title="Insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></svg></button>
-<button data-tab="SCENARIOS" class="icon-btn" data-category="lab" type="button" aria-label="Scenario lab" title="Scenario lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.2L5.2 17.5A2 2 0 0 0 7 20.5h10a2 2 0 0 0 1.8-3L14 8.2V3M7.2 15h9.6"/></svg></button>
-<button data-tab="SETTINGS" class="icon-btn" data-category="settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/></svg></button>
-</nav><aside id="panel" class="panel" aria-label="Control drawer"></aside><button id="drawer-toggle" type="button" aria-label="Show control drawer" aria-expanded="false" title="Show controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><style>#fatal{position:fixed;z-index:99999;left:10px;right:10px;bottom:10px;max-height:45vh;overflow:auto;padding:14px;border:1px solid #ff7777;background:#260b12;color:#ffdede;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;box-shadow:0 8px 40px #000c}#fatal[hidden]{display:none}#fatal{cursor:pointer;touch-action:manipulation}</style><pre id="fatal" hidden></pre><script>(function(){const box=document.getElementById("fatal");box.addEventListener("click",async()=>{const report=box.textContent.replace(/\\n\\nTAP TO COPY$/,"");try{await navigator.clipboard.writeText(report);box.textContent=report+"\\n\\nCOPIED";}catch(err){const area=document.createElement("textarea");area.value=report;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();try{document.execCommand("copy");box.textContent=report+"\\n\\nCOPY ATTEMPTED";}catch(_){box.textContent=report+"\\n\\nSELECT THE TEXT TO COPY";}area.remove();}});function report(label,detail){box.hidden=false;box.textContent="BOIDS STARTUP / RUNTIME ERROR\\n"+label+"\\n"+(detail||"No additional details")+"\\n\\nTAP TO COPY";}window.addEventListener("error",e=>report(e.message||"Script or resource error",(e.filename||"")+" "+(e.lineno||"")+":"+ (e.colno||"")+"\\n"+(e.error&&e.error.stack||"")));window.addEventListener("unhandledrejection",e=>{const r=e.reason;report("Unhandled promise rejection",r&&r.stack||String(r))});})();</script><script>
-(()=>{
- const panel=document.getElementById("panel");if(!panel)return;
- const icons={
-  world:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.5 3 13.5 0 17M12 3.5c-3 3.5-3 13.5 0 17"/>',
-  organisms:'<path d="M7 3c0 4.5 10 4.5 10 9s-10 4.5-10 9M17 3c0 4.5-10 4.5-10 9s10 4.5 10 9M8.5 6h7M8.5 18h7M9.5 12h5"/>',
-  lab:'<path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10"/>',
-  flora:'<path d="M12 21V10M12 14C5 14 4 8 4 5c6 0 9 3 8 9ZM12 17c0-6 4-9 9-9 0 5-2 9-9 9Z"/>',
-  insights:'<path d="M3 20V4M3 20h18M8 17v-5M13 17V8M18 17V5"/>',
-  settings:'<circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/>'
- };
- const classify=(button)=>{const s=((button.textContent||"")+" "+(button.id||"")).toLowerCase();if(/plant|flora|seed|fruit|spore|root|leaf/.test(s))return"flora";if(/scenario|fusion|gauntlet|save|load|import|export|editor|template/.test(s))return"lab";if(/chart|history|analysis|observatory|metric|report/.test(s))return"insights";if(/organism|centipede|combat|predat|mate|egg|nest|parasite|gene|neural/.test(s))return"organisms";if(/setting|parameter|slider|reset/.test(s))return"settings";return"world"};
- const actionIcon=(s,category)=>{const rules=[
- [/reseed|regenerate/,'<path d="M20 7v5h-5M4 17v-5h5M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>'],
- [/reset|restart/,'<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"/>'],
- [/pause/,'<path d="M8 5v14M16 5v14"/>'],
- [/resume|start|launch/,'<path d="m7 4 13 8-13 8z"/>'],
- [/save/,'<path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"/>'],
- [/export|download/,'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>'],
- [/import|upload/,'<path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/>'],
- [/delete|remove/,'<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/>'],
- [/load|open/,'<path d="M3 6h7l2 2h9v11H3zM3 10h18"/>'],
- [/center|camera|view/,'<path d="M12 3v18M3 12h18M7 7l10 10m0-10L7 17"/>'],
- [/apply|validate|confirm/,'<path d="m4 12 5 5L20 6"/>'],
- [/edit|duplicate|copy/,'<path d="m4 16-.8 4.8L8 20l11-11-4-4zM13.5 6.5l4 4"/>'],
- [/plant|flora|seed|fruit|spore/,'<path d="M12 21V10M12 14C5 14 4 8 4 5c6 0 9 3 8 9ZM12 17c0-6 4-9 9-9 0 5-2 9-9 9Z"/>'],
- [/scenario|fusion|gauntlet/,'<path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10"/>'],
- [/organism|centipede|combat|predat|mate|egg|nest|parasite|gene|neural/,'<path d="M5 12c0-3 3-5 7-5s7 2 7 5-3 5-7 5-7-2-7-5ZM8 9l-3-3m11 0 3-3M8 15l-3 3m11 0 3 3"/>'],
- [/chart|history|analysis|observatory|metric|report/,'<path d="M3 20V4M3 20h18M8 17v-5M13 17V8M18 17V5"/>'],
- [/setting|parameter|slider/,'<path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-5 2v4"/>']
- ];return rules.find(([re])=>re.test(s))?.[1]||icons[category]};
- const decorate=()=>panel.querySelectorAll("button").forEach(button=>{if(button.querySelector(":scope > .panel-menu-icon"))return;const category=classify(button),s=((button.textContent||"")+" "+(button.id||"")).toLowerCase(),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("class","panel-menu-icon");svg.innerHTML=actionIcon(s,category);button.dataset.menuCategory=category;button.classList.add("panel-menu-button");button.prepend(svg)});
- new MutationObserver(decorate).observe(panel,{childList:true,subtree:true});decorate();
-})();
-</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Boids v2</title>
 <style>
-.panel .panel-menu-button{display:flex;align-items:center;gap:10px;text-align:left;min-height:38px}
-.panel .panel-menu-icon{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.panel [data-menu-category="world"]{color:#43e6c0}.panel [data-menu-category="organisms"]{color:#ff77ad}.panel [data-menu-category="lab"]{color:#ffc15c}.panel [data-menu-category="flora"]{color:#78df91}.panel [data-menu-category="insights"]{color:#62b9ff}.panel [data-menu-category="settings"]{color:#b7c4ce}
-.panel .panel-menu-button:active{filter:brightness(1.35)}
-</style><script type="module" src="./app.js?v=20261216-drawer-gestures"></script><script>document.addEventListener("keydown",event=>{if(event.key==="Escape")document.getElementById("drawer-toggle")?.click()});</script></body></html>
+html, body { margin: 0; height: 100%; background: #0a0e14; color: #e6edf3; font-family: system-ui, sans-serif; overflow: hidden; }
+#world { display: block; width: 100%; height: 100%; touch-action: none; }
+#ui { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
+#panel { position: absolute; top: 8px; right: 8px; width: min(320px, 90vw); max-height: 90vh; overflow: auto; background: rgba(10,14,20,0.85); border: 1px solid #30363d; border-radius: 8px; padding: 10px; pointer-events: auto; font-size: 13px; }
+#stats { position: absolute; top: 8px; left: 8px; background: rgba(10,14,20,0.7); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; }
+button, select, input { background: #21262d; color: #e6edf3; border: 1px solid #30363d; border-radius: 4px; padding: 4px 8px; }
+button:hover { background: #30363d; }
+.tab { display: inline-block; padding: 4px 10px; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab.active { border-bottom-color: #58a6ff; }
+label { display: block; margin: 6px 0 2px; font-size: 11px; color: #8b949e; }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="ui">
+  <div id="stats"></div>
+  <div id="panel"></div>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
