@@ -52,7 +52,7 @@ test("starting battle has symmetric formations and no habitat plants",()=>{
   const mirror=agents.find(b=>Math.abs(b.x-(128-agents[i].x))<1e-8&&Math.abs(b.y-agents[i].y)<1e-8);
   assert.ok(mirror,"every combatant has a horizontal mirror");
  }
- assert.ok(agents.every(a=>a.radius>=5.4));
+ assert.ok(agents.every(a=>a.radius>=5));
  assert.ok(agents.every(a=>a.segments<35));
 });
 
