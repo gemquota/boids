@@ -17,7 +17,7 @@ test("arena is mirrored with four adhesive arms and an open centre",()=>{
  assert.equal(a.walls.length,8);
  assert.equal(a.geysers.length,4);
  assert.equal(a.grass.length,0);
- assert.ok(a.walls.every(w=>w.thickness>=.5));
+ assert.ok(a.walls.every(w=>w.thickness>=3));
  assert.ok(a.fruit.every(p=>p.x>.1*a.width&&p.x<.9*a.width&&p.y>.1*a.height&&p.y<.9*a.height));
  assert.equal(a.fruit.length,4);
  assert.equal(a.sticky[0].w,a.sticky[1].w);assert.equal(a.sticky[0].h,a.sticky[1].h);
@@ -52,7 +52,7 @@ test("starting battle has symmetric formations and no habitat plants",()=>{
   const mirror=agents.find(b=>Math.abs(b.x-(128-agents[i].x))<1e-8&&Math.abs(b.y-agents[i].y)<1e-8);
   assert.ok(mirror,"every combatant has a horizontal mirror");
  }
- assert.ok(agents.every(a=>a.radius>=1.1));
+ assert.ok(agents.every(a=>a.radius>=5.5));
  assert.ok(agents.every(a=>a.segments<35));
 });
 
@@ -68,5 +68,5 @@ test("the default gauntlet fits a genuinely tiny 16 by 10 arena",()=>{
  const scenario=createCustomGauntletScenario({count:16,seed:161209});
  assert.deepEqual([scenario.world.width,scenario.world.height],[16,10]);
  assert.equal(scenario.population.centipedes.length,16);
- assert.ok(scenario.population.centipedes.every(a=>a.radius<2));
+ assert.ok(scenario.population.centipedes.every(a=>a.radius>=5));
 });
