@@ -230,7 +230,7 @@ export function createCustomGauntletScenario(options = {}) {
     return makeCentipede(index + 1, x, y, architecture, {
       age: age * (0.94 + random() * 0.12), energy: 2.4,
       health, segments, segmentAges: Array.from({ length: segments }, (_, part) => Math.max(0, age - part * 180)),
-      radius: 1.25 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletDuo: Math.floor(index/2)+1, gauntletPartnerId: index%2===0?index+2:index,
+      radius: 5 * phenotypeSize, mass, baseMass: mass, massScale: 1, gauntletDuo: Math.floor(index/2)+1, gauntletPartnerId: index%2===0?index+2:index,
       vx: Math.cos(heading) * speed * 0.65, vy: Math.sin(heading) * speed * 0.65,
       sex: index % 2 ? "male" : "female", traits
     });
