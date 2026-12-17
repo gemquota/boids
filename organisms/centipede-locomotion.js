@@ -36,6 +36,8 @@ export function advanceGroundedFoot({
   let foot = { x: prior.x, y: prior.y };
   let planted = prior.planted === true;
   let swing = 0;
+  let swingStart = prior.swingStart || null;
+  let swingTarget = prior.swingTarget || null;
 
   if (!previous) {
     foot = desired;
@@ -44,25 +46,26 @@ export function advanceGroundedFoot({
     if (prior.phase >= stance || p < prior.phase) {
       foot = desired;
       planted = true;
+      swingStart = null;
+      swingTarget = null;
     }
   } else {
-    let swingStart = prior.swingStart || { x: prior.x, y: prior.y };
-    let swingTarget = prior.swingTarget || desired;
     if (prior.phase < stance) {
       swingStart = { x: prior.x, y: prior.y };
       swingTarget = desired;
       planted = false;
     }
+    swingStart = swingStart || { x: prior.x, y: prior.y };
+    swingTarget = swingTarget || desired;
     const t = clamp((p - stance) / (1 - stance), 0, 1);
     foot = { x: swingStart.x + (swingTarget.x - swingStart.x) * t, y: swingStart.y + (swingTarget.y - swingStart.y) * t };
     swing = Math.sin(Math.PI * t) * Math.max(0, liftHeight);
-    prior = { ...prior, swingStart, swingTarget };
   }
 
   const surface = sampleSurface(sampleTerrain, foot.x, foot.y);
   return {
     x: foot.x, y: foot.y, z: surface.height + Math.max(0, footRadius) + swing,
-    planted, swing, phase: p, swingStart: prior.swingStart || null, swingTarget: prior.swingTarget || null, normal: surface.normal,
+    planted, swing, phase: p, swingStart, swingTarget, normal: surface.normal,
     traction: surface.traction, material: surface.material
   };
 }
