@@ -45,3 +45,16 @@ test('parry only succeeds during an explicitly active window', () => {
   assert.equal(resolveParry({ defender, attacker, tick: 30 }).parried, true);
   assert.equal(resolveParry({ defender: { ...defender, parryActive: false }, attacker, tick: 30 }).parried, false);
 });
+
+test('combat damage preserves the main simulation normalized health scale', () => {
+  const target = fighter('boids-agent', 2, 0, { health: 1, maxHealth: undefined });
+  const result = applyCombatDamage(target, { move: 'bite', damage: 12, armourPen: 1 });
+  assert.ok(result.target.health < 1 && result.target.health > 0.8);
+  assert.equal(result.target.dead, false);
+});
+
+test('combat start anchors the action clock to the simulation tick', () => {
+  const started = beginCombatMove(createCombatState(), 'bite', 100);
+  const advanced = advanceCombatState(started, 100);
+  assert.equal(advanced.action, null);
+});
