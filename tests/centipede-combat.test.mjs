@@ -26,7 +26,7 @@ test('melee hit rejects duplicate, dead, out-of-range and rear targets', () => {
 });
 
 test('damage applies bounded armour mitigation and reports defeat', () => {
-  const result = applyCombatDamage(fighter('b', 2, 0, { health: 10, armour: 0.5 }), { move: 'slam', damage: 20, armourPen: 0.5 });
+  const result = applyCombatDamage(fighter('b', 2, 0, { health: 1, currentHp: 10, maxHealth: 10, armour: 0.5 }), { move: 'slam', damage: 20, armourPen: 0.5 });
   assert.ok(result.damage > 0 && result.damage < 20);
   assert.equal(result.target.dead, true);
   assert.equal(result.events.at(-1).type, 'defeated');
