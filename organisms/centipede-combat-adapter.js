@@ -62,7 +62,7 @@ export function createCentipedeCombatAdapter({ parryWindow = 54, riposteWindow =
         comboTimer: options.comboWindow ?? 95,
         lastHitTick: Math.floor(tick)
       });
-      return { ...result, damage, attackerState: this.getState(key) };
+      return { ...result, damage, attackerState: { ...combatStates.get(key), action: { ...combatStates.get(key).action, hitIds: [...combatStates.get(key).action.hitIds] } } };
     },
 
     parry(defender, attacker, tick) {
