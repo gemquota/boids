@@ -48,7 +48,7 @@ export function beginCombatMove(state, moveName, tick, options = {}) {
     segmentScale: move.segmentScale,
     hitIds: []
   };
-  return { ...state, action, cooldown: action.startup + action.active + action.recovery };
+  return { ...state, tick: Math.max(0, Math.floor(finite(tick))), action, cooldown: action.startup + action.active + action.recovery };
 }
 
 export function advanceCombatState(state, ticks = 1) {
@@ -89,8 +89,22 @@ export function applyCombatDamage(target, action, options = {}) {
   const combo = 1 + clamp(finite(options.combo), 0, 10) * 0.06;
   const raw = Math.max(0, finite(action.damage)) * combo;
   const damage = Math.max(0, raw * (1 - mitigation));
-  const health = Math.max(0, finite(target.health, finite(target.currentHp)) - damage);
-  const next = { ...target, health, currentHp: health, alive: health > 0, dead: health <= 0 };
+  // Boids stores organism health as 0..1; the standalone Centi harness uses
+  // currentHp/maxHealth. Normalize internally to HP, then preserve host units.
+  const hasCurrentHp = Number.isFinite(target.currentHp);
+  const maxHealth = Math.max(1, finite(target.maxHealth, 100));
+  const currentHp = hasCurrentHp ? Math.max(0, target.currentHp) : clamp(finite(target.health, 1), 0, 1) * maxHealth;
+  const remainingHp = Math.max(0, currentHp - damage);
+  const health = hasCurrentHp || Number.isFinite(target.maxHealth)
+    ? remainingHp / maxHealth
+    : remainingHp / maxHealth;
+  const next = {
+    ...target,
+    health,
+    ...(hasCurrentHp ? { currentHp: remainingHp } : {}),
+    alive: remainingHp > 0,
+    dead: remainingHp <= 0
+  };
   const events = [{ type: "damage", targetId: String(target.id), amount: damage, move: action.move || "unknown" }];
   const segments = Array.isArray(target.segments) ? target.segments.map(segment => ({ ...segment })) : [];
   if (segments.length && options.segmentIndex != null) {
