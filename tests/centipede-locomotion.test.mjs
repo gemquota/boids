@@ -26,3 +26,10 @@ test('segment rig receives two alternating feet per segment', () => {
   assert.equal(feet[1].side, 1);
   assert.ok(feet.every(foot => Number.isFinite(foot.z) && foot.normal.z > 0));
 });
+
+test('foot solver does not mutate the previous frame state', () => {
+  const previous = { x: 2, y: 3, phase: 0.5, planted: true };
+  const before = JSON.stringify(previous);
+  advanceGroundedFoot({ anchor: { x: 4, y: 0 }, phase: 0.8, previous, strideLength: 2 });
+  assert.equal(JSON.stringify(previous), before);
+});
