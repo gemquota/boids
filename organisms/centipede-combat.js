@@ -111,8 +111,10 @@ export function applyCombatDamage(target, action, options = {}) {
     const index = Math.floor(options.segmentIndex);
     if (index > 0 && index < segments.length) {
       const segment = segments[index];
+      const segmentMaxHp = Math.max(1, finite(segment.maxHp, 20));
       const segmentDamage = damage * Math.max(0, finite(action.segmentScale, 1));
-      segment.hp = Math.max(0, finite(segment.hp, finite(segment.maxHp, 1)) - segmentDamage);
+      segment.maxHp = segmentMaxHp;
+      segment.hp = Math.max(0, finite(segment.hp, segmentMaxHp) - segmentDamage);
       if (segment.hp <= 0 && options.allowSever === true && index >= Math.max(1, Math.floor(options.minimumSeverIndex ?? 1))) {
         next.segments = segments.slice(0, index);
         events.push({ type: "segment-severed", targetId: String(target.id), segmentIndex: index, count: segments.length - index });
