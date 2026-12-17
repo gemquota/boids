@@ -46,22 +46,23 @@ export function advanceGroundedFoot({
       planted = true;
     }
   } else {
+    let swingStart = prior.swingStart || { x: prior.x, y: prior.y };
+    let swingTarget = prior.swingTarget || desired;
     if (prior.phase < stance) {
-      prior.swingStart = { x: prior.x, y: prior.y };
-      prior.swingTarget = desired;
+      swingStart = { x: prior.x, y: prior.y };
+      swingTarget = desired;
       planted = false;
     }
     const t = clamp((p - stance) / (1 - stance), 0, 1);
-    const start = prior.swingStart || { x: prior.x, y: prior.y };
-    const target = prior.swingTarget || desired;
-    foot = { x: start.x + (target.x - start.x) * t, y: start.y + (target.y - start.y) * t };
+    foot = { x: swingStart.x + (swingTarget.x - swingStart.x) * t, y: swingStart.y + (swingTarget.y - swingStart.y) * t };
     swing = Math.sin(Math.PI * t) * Math.max(0, liftHeight);
+    prior = { ...prior, swingStart, swingTarget };
   }
 
   const surface = sampleSurface(sampleTerrain, foot.x, foot.y);
   return {
     x: foot.x, y: foot.y, z: surface.height + Math.max(0, footRadius) + swing,
-    planted, swing, phase: p, normal: surface.normal,
+    planted, swing, phase: p, swingStart: prior.swingStart || null, swingTarget: prior.swingTarget || null, normal: surface.normal,
     traction: surface.traction, material: surface.material
   };
 }
