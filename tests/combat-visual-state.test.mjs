@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCombatFrame, createCombatCommand, COMBAT_PORT_API } from "../organisms/centi-combat-adapter.js";
+import { createCombatFrame, createCombatCommand, toCombatantState, COMBAT_PORT_API } from "../organisms/centi-combat-adapter.js";
 import { toCombatVisualFrame, COMBAT_VISUAL_API } from "../organisms/combat-visual-state.js";
 
 test("combat adapter snapshots Boids body segments and combat state", () => {
@@ -20,7 +20,8 @@ test("combat adapter snapshots Boids body segments and combat state", () => {
 });
 
 test("combat adapter rejects missing identities and creates data-only commands", () => {
-  assert.throws(() => createCombatFrame({ organisms: [{ x: 1 }] }), /stable id/);
+  assert.equal(createCombatFrame({ organisms: [{ x: 1 }] }).organisms[0].id, "0");
+  assert.throws(() => toCombatantState({ x: 1 }), /stable id/);
   const command = createCombatCommand("grapple", 2, 3, { force: 0.5 });
   assert.deepEqual(command, {
     api: COMBAT_PORT_API, type: "grapple", actorId: "2", targetId: "3", data: { force: 0.5 }
