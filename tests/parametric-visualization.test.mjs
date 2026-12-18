@@ -32,6 +32,7 @@ test("combat pose channels deform the parametric body and preserve segment damag
   assert.equal(visual.animation.attackPhase, "active");
   assert.ok(visual.anatomy.segments[1].damage > 0);
   assert.ok(visual.anatomy.segments[0].angle !== visual.anatomy.segments[2].angle);
+  assert.ok(visual.anatomy.segments.some(segment => Number.isFinite(segment.angleOffset) && segment.angleOffset !== 0));
 });
 
 test("low quality reduces appendage work without changing authoritative body segments", () => {
