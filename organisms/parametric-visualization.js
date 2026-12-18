@@ -34,7 +34,7 @@ export const VISUAL_PARAMETER_FAMILIES = Object.freeze({
 export const VISUAL_PARAMETER_COUNT = Object.values(VISUAL_PARAMETER_FAMILIES)
   .reduce((total, family) => total + family.length, 0);
 
-const clamp = (value, min, max) =>
+const clamp = (value, min = 0, max = 1) =>
   Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
 const trait = (organism, key, fallback) =>
