@@ -91,7 +91,6 @@ export function toCombatVisualFrame(organism, { tick = 0, combatState = organism
       acidBurn: clamp(organism?.acidBurn ?? 0),
       acidAttack: action?.applyAcid ? attackWeight : 0,
       venomAttack: action?.type === "spit" ? attackWeight : 0,
-      armourStress: clamp(organism?.armourStress ?? organism?.armorStress ?? 0),
       warning: grappling || attackWeight > 0 ? 1 : 0
     },
     effects: events.filter(Boolean).map(event => ({
