@@ -58,3 +58,30 @@ test('combat start anchors the action clock to the simulation tick', () => {
   const advanced = advanceCombatState(started, 100);
   assert.equal(advanced.action, null);
 });
+
+test('Centi arena special moves expose portable timing, cost and effect descriptors', () => {
+  for (const move of ['venomSpit', 'tailHook', 'seismicStomp', 'grappleWrench', 'pounce']) {
+    const started = beginCombatMove(createCombatState(), move, 25, { actorId: 'hunter', charge: 0.5 });
+    assert.ok(started, move + ' should start');
+    assert.ok(started.action.startup > 0);
+    assert.ok(started.action.staminaCost > 0);
+    assert.ok(started.action.effect);
+  }
+  assert.equal(beginCombatMove(createCombatState(), 'not-a-move', 0), null);
+});
+
+test('special combat hits emit data-only host effects for venom, hooks, tremors, grapples and mounts', () => {
+  const target = fighter('victim', 2, 0, { health: 1, currentHp: 100, maxHealth: 100 });
+  const effects = [
+    ['venomSpit', 'venom-applied'],
+    ['tailHook', 'hook-pull'],
+    ['seismicStomp', 'seismic-impact'],
+    ['grappleWrench', 'grapple-start'],
+    ['pounce', 'mount-attempt']
+  ];
+  for (const [move, expected] of effects) {
+    const descriptor = beginCombatMove(createCombatState(), move, 0, { actorId: 'attacker' }).action;
+    const result = applyCombatDamage(target, descriptor);
+    assert.equal(result.events.some(event => event.type === expected), true, move);
+  }
+});
