@@ -37,7 +37,7 @@ function mergeSharedTrunk(a, b) {
 
   const genome = {
     version: 1,
-    nextNodeId: Math.max(a.nextNodeId, b.nextNodeId, ...nodes.keys()) + 1,
+    nextNodeId: Math.max(a.nextNodeId ?? 0, b.nextNodeId ?? 0, ...[...nodes.keys()].map(id => id + 1)),
     nextInnovation: Math.max(a.nextInnovation, b.nextInnovation),
     nodes: [...nodes.values()],
     connections: [...genes.values()]
