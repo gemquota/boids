@@ -41,6 +41,12 @@ export function toCombatVisualFrame(organism, { tick = 0, combatState = organism
   const constricting = Boolean(organism?.constrictingId || organism?.constrictedBy);
   const mounted = Boolean(organism?.backMountedOn || organism?.mountedBy);
   const pounce = organism?.pounceState ?? null;
+  const shielding = Boolean(organism?.isShielding || organism?.defenseMode);
+  const parrying = finite(organism?.parryTimer) > 0 || organism?.parryActive === true;
+  const feinting = finite(organism?.feintTimer) > 0;
+  const dashing = finite(organism?.dashInvuln) > 0 || finite(organism?.dashTimer) > 0;
+  const rolling = Boolean(organism?.mutualRoll);
+  const burrowed = Boolean(organism?.isBurrowed);
   const segments = Array.isArray(organism?.bodySegments) ? organism.bodySegments : [];
   const segmentHealth = Array.isArray(organism?.segmentHealth) ? organism.segmentHealth : [];
   const damagedSegments = segmentHealth.map((health, index) => ({
@@ -71,7 +77,14 @@ export function toCombatVisualFrame(organism, { tick = 0, combatState = organism
     appendageFlex: grappling ? 1 : attackWeight * 0.8,
     airborne: airborne ? 1 : 0,
     mountWeight: mounted ? 1 : 0,
-    gripWeight: latch || grappling ? 1 : 0
+    gripWeight: latch || grappling ? 1 : 0,
+    shieldWeight: shielding ? 1 : 0,
+    parryWeight: parrying ? 1 : 0,
+    feintWeight: feinting ? 1 : 0,
+    dashWeight: dashing ? 1 : 0,
+    rollWeight: rolling ? 1 : 0,
+    burrowWeight: burrowed ? 1 : 0,
+    rearingWeight: clamp(organism?.rearingLift ?? 0)
   };
 
   return {

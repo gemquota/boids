@@ -197,7 +197,14 @@ export function createParametricVisual(organism, {
       bodyTension: clamp(pose.bodyTension),
       airborne: clamp(pose.airborne),
       mountWeight: clamp(pose.mountWeight),
-      gripWeight: clamp(pose.gripWeight)
+      gripWeight: clamp(pose.gripWeight),
+      shieldWeight: clamp(pose.shieldWeight),
+      parryWeight: clamp(pose.parryWeight),
+      feintWeight: clamp(pose.feintWeight),
+      dashWeight: clamp(pose.dashWeight),
+      rollWeight: clamp(pose.rollWeight),
+      burrowWeight: clamp(pose.burrowWeight),
+      rearingWeight: clamp(pose.rearingWeight)
     },
     surface: {
       ...p,

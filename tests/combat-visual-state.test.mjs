@@ -75,3 +75,19 @@ test("visual adapter reads Centi arena progress-based attack animation", () => {
   assert.ok(frame.pose.attackWeight > 0.9);
   assert.ok(frame.surface.acidAttack > 0.9);
 });
+
+test("visual adapter maps defensive and traversal states from the arena", () => {
+  const organism = {
+    id: "arena-defender", health: 1, isShielding: true, parryTimer: 6,
+    feintTimer: 3, dashInvuln: 2, mutualRoll: { partnerId: "other" },
+    isBurrowed: true, rearingLift: 0.6
+  };
+  const frame = toCombatVisualFrame(organism, { tick: 30 });
+  assert.equal(frame.pose.shieldWeight, 1);
+  assert.equal(frame.pose.parryWeight, 1);
+  assert.equal(frame.pose.feintWeight, 1);
+  assert.equal(frame.pose.dashWeight, 1);
+  assert.equal(frame.pose.rollWeight, 1);
+  assert.equal(frame.pose.burrowWeight, 1);
+  assert.equal(frame.pose.rearingWeight, 0.6);
+});
