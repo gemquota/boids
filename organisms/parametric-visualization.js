@@ -137,6 +137,7 @@ export function createParametricVisual(organism, {
       x: finite(source.x),
       y: finite(source.y),
       angle: finite(source.angle) + wave * p.bodyFlexibility + curl * p.bodyCurvature + attackBend,
+      angleOffset: wave * p.bodyFlexibility + curl * p.bodyCurvature + attackBend,
       radiusX: radius * p.bodyWidth * profile * (1 - damage * (1 - localIntegrity) * 0.08),
       radiusY: radius * p.bodyWidth * profile * (1 - p.segmentOverlap),
       length: radius * 2 * p.bodyLength * p.segmentSpacing,
