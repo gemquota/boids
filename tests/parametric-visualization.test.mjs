@@ -17,7 +17,7 @@ test("parametric visual descriptor builds bounded segment geometry from organism
   const visual = createParametricVisual(organism, { tick: 10 });
   assert.equal(visual.api, PARAMETRIC_VISUAL_API);
   assert.equal(visual.anatomy.segmentCount, 4);
-  assert.equal(visual.anatomy.segments[0].radiusX > visual.anatomy.segments[3].radiusX, true);
+  assert.ok(visual.anatomy.segments[0].radiusX > visual.anatomy.segments[3].radiusX, JSON.stringify(visual.anatomy.segments.map(s => ({ radiusX: s.radiusX, integrity: s.integrity, damage: s.damage }))));
   assert.equal(visual.anatomy.appendages.length, 4);
   assert.ok(visual.anatomy.segments.every(s => Number.isFinite(s.radiusX) && s.radiusX > 0));
 });
@@ -30,7 +30,7 @@ test("combat pose channels deform the parametric body and preserve segment damag
   });
   const visual = createParametricVisual(organism, { combat, tick: 8 });
   assert.equal(visual.animation.attackPhase, "active");
-  assert.ok(visual.anatomy.segments[1].damage > 0);
+  assert.ok(visual.anatomy.segments[1].damage > 0, JSON.stringify({ integrity: visual.anatomy.segments.map(s => s.integrity), damage: visual.anatomy.segments.map(s => s.damage), combatIntegrity: combat.anatomy.segmentIntegrity }));
   assert.ok(visual.anatomy.segments[0].angle !== visual.anatomy.segments[2].angle);
 });
 
