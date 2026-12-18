@@ -6,7 +6,7 @@ const EAT_TICKS=5*TICKS_PER_SECOND;
 const RESPAWN_TICKS=10*TICKS_PER_SECOND;
 
 export function createGauntletFruitSources(width,height){
- const insetX=width*.075,insetY=height*.075,radius=Math.max(.5,Math.min(width,height)*.018);
+ const insetX=width*.075,insetY=height*.075,radius=Math.max(6,Math.min(width,height)*.018);
  return[
   {id:"northwest",x:insetX,y:insetY,radius,readyAt:0,consumed:0,eaterId:null,eatingTicks:0},
   {id:"northeast",x:width-insetX,y:insetY,radius,readyAt:0,consumed:0,eaterId:null,eatingTicks:0},
