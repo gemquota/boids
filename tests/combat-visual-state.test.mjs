@@ -55,3 +55,23 @@ test("visual adapter handles idle and pounce states without mutating the organis
   assert.equal(frame.pose.airborne, 1);
   assert.equal(organism.combatState, undefined);
 });
+
+test("visual adapter reads Centi arena progress-based attack animation", () => {
+  const organism = {
+    id: "arena-centi", health: 1,
+    attackAnim: {
+      type: "hook", variant: "riposte", progress: 0.5, duration: 44,
+      active: true, dmgMult: 1.6, reachMult: 1.2, pierceGuard: true, applyAcid: true
+    },
+    combo: { count: 3 }, parryTimer: 4, isShielding: true
+  };
+  const frame = toCombatVisualFrame(organism, { tick: 20 });
+  assert.equal(frame.pose.attackPhase, "active");
+  assert.equal(frame.pose.attackVariant, "riposte");
+  assert.equal(frame.pose.attackDamageMultiplier, 1.6);
+  assert.equal(frame.pose.attackReachMultiplier, 1.2);
+  assert.equal(frame.pose.attackPiercesGuard, true);
+  assert.equal(frame.pose.attackAppliesAcid, true);
+  assert.ok(frame.pose.attackWeight > 0.9);
+  assert.ok(frame.surface.acidAttack > 0.9);
+});

@@ -13,6 +13,17 @@ const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallbac
 
 function actionPhase(action, tick) {
   if (!action) return { phase: "idle", progress: 0, intensity: 0 };
+  // Centi's standalone arena exposes normalized progress/duration directly,
+  // while the simulation combat kernel uses tick-window timing.
+  if (Number.isFinite(action.progress)) {
+    const progress = clamp(action.progress);
+    if (action.active === false) return { phase: "idle", progress, intensity: 0 };
+    return {
+      phase: "active",
+      progress,
+      intensity: 0.2 + 0.8 * Math.sin(progress * Math.PI)
+    };
+  }
   const elapsed = Math.max(0, finite(tick) - finite(action.startTick));
   const startup = Math.max(0, finite(action.startup));
   const active = Math.max(1, finite(action.active, 1));
@@ -47,6 +58,12 @@ export function toCombatVisualFrame(organism, { tick = 0, combatState = organism
     attackPhase: timing.phase,
     attackProgress: timing.progress,
     attackWeight,
+    attackVariant: action?.variant ?? action?.type ?? null,
+    attackCharge: clamp(action?.chargeLevel),
+    attackDamageMultiplier: Math.max(0, finite(action?.dmgMult, 1)),
+    attackReachMultiplier: Math.max(0, finite(action?.reachMult, 1)),
+    attackPiercesGuard: Boolean(action?.pierceGuard),
+    attackAppliesAcid: Boolean(action?.applyAcid),
     recoil: move === "slam" || move === "riposte" ? attackWeight : 0,
     headPitch: (move === "hook" || move === "bite" ? -0.28 : move === "slam" ? 0.32 : 0) * attackWeight,
     bodyTension: grappling ? 1 : constricting ? 0.8 : airborne ? 0.65 : 0.12,
@@ -72,6 +89,9 @@ export function toCombatVisualFrame(organism, { tick = 0, combatState = organism
       armourStress: clamp(organism?.armourStress ?? organism?.armorStress ?? 0),
       venom: clamp(organism?.venomCoating ?? organism?.venomLevel ?? 0),
       acidBurn: clamp(organism?.acidBurn ?? 0),
+      acidAttack: action?.applyAcid ? attackWeight : 0,
+      venomAttack: action?.type === "spit" ? attackWeight : 0,
+      armourStress: clamp(organism?.armourStress ?? organism?.armorStress ?? 0),
       warning: grappling || attackWeight > 0 ? 1 : 0
     },
     effects: events.filter(Boolean).map(event => ({
