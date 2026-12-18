@@ -1,0 +1,84 @@
+/**
+ * Combat-to-parametric-visualisation adapter.
+ *
+ * Produces renderer-neutral pose/deformation channels. A visualiser can map
+ * these channels onto its own parameter catalogue without duplicating combat
+ * rules or allowing drawing code to mutate organism state.
+ */
+export const COMBAT_VISUAL_API = "boids-combat-visual/1";
+
+const clamp = (value, min = 0, max = 1) =>
+  Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
+const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
+
+function actionPhase(action, tick) {
+  if (!action) return { phase: "idle", progress: 0, intensity: 0 };
+  const elapsed = Math.max(0, finite(tick) - finite(action.startTick));
+  const startup = Math.max(0, finite(action.startup));
+  const active = Math.max(1, finite(action.active, 1));
+  const recovery = Math.max(0, finite(action.recovery));
+  if (elapsed < startup) return { phase: "windup", progress: clamp(elapsed / Math.max(1, startup)), intensity: 0.25 };
+  if (elapsed < startup + active) return { phase: "active", progress: clamp((elapsed - startup) / active), intensity: 1 };
+  if (elapsed < startup + active + recovery) return { phase: "recovery", progress: clamp((elapsed - startup - active) / Math.max(1, recovery)), intensity: 0.35 };
+  return { phase: "idle", progress: 1, intensity: 0 };
+}
+
+export function toCombatVisualFrame(organism, { tick = 0, combatState = organism?.combatState, events = [] } = {}) {
+  const action = combatState?.action ?? organism?.attackAnim ?? null;
+  const timing = actionPhase(action, tick);
+  const latch = organism?.jawLatch ?? null;
+  const constricting = Boolean(organism?.constrictingId || organism?.constrictedBy);
+  const mounted = Boolean(organism?.backMountedOn || organism?.mountedBy);
+  const pounce = organism?.pounceState ?? null;
+  const segments = Array.isArray(organism?.bodySegments) ? organism.bodySegments : [];
+  const segmentHealth = Array.isArray(organism?.segmentHealth) ? organism.segmentHealth : [];
+  const damagedSegments = segmentHealth.map((health, index) => ({
+    index,
+    integrity: clamp(health),
+    damage: 1 - clamp(health)
+  })).filter(segment => segment.damage > 0.001);
+
+  const move = action?.move ?? action?.type ?? null;
+  const attackWeight = timing.intensity;
+  const grappling = Boolean(latch || constricting || organism?.grappledBy || organism?.grappling);
+  const airborne = pounce?.phase === "airborne";
+  const pose = {
+    attack: move,
+    attackPhase: timing.phase,
+    attackProgress: timing.progress,
+    attackWeight,
+    recoil: move === "slam" || move === "riposte" ? attackWeight : 0,
+    headPitch: (move === "hook" || move === "bite" ? -0.28 : move === "slam" ? 0.32 : 0) * attackWeight,
+    bodyTension: grappling ? 1 : constricting ? 0.8 : airborne ? 0.65 : 0.12,
+    bodyCurl: constricting ? 0.9 : mounted ? 0.55 : 0,
+    appendageFlex: grappling ? 1 : attackWeight * 0.8,
+    airborne: airborne ? 1 : 0,
+    mountWeight: mounted ? 1 : 0,
+    gripWeight: latch || grappling ? 1 : 0
+  };
+
+  return {
+    api: COMBAT_VISUAL_API,
+    organismId: organism?.id == null ? null : String(organism.id),
+    tick: Math.max(0, Math.floor(finite(tick))),
+    anatomy: {
+      segmentCount: segments.length || Math.max(0, Math.floor(finite(organism?.segments))),
+      segmentIntegrity: segmentHealth.map(value => clamp(value)),
+      damagedSegments
+    },
+    pose,
+    surface: {
+      damage: clamp(1 - finite(organism?.health, 1)),
+      armourStress: clamp(organism?.armourStress ?? organism?.armorStress ?? 0),
+      venom: clamp(organism?.venomCoating ?? organism?.venomLevel ?? 0),
+      acidBurn: clamp(organism?.acidBurn ?? 0),
+      warning: grappling || attackWeight > 0 ? 1 : 0
+    },
+    effects: events.filter(Boolean).map(event => ({
+      type: String(event.type ?? "combat"),
+      intensity: clamp(event.intensity ?? event.amount ?? 1),
+      segmentIndex: Number.isInteger(event.segmentIndex) ? event.segmentIndex : null,
+      targetId: event.targetId == null ? null : String(event.targetId)
+    }))
+  };
+}
