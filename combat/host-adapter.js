@@ -1,4 +1,5 @@
 import { severCentipedeTail } from "./autotomy.js";
+import { locateBodyImpact, tailSeverCount } from "./hit-location.js";
 import { COMBAT_PORT_API } from "./adapter-contract.js";
 
 const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
@@ -83,6 +84,44 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 600));
       }
       results.push({ status: "applied", type: command.type });
+    } else if (command.type === "tail-hook") {
+      if (!target || target.kind !== "centipede" ||
+          !Number.isFinite(data.damage) || !Number.isFinite(data.segmentIndex) ||
+          !Number.isFinite(data.segmentCount) || !Number.isFinite(data.reach) ||
+          !Number.isFinite(data.impactX) || !Number.isFinite(data.impactY)) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      const impact = locateBodyImpact(target, data.impactX, data.impactY);
+      const currentCount = Math.min(Math.max(1, Math.floor(target.segments || 1)), impact.segmentCount);
+      const required = tailSeverCount({
+        segmentCount: currentCount, segmentIndex: impact.segmentIndex,
+        damage: data.damage, threshold: data.threshold
+      });
+      if (impact.region !== "tail" || impact.segmentIndex !== data.segmentIndex ||
+          currentCount !== data.segmentCount || impact.distance > data.reach ||
+          required <= 0 || required !== data.segments) {
+        results.push({ status: "rejected", reason: "tail-hit-validation", command });
+        continue;
+      }
+      const severed = severCentipedeTail(target, required, world.tick, "tail-hook");
+      if (severed.status !== "severed") {
+        results.push({ status: severed.status, command });
+        continue;
+      }
+      world.meatChunks ||= [];
+      const origin = severed.detached.points[0] || { x: target.x, y: target.y };
+      const chunk = {
+        ...severed.detached,
+        id: world.nextMeatId = (world.nextMeatId || 0) + 1,
+        x: origin.x, y: origin.y,
+        vx: finite(target.vx) * 0.35, vy: finite(target.vy) * 0.35,
+        mass: severed.detached.mass, initialMass: severed.detached.mass,
+        radius: Math.max(2, Math.sqrt(Math.max(1, severed.detached.segments)) * (target.radius || 3) * 0.38),
+        age: 0, sourceId: target.id, kind: "centipede-segment-chunk"
+      };
+      world.meatChunks.push(chunk);
+      results.push({ status: "applied", type: command.type, lost: severed.lost, remaining: severed.remaining, chunkId: chunk.id });
     } else if (command.type === "segment-sever") {
       if (!target || !Number.isFinite(data.segments) || data.segments <= 0) {
         results.push({ status: "invalid", command });
