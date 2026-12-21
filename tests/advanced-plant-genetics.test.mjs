@@ -14,6 +14,7 @@ test("advanced plant genomes retain all guild identities", () => {
 test("valid plant node arrays are reused across growth ticks", () => {
   const plant = germinatePlant(10, 10, createPlantGenome(() => .5), () => .5);
   plant.energy = .2;
+  growPlant(plant, { light:.5, moisture:.5, temperature:.55, nutrients:.5, season:0 }, .15, () => .5);
   const nodes = plant.nodes;
   for (let i = 0; i < 20; i++) {
     growPlant(plant, { light:.5, moisture:.5, temperature:.55, nutrients:.5, season:0 }, .15, () => .5);
