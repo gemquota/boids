@@ -1,6 +1,21 @@
 // Anatomical fusion topologies. The first topology keeps both organisms distinct
 // while coordinating their bodies into reversible parallel (1A) or shared-trunk (1B) composites.
 import { sampleCentipedeTrail } from "./centipedes.js";
+import { buildNeatFusion } from "./neural-fusion.js";
+
+function initializeFusionNeuralController(fusion, root, partner) {
+  fusion.neuralController = null;
+  fusion.neuralControllerMembers = null;
+  if (!root?.neural || !partner?.neural) return false;
+  try {
+    fusion.neuralController = buildNeatFusion(fusion.topology, root.neural, partner.neural);
+    fusion.neuralControllerMembers = [root.id, partner.id];
+    return true;
+  } catch (error) {
+    fusion.neuralControllerError = error instanceof Error ? error.message : String(error);
+    return false;
+  }
+}
 export const FUSION_TOPOLOGIES = Object.freeze(["1A-parallel", "1B-shared-trunk", "2C-hierarchical", "4C-serial", "7C-modular"]);
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -337,6 +352,7 @@ function formParallelFusion(world, first, second, contact) {
     strain: 0
   };
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, leader, follower);
   leader.fusionId = follower.fusionId = fusion.id;
   leader.fusionPartner = follower.id;
   follower.fusionPartner = leader.id;
@@ -526,6 +542,7 @@ function formSharedTrunkFusion(world, first, second, contact) {
     }
   };
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, leader, follower);
   leader.fusionId = follower.fusionId = fusion.id;
   leader.fusionPartner = follower.id;
   follower.fusionPartner = leader.id;
@@ -736,6 +753,7 @@ function formHierarchicalFusion(world, first, second, contact) {
     strain: 0
   };
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, root, child);
   root.fusionId = child.fusionId = fusion.id;
   root.fusionPartner = null;
   child.fusionPartner = root.id;
@@ -1032,6 +1050,7 @@ function formSerialFusion(world, first, second, contact) {
   };
   rebuildSerialAnatomy(fusion);
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, ordered[0], ordered[1]);
   ordered.forEach((agent, index) => {
     agent.fusionId = fusion.id;
     agent.fusionTopology = fusion.topology;
@@ -1381,6 +1400,7 @@ function formModularFusion(world, first, second, contact) {
   };
   rebuildModularAnatomy(fusion);
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, root, child);
   for (const [index, organism] of [root, child].entries()) {
     organism.fusionId = fusion.id; organism.fusionTopology = fusion.topology;
     organism.fusionRole = index === 0 ? "anchor" : "module";
