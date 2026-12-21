@@ -1,4 +1,5 @@
-// Physical predator/prey encounters. Operates as an optional organism system after Core movement.\nimport { locateBodyImpact, tailSeverCount } from "../combat/hit-location.js";
+// Physical predator/prey encounters. Operates as an optional organism system after Core movement.
+import { locateBodyImpact, tailSeverCount } from "../combat/hit-location.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
