@@ -349,20 +349,21 @@ function shiftSegmentTrail(trail, dx, dy, tailShare = 0.65) {
 
 // Build a distance-spaced articulated body and resolve segment/body contacts.
 // Sprite overlap is intentional: smaller body plates sit close together behind the larger head.
-export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0, terrainAt = null, projectToLand = null, terrainProjection = .72, dt = 1 } = {}) {
+export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0, segmentSpacing = .56, undulationFrequency = .12, undulationAmplitude = .09, terrainAt = null, projectToLand = null, terrainProjection = .72, dt = 1 } = {}) {
   const bodies = [];
   for (const agent of agents) {
     if (agent.dead) continue;
     const count = Math.max(1, Math.min(768, Number(agent.segments) || 1));
     const radius = Math.max(1.5, (agent.phenotype?.radius || agent.radius || 2) * (agent.massScale || 1));
     const flexibility = clamp(Number(agent.traits?.bodyFlexibility ?? 1), 0.4, 1.8);
-    const spacing = radius * .56 * clamp(Number(agent.segmentSpacingScale ?? agent.phenotype?.segmentSpacingScale ?? agent.traits?.segmentSpacing ?? 1), .25, 1.8);
+    const spacing = radius * clamp(Number(segmentSpacing) || .56, .25, 1.8) * clamp(Number(agent.segmentSpacingScale ?? agent.phenotype?.segmentSpacingScale ?? agent.traits?.segmentSpacing ?? 1), .25, 1.8);
     const trail = agent.segmentTrail?.length ? agent.segmentTrail : [{ x: agent.x, y: agent.y }];
     const sampleTrail = createCentipedeTrailSampler(trail);
     const points = [{ x: agent.x, y: agent.y, angle: Math.atan2(agent.vy || 0, agent.vx || 1) }];
     for (let index = 1; index < count; index++) {
       const point = sampleTrail(index * spacing);
-      points.push({ x: point.x, y: point.y, angle: point.angle });
+      const wave = Math.sin(tick * undulationFrequency - index * .72) * undulationAmplitude * radius * (index / Math.max(1, count - 1));
+      points.push({ x: point.x - Math.sin(point.angle) * wave, y: point.y + Math.cos(point.angle) * wave, angle: point.angle });
     }
     // Persist impact deformation across ticks, with dt-stable exponential decay.
     if (Array.isArray(agent.segDispX) && Array.isArray(agent.segDispY)) {
