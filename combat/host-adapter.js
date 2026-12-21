@@ -92,10 +92,12 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       }
       const velocity = data.velocity || {};
       const launchSpeed = clamp(data.launchSpeed, 0, 40);
-      if (command.type === "grapple-throw") {\n        clearGrappleLinks(actor, target);
-        target.health = Math.max(0, finite(target.health, 1) - clamp(data.damage, 0, 1e4));
-        target.injury = clamp(finite(target.injury) + clamp(data.damage, 0, 1e4) * 0.8, 0, 1);
-        target.lastDamage = clamp(data.damage, 0, 1e4);
+      clearGrappleLinks(actor, target);
+      if (command.type === "grapple-throw") {
+        const damage = clamp(data.damage, 0, 1e4);
+        target.health = Math.max(0, finite(target.health, 1) - damage);
+        target.injury = clamp(finite(target.injury) + damage * 0.8, 0, 1);
+        target.lastDamage = damage;
         target.lastAttacker = actor.id;
         target.vx = finite(target.vx) + finite(velocity.x);
         target.vy = finite(target.vy) + finite(velocity.y);
@@ -106,7 +108,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
           target.deathTick = finite(world.tick);
           target.consumedBy = actor.id;
         }
-      } else {\n        clearGrappleLinks(actor, target);\n        if (data.throwAway) {
+      } else if (data.throwAway) {
         const dx = finite(target.x) - finite(actor.x), dy = finite(target.y) - finite(actor.y);
         const length = Math.hypot(dx, dy) || 1;
         target.vx = finite(target.vx) + dx / length * launchSpeed;
