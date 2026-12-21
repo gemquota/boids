@@ -1,5 +1,6 @@
 // Physical predator/prey encounters. Operates as an optional organism system after Core movement.
-import { locateBodyImpact, tailSeverCount } from "../combat/hit-location.js";
+import { createCombatHostState, applyCombatCommands } from "../combat/host-adapter.js";
+import { createTailHookCommand } from "../combat/tail-hook.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
@@ -81,6 +82,6 @@ function dropTailSegments(world,prey,count=1,selfConsume=false,energyYield=.8){
  prey.segments=before-loss;prey.lostSegments=(prey.lostSegments||0)+loss;prey.mass=Math.max(.02,(prey.mass||prey.baseMass||1)-mass);prey.acquiredMass=Math.max(0,(prey.acquiredMass||0)-mass);const keep=Math.max(1,prey.segments);prey.segmentTrail=prey.segmentTrail?.slice(0,Math.max(2,Math.floor(prey.segmentTrail.length*keep/before)));prey.bodySegments=points.slice(0,keep);
  if(selfConsume){prey.energy=Math.min(.24,(prey.energy||0)+mass*energyYield);prey.selfCannibalisedMass=(prey.selfCannibalisedMass||0)+mass}return loss;
 }
-function damageBody(prey,attacker,damage,world,threshold=.10){if(prey.kind!=="centipede")return 0;const impact=locateBodyImpact(prey,attacker.x,attacker.y),loss=tailSeverCount({segmentCount:Math.min(prey.segments||1,prey.bodySegments?.length||0),segmentIndex:impact.segmentIndex,damage,threshold});if(!loss)return 0;return dropTailSegments(world,prey,loss)}
+function damageBody(prey,attacker,damage,world,threshold=.10){const command=createTailHookCommand({attacker,target:prey,damage,tick:world.tick,threshold,reach:radius(attacker)+radius(prey)*.72});if(!command)return 0;world.combatHostState??=createCombatHostState();const applied=applyCombatCommands(world,[command],world.combatHostState);return applied.results[0]?.status==="applied"?applied.results[0].lost||0:0}
 
 export function combatSummary(agents){const living=agents.filter(a=>!a.dead),dead=agents.filter(a=>a.dead),mean=k=>living.length?living.reduce((n,a)=>n+(a.traits?.[k]||0),0)/living.length:0;return{living:living.length,dead:dead.length,injured:living.filter(a=>a.injury>.05).length,meanHealth:living.length?living.reduce((n,a)=>n+(a.health??1),0)/living.length:0,meanAttack:mean("attack"),meanDefense:mean("defense"),meanAggression:mean("aggression")}}
