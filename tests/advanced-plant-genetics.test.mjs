@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlantGenome, germinatePlant, growPlant, PLANT_GUILD_IDS } from "../organisms/plant_genetics_advanced.js";
+import { createPlantGenome, germinatePlant, growPlant, PLANT_GUILD_IDS } from "../organisms/plant_genetics.js";
 
 test("advanced plant genomes retain all guild identities", () => {
   assert.equal(PLANT_GUILD_IDS.length, 13);
