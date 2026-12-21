@@ -263,3 +263,16 @@ Runner timings vary between jobs, so compare trends across repeated runs rather 
 A renderer-free comparative benchmark was added for 24 centipedes × 64 segments (1,536 total articulated segments), with 10 warm-up and 60 measured frames. On the GitHub Node runner, the reboot solver measured 9.856 ms median / 15.525 ms p95, while the advanced contact-aware solver measured 2.015 ms median / 2.362 ms p95 (about 4.9× faster median in this synthetic workload). The advanced solver also provides shared contact impulses, impact deformation, collision waves and persistent segment displacement.
 
 Boids 3 now routes the app's body update through the advanced solver while retaining the reboot morphology, species and sprite API in `centipedes.js`. The existing segment-spacing and undulation settings are passed through, and the solver receives frame dt. The advanced solver remains separately testable. This is an app-source integration; browser visual parity and Moto g57 performance still require smoke testing. See [CI benchmark run 50866075614](https://github.com/gemquota/boids/actions/runs/50866075614).
+
+
+### Centipede anatomy, gait, terrain locomotion and antenna-sense port
+
+Ported three renderer-independent modules from current `main` into Boids 3:
+
+- `organisms/centipede-anatomy.js`: alternating metachronal stance/swing gait, paired articulated legs, antennae, eyes and forcipules. The canvas renderer now draws the appendages for living centipedes when zoom is above 0.55 and the organism has more than one segment. This is intentionally zoom-gated to limit mobile draw cost.
+- `organisms/centipede-locomotion.js`: terrain-sampled foot targets, planted stance anchors, swing trajectories, surface normals, height and traction. This module is ported and unit-tested, but is **not yet connected to the live 2D movement integrator**. Its height/normal outputs need a deliberate 2D terrain projection or a 3D renderer before they can be used meaningfully.
+- `organisms/centipede-senses.js`: bilateral antenna contact and short-lived plant chemical-gradient memory. This module is ported and unit-tested, but is **not yet wired into the 36-input neural controller**. The controller's input schema must be extended/versioned or the antenna signals must be mapped into reserved inputs; silently appending inputs would invalidate existing genomes.
+
+Added `tests/centipede-anatomy-locomotion-senses.test.mjs` covering gait phases, finite appendage geometry, terrain sampling and planted feet, paired grounded targets, and bounded bilateral/chemical antenna signals.
+
+The renderer integration commit is `890000467ed4a6c314bd157b2a3f9d1475d29767`. The latest workflow for that commit was queued at the time of this audit update; the preceding module/test commit passed CI (run [50871552223](https://github.com/gemquota/boids/actions/runs/50871552223)). No browser visual smoke test or Moto g57 frame profile has been performed. The new limbs add draw calls proportional to visible segment count, so zoom gating is a temporary performance guard, not a proven device budget.
