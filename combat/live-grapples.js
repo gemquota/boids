@@ -28,9 +28,13 @@ export function advanceLiveGrapples(world,dt=1){
     const heading=headingOf(victim),speed=Math.hypot(victim.vx||0,victim.vy||0);
     const radius=Math.max(2,(victim.radius||3)*(victim.massScale||1));
     const side=(mount.side||1);
+    const body=victim.bodySegments||[];
+    const anchor=body[Math.min(body.length-1,Math.max(1,Math.floor(body.length*.22)))]||victim;
+    const nextBody=body[Math.min(body.length-1,Math.max(1,Math.floor(body.length*.22))+1)];
+    const bodyHeading=nextBody?Math.atan2(anchor.y-nextBody.y,anchor.x-nextBody.x):heading;
     const offset=radius*.48;
-    const desiredX=victim.x-Math.cos(heading)*offset-Math.sin(heading)*offset*.45*side;
-    const desiredY=victim.y-Math.sin(heading)*offset+Math.cos(heading)*offset*.45*side;
+    const desiredX=anchor.x-Math.cos(bodyHeading)*offset-Math.sin(bodyHeading)*offset*.45*side;
+    const desiredY=anchor.y-Math.sin(bodyHeading)*offset+Math.cos(bodyHeading)*offset*.45*side;
     rider.x+=(desiredX-rider.x)*Math.min(1,.72*step);
     rider.y+=(desiredY-rider.y)*Math.min(1,.72*step);
     rider.vx=(rider.vx||0)*.25+(victim.vx||0)*.75;
