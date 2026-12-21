@@ -33,6 +33,7 @@ export function severCentipedeTail(agent, requestedSegments = 1, tick = 0, cause
   agent.mass = Math.max(MIN_MASS, newMass);
   agent.segments = Math.min(remaining, segmentCountForMass(agent.mass));
   agent.regrowth = {
+    startMass: agent.mass,
     targetMass: previousMass,
     lostSegments: current - agent.segments,
     startedAtTick: Math.max(0, Math.floor(Number(tick) || 0)),
@@ -70,8 +71,8 @@ export function advanceCentipedeRegrowth(agent, dt = 1, traits = agent?.traits |
   agent.mass = Math.min(state.targetMass, agent.mass + rate);
   const after = segmentCountForMass(agent.mass);
   agent.segments = Math.max(agent.segments || 1, after);
-  state.progress = clamp((agent.mass - (state.targetMass - state.lostSegments * MASS_PER_SEGMENT)) /
-    Math.max(1e-8, state.lostSegments * MASS_PER_SEGMENT), 0, 1);
+  state.progress = clamp((agent.mass - state.startMass) /
+    Math.max(1e-8, state.targetMass - state.startMass), 0, 1);
   if (agent.mass >= state.targetMass - 1e-8) {
     agent.mass = state.targetMass;
     agent.regrowth = null;
