@@ -115,3 +115,15 @@ test("grapple state clears both sides after mutual-roll and jaw-lock resolution"
   jaw = resolveGrappleDash(jaw, 3, { kind: "jaw" }).state;
   assert.equal(Object.keys(jaw.jawLatches).length, 0);
 });
+
+test("grapple modes reject cross-conflicts between mounts, rolls and jaw latches", () => {
+  let state = startMutualRoll(createGrappleState(), 1, 2).state;
+  assert.equal(startBackMount(state, 1, 3).status, "locked");
+  assert.equal(startJawLatch(state, 1, 3).status, "locked");
+  state = startJawLatch(createGrappleState(), 4, 5).state;
+  assert.equal(startMutualRoll(state, 4, 6).status, "locked");
+  assert.equal(startBackMount(state, 4, 6).status, "locked");
+  state = startBackMount(createGrappleState(), 7, 8).state;
+  assert.equal(startMutualRoll(state, 7, 9).status, "locked");
+  assert.equal(startJawLatch(state, 7, 9).status, "locked");
+});
