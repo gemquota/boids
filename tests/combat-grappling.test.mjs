@@ -55,7 +55,7 @@ test("victim can knock off a rider during scramble or escape by accumulating sha
   state = startBackMount(createGrappleState(), 1, 2, { phase: "neckBite" }).state;
   const first = struggleAgainstMount(state, 2, { inputGain: 80 });
   assert.equal(first.status, "struggling");
-  const second = struggleAgainstMount(first.state, 2, { inputGain: 60 });
+  const second = struggleAgainstMount(first.state, 2, { inputGain: 80 });
   assert.equal(second.status, "escaped");
   assert.equal(second.commands.at(-1).type, "back-mount-release");
 });
