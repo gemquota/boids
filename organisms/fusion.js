@@ -352,10 +352,6 @@ function formParallelFusion(world, first, second, contact) {
     strain: 0
   };
   world.fusions.push(fusion);
-  initializeFusionNeuralController(fusion, root, child);
-  initializeFusionNeuralController(fusion, ordered[0], ordered[1]);
-  initializeFusionNeuralController(fusion, root, child);
-  initializeFusionNeuralController(fusion, leader, follower);
   initializeFusionNeuralController(fusion, leader, follower);
   leader.fusionId = follower.fusionId = fusion.id;
   leader.fusionPartner = follower.id;
@@ -546,6 +542,7 @@ function formSharedTrunkFusion(world, first, second, contact) {
     }
   };
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, leader, follower);
   leader.fusionId = follower.fusionId = fusion.id;
   leader.fusionPartner = follower.id;
   follower.fusionPartner = leader.id;
@@ -756,6 +753,7 @@ function formHierarchicalFusion(world, first, second, contact) {
     strain: 0
   };
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, root, child);
   root.fusionId = child.fusionId = fusion.id;
   root.fusionPartner = null;
   child.fusionPartner = root.id;
@@ -1052,6 +1050,7 @@ function formSerialFusion(world, first, second, contact) {
   };
   rebuildSerialAnatomy(fusion);
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, ordered[0], ordered[1]);
   ordered.forEach((agent, index) => {
     agent.fusionId = fusion.id;
     agent.fusionTopology = fusion.topology;
@@ -1401,6 +1400,7 @@ function formModularFusion(world, first, second, contact) {
   };
   rebuildModularAnatomy(fusion);
   world.fusions.push(fusion);
+  initializeFusionNeuralController(fusion, root, child);
   for (const [index, organism] of [root, child].entries()) {
     organism.fusionId = fusion.id; organism.fusionTopology = fusion.topology;
     organism.fusionRole = index === 0 ? "anchor" : "module";
