@@ -144,8 +144,8 @@ export function startJawLatch(state, initiatorId, defenderId, leverage = 50) {
   const next = clone(state), a = key(initiatorId), b = key(defenderId);
   if (a === b || next.jawLatches[a] || next.jawLatches[b] || next.mounts[a] || next.mounts[b]) return { state: next, status: "locked", commands: [] };
   const value = clamp(leverage, 0, 100);
-  next.jawLatches[a] = { targetId: b, initiator: true, leverage: value };
-  next.jawLatches[b] = { targetId: a, initiator: false, leverage: value };
+  next.jawLatches[a] = { targetId: b, partnerId: b, initiator: true, leverage: value };
+  next.jawLatches[b] = { targetId: a, partnerId: a, initiator: false, leverage: value };
   return { state: next, status: "started", commands: [createCombatCommand("jaw-latch-start", a, b, { leverage: value })] };
 }
 
