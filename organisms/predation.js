@@ -1,7 +1,7 @@
 // Physical combat and predator/prey resolution. Conflict intent validation is shared across motives.
 import { getCombatIntent, clearCombatIntent, canEngageCombat } from "./combat.js";
 import { ensureCombatVitality, centipedeArmorFactor, damageCentipedeSegment } from "./combat-physiology.js";
-import { triggerCentipedeWave } from "./centipedes.js";
+import { triggerCentipedeWave } from "./centipedes.js?v=20261222-centipede-wave-export";
 import { decodeChromosome, encodeChromosome } from "./genome.js";
 import { phenotype } from "./genetics.js";
 
