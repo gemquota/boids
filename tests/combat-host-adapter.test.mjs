@@ -81,3 +81,35 @@ test("segment-sever command records a detached chunk and updates the validated t
   applyCombatCommands(w, [command], host);
   assert.equal(w.meatChunks.length, 1);
 });
+
+import { createGrappleState, startBackMount, releaseBackMount, startMutualRoll, startJawLatch } from "../combat/grappling.js";
+
+test("back-mount commands create reciprocal organism links and release clears both sides", () => {
+  const w = world();
+  const start = startBackMount(createGrappleState(), 1, 2, { phase: "coiling" });
+  assert.equal(applyCombatCommands(w, start.commands).results[0].status, "applied");
+  assert.equal(w.agents[0].grappling, 2);
+  assert.equal(w.agents[1].grappledBy, 1);
+  assert.equal(w.agents[0].combatRiding.victimId, 2);
+  assert.equal(w.agents[1].combatMount.riderId, 1);
+  const release = releaseBackMount(start.state, 2, false);
+  assert.equal(applyCombatCommands(w, release.commands).results[0].status, "applied");
+  assert.equal(w.agents[0].combatRiding, undefined);
+  assert.equal(w.agents[1].combatMount, undefined);
+  assert.equal(w.agents[0].grappling, undefined);
+  assert.equal(w.agents[1].grappledBy, undefined);
+});
+
+test("mutual-roll and jaw-latch commands store reciprocal links on both organisms", () => {
+  const w = world();
+  const roll = startMutualRoll(createGrappleState(), 1, 2);
+  assert.equal(applyCombatCommands(w, roll.commands).results[0].status, "applied");
+  assert.equal(w.agents[0].combatRoll.partnerId, 2);
+  assert.equal(w.agents[1].combatRoll.partnerId, 1);
+
+  const w2 = world();
+  const jaw = startJawLatch(createGrappleState(), 1, 2);
+  assert.equal(applyCombatCommands(w2, jaw.commands).results[0].status, "applied");
+  assert.equal(w2.agents[0].combatJawLatch.partnerId, 2);
+  assert.equal(w2.agents[1].combatJawLatch.partnerId, 1);
+});
