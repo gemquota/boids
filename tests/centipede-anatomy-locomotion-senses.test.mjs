@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { metachronalLegPose, centipedeAppendageGeometry, applyCentipedeFootTraction } from "../organisms/centipede-anatomy.js";
 import { advanceGroundedFoot, buildGroundedLegTargets } from "../organisms/centipede-locomotion.js";
 import { sampleCentipedeAntennae, centipedeAntennaReflex } from "../organisms/centipede-senses.js";
+import { neuralSenseVector } from "../organisms/senses.js";
 
 test("metachronal gait alternates planted stance and lifted recovery", () => {
   const stance = metachronalLegPose(0.2);
@@ -71,7 +72,7 @@ test("antenna reflex steers away from stronger contact without changing genome i
   assert.ok(reflex.turn > 0);
   assert.ok(reflex.turn <= 0.22);
   assert.ok(reflex.thrustScale < 1 && reflex.thrustScale >= 0.72);
-  assert.equal(agent.neural?.nodes?.filter(node => node.kind === "input").length ?? 36, 36);
+  assert.equal(neuralSenseVector(agent, 4).length, 36);
 });
 
 test("stance traction ignores water and keeps independent anchors for paired legs", () => {
