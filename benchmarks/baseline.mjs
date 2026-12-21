@@ -126,6 +126,7 @@ const report = {
   benchmark: "boids3-core-and-ecology",
   note: "Node runtime baseline only; not a substitute for Moto g57 browser measurements.",
   core: COUNTS.map(run),
-  ecology: runEcology(),\n  advancedPlantGrowth: runAdvancedPlantGrowth()
+  ecology: runEcology(),
+  advancedPlantGrowth: runAdvancedPlantGrowth()
 };
 console.log(JSON.stringify(report, null, 2));
