@@ -204,4 +204,4 @@ Therefore the Boids 3 port should treat the Boids kernel as an existing candidat
 
 ### CI status
 
-The Boids 3 workflow is now triggering on pushes to `boids3`. The latest run associated with the slider regression-test commit was queued at the time of this audit update. No test result is claimed until the job completes.
+The Boids 3 workflow is now triggering on pushes to `boids3`. Run `50863801868` completed successfully: `node --check app.js` and `npm test` both passed, including the slider layout regression test. This verifies the repository checks on GitHub's Ubuntu runner; it does not verify rendering or touch interaction on the Moto g57.
