@@ -259,8 +259,14 @@ export function germinatePlant(x, y, genome, random = Math.random) {
   };
 }
 
+const validatedPlantNodeArrays = new WeakSet();
+
 export function growPlant(plant, environment, dt = 1, random = Math.random) {
-  plant.nodes = Array.isArray(plant.nodes) ? plant.nodes.filter(node => node && Number.isFinite(node.id)) : [];
+  if (!Array.isArray(plant.nodes)) plant.nodes = [];
+  if (!validatedPlantNodeArrays.has(plant.nodes)) {
+    plant.nodes = plant.nodes.filter(node => node && Number.isFinite(node.id));
+    validatedPlantNodeArrays.add(plant.nodes);
+  }
   if (!plant.nodes.length) {
     plant.nodes = [{ id: 0, parent: null, x: 0, y: 0, length: 2, angle: -Math.PI / 2, age: 0, order: 0 }];
     plant.nextNodeId = Math.max(1, Number(plant.nextNodeId) || 1);
