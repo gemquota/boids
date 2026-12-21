@@ -28,6 +28,7 @@ test("carcass mass loss returns detritus and humus to its soil cell", () => {
 
 test("cloud moisture creates local rainfall and wind", () => {
   const env = createHabitat(1200, 800, 32);
+  env.clock = 18000;
   for (const field of env.fields) field.moisture = .2;
   env.clouds = [{ id: 1, x: 500, y: 400, vx: 0, vy: 0, moisture: 1 }];
   const before = env.fields.reduce((sum, field) => sum + field.moisture, 0);
