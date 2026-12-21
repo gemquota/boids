@@ -123,18 +123,18 @@ export function applyCentipedeFootTraction(agent, tick = 0, dt = 1, terrainAt = 
   const anatomy = centipedeAppendageGeometry(agent, tick);
   let fx = 0, fy = 0, torque = 0, contacts = 0;
   for (const leg of anatomy.legs) {
-    const key = leg.segment * 2 + (leg.side > 0 ? 1 : 0);
+    const key = leg.segment * 4 + (leg.pair || 0) * 2 + (leg.side > 0 ? 1 : 0);
     if (!leg.stance) { delete anchors[key]; continue; }
     const tip = leg.points[3], c = Math.cos(leg.angle), s = Math.sin(leg.angle);
     const x = leg.x + tip[0] * c - tip[1] * s;
     const y = leg.y + tip[0] * s + tip[1] * c;
-    if (terrainAt?.(x, y)?.water) { delete anchors[key]; continue; }
+    const surface = terrainAt?.(x, y) || {};\n    if (surface.water) { delete anchors[key]; continue; }
     let anchor = anchors[key];
     if (!anchor) { anchors[key] = anchor = { x, y }; continue; }
     const dx = anchor.x - x, dy = anchor.y - y;
     const error = Math.hypot(dx, dy);
     if (error < 0.015) continue;
-    const gain = clamp(Math.max(0, Number(dt) || 0) * 0.10, 0, 0.18);
+    const gain = clamp(Math.max(0, Number(dt) || 0) * 0.10 * clamp(surface.traction ?? 0.8, 0.05, 1), 0, 0.18);
     let ix = dx * gain, iy = dy * gain;
     const magnitude = Math.hypot(ix, iy);
     if (magnitude > 0.42) { ix *= 0.42 / magnitude; iy *= 0.42 / magnitude; }
