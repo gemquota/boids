@@ -11,6 +11,7 @@ export function createTailHookCommand({
   attacker, target, damage, tick = 0, reach, threshold = 0.1
 } = {}) {
   if (!attacker || !target || attacker.dead || target.dead ||
+      !Number.isFinite(attacker.x) || !Number.isFinite(attacker.y) ||
       target.kind !== "centipede" || !Number.isFinite(damage)) return null;
   const impact = locateBodyImpact(target, finite(attacker.x), finite(attacker.y));
   const count = Math.min(Math.max(1, Math.floor(target.segments || 1)), impact.segmentCount);
