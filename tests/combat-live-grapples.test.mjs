@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { advanceLiveGrapples } from "../combat/live-grapples.js";
+import { applyCombatCommands } from "../combat/host-adapter.js";
+import { createCombatCommand } from "../combat/adapter-contract.js";
+
+function mountedWorld({x=50,y=50,phase="scramble"}={}) {
+  const rider={id:1,x:x-8,y,vx:0,vy:0,radius:4,health:1,energy:1,traits:{attack:1,damage:.5}};
+  const victim={id:2,x,y,vx:1,vy:0,radius:6,health:1,energy:1,spin:0,traits:{attack:1},combatMount:{
+    riderId:1,phase,latchTimer:46,shakeProgress:0,phaseTimer:0,biteTimer:0,prevHeading:0,lastTurnSign:0
+  },grappledBy:1};
+  rider.combatRiding={victimId:2,phase};
+  rider.grappling=2;
+  return{tick:20,width:200,height:200,agents:[rider,victim]};
+}
+
+test("live mount anchors rider and restrains victim movement",()=>{
+  const world=mountedWorld(),rider=world.agents[0],victim=world.agents[1];
+  const before=Math.hypot(victim.vx,victim.vy);
+  advanceLiveGrapples(world,1);
+  assert.ok(Math.hypot(rider.x-victim.x,rider.y-victim.y)<8);
+  assert.ok(Math.hypot(victim.vx,victim.vy)<before);
+  assert.equal(rider.combatRiding.phase,"scramble");
+});
+
+test("mount progresses through coiling to timed neck bites",()=>{
+  const world=mountedWorld();
+  advanceLiveGrapples(world,18);
+  assert.equal(world.agents[1].combatMount.phase,"coiling");
+  advanceLiveGrapples(world,42);
+  assert.equal(world.agents[1].combatMount.phase,"neckBite");
+  advanceLiveGrapples(world,18);
+  assert.ok(world.agents[1].health<1);
+  assert.equal(world.combatEvents,undefined);
+});
+
+test("wall scraping builds escape pressure and releases both participants",()=>{
+  const world=mountedWorld({x:5,y:50,phase:"neckBite"});
+  world.agents[1].combatMount.shakeProgress=70;
+  advanceLiveGrapples(world,1);
+  assert.equal(world.agents[1].combatMount,undefined);
+  assert.equal(world.agents[0].combatRiding,undefined);
+});
+
+test("turning resistance and alternating thrash increase escape progress",()=>{
+  const world=mountedWorld({phase:"coiling"});
+  const victim=world.agents[1];
+  victim.combatMount.prevHeading=0;
+  victim.vx=0;victim.vy=1;
+  advanceLiveGrapples(world,1);
+  const first=victim.combatMount.shakeProgress;
+  victim.vx=1;victim.vy=0;
+  advanceLiveGrapples(world,1);
+  assert.ok(victim.combatMount.shakeProgress>first);
+});
