@@ -30,3 +30,15 @@ test("malformed saved plant nodes are sanitized once before growth", () => {
   assert.equal(plant.nodes.length, 1);
   assert.ok(Number.isFinite(plant.nodes[0].id));
 });
+
+test("plant growth retains the reboot spore-release contract", () => {
+  const plant = germinatePlant(10, 10, createPlantGenome(() => .5), () => .5);
+  plant.energy = 1.2;
+  plant.sporeCooldown = 0;
+  plant.traits.sporeRate = 2;
+  plant.nodes = Array.from({ length: 72 }, (_, id) => ({ id, parent: id ? id - 1 : null, x:0, y:0, length:2, angle:0, age:0, order:id }));
+  plant.nextNodeId = 72;
+  const result = growPlant(plant, { light:.5, moisture:.5, temperature:.55, nutrients:.5, season:0 }, .15, () => 0);
+  assert.equal(result.spores, 1);
+  assert.ok(plant.sporeCooldown > 0);
+});
