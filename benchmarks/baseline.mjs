@@ -1,5 +1,5 @@
 import { createWorld, stepWorld } from "../core/simulation.js";
-import { createEnvironment, sampleEnvironment } from "../organisms/environment.js";
+import { createHabitat, sampleHabitat } from "../organisms/ecology.js";
 import { createPlantGenome, germinatePlant, growPlant } from "../organisms/plant_genetics.js";
 import { advanceFieldEcology } from "../organisms/field-ecology.js";
 
@@ -44,7 +44,7 @@ function runEcology(plantCount = 700, nodeCount = 20) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-  const env = createEnvironment(WIDTH, HEIGHT, SEED, { cols: 48, rows: 30 });
+  const env = createHabitat(WIDTH, HEIGHT, SEED);
   env.clock = 18000;
   const plants = Array.from({ length: plantCount }, (_, index) => {
     const genome = createPlantGenome(random);
@@ -67,8 +67,8 @@ function runEcology(plantCount = 700, nodeCount = 20) {
     const start = performance.now();
     advanceFieldEcology(env, plants, [], 1);
     for (const plant of plants) {
-      const local = sampleEnvironment(env, plant.x, plant.y);
-      growPlant(plant, local, .15, random);
+      const local = sampleHabitat(env, plant.x, plant.y);
+      growPlant(plant, { ...local, light: .5, season: 0, biome: "grassland" }, .15, random);
     }
     const elapsed = performance.now() - start;
     if (frame >= 20) samples.push(elapsed);
