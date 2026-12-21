@@ -276,3 +276,17 @@ Ported three renderer-independent modules from current `main` into Boids 3:
 Added `tests/centipede-anatomy-locomotion-senses.test.mjs` covering gait phases, finite appendage geometry, terrain sampling and planted feet, paired grounded targets, and bounded bilateral/chemical antenna signals.
 
 The renderer integration commit is `890000467ed4a6c314bd157b2a3f9d1475d29767`. The latest workflow for that commit was queued at the time of this audit update; the preceding module/test commit passed CI (run [50871552223](https://github.com/gemquota/boids/actions/runs/50871552223)). No browser visual smoke test or Moto g57 frame profile has been performed. The new limbs add draw calls proportional to visible segment count, so zoom gating is a temporary performance guard, not a proven device budget.
+
+
+### Live terrain grounding and backward-compatible antenna reflex
+
+The previously isolated locomotion and sensing ports are now connected to the simulation update path:
+
+- The environment already contains a sampled elevation/moisture/water field. Boids 3 now samples it beneath each centipede foot target, stores terrain-aware grounded targets (height, surface normal, traction and material), and applies bounded stance-anchor traction to the body velocity. Water clears planted anchors; surface traction scales the impulse.
+- Paired legs now use distinct stance-anchor keys, avoiding collisions between the two leg pairs on each segment.
+- Antenna sampling now runs against nearby centipedes and nearby plants. Bilateral contact and the chemical gradient feed a separate reflex offset applied through the existing movement-control function. Contact also gently attenuates thrust.
+- The evolved neural input vector remains exactly 36 values. No genome schema change, input reorder, or forced network migration was made.
+
+Regression coverage now includes reflex direction/limits, preservation of the 36-value sensory vector, independent paired-foot anchors, and water anchor release. Latest workflow [50882493115](https://github.com/gemquota/boids/actions/runs/50882493115) passed syntax checks, all 105 tests, and the Node baseline benchmark.
+
+Limitations: grounded foot targets are currently stored as simulation state but the renderer still draws the procedural articulated-leg geometry rather than solving visible leg joints to those targets. The environment's elevation is sampled for foot height, while the current 2D body solver uses traction impulses rather than full 3D vertical dynamics. The new per-agent sensory/foot-grounding work is not yet isolated in a dedicated performance benchmark, and there is still no browser or Moto g57 verification.
