@@ -13,6 +13,7 @@ import{updateCombat,combatSummary}from"./organisms/predation.js";
 import{calculateEnergyCost,energySummary}from"./organisms/energy.js";
 import{createPlantGenome,germinatePlant,growPlant,inheritPlantGenome,classifyPlantStage}from"./organisms/plant_genetics.js";
 import{createEnvironment,sampleEnvironment,advanceEnvironment,environmentSummary,dawnClock}from"./organisms/environment.js";
+import{advanceFieldEcology}from"./organisms/field-ecology.js";
 import{applyThermalStress,localHuddleTarget,coldMovementMultiplier}from"./organisms/thermal.js";
 import{PARAMETER_GROUPS,resolveSettings}from"./organisms/parameters.js";
 import{createHistory,recordHistory,averageHistory,historySeries}from"./labs/history.js";
@@ -234,6 +235,7 @@ function loop(t){const dt=Math.min((t-last)/50||1,2);last=t;fpsFrames++;if(!fpsS
  for(const a of world.agents){if(!a.bornInitialized){a.bornInitialized=true;if(a.parents){a.segments=1;seedCentipedeSprite(a);a.segmentTrail=[];a.growthAccumulator=0;a.kind="centipede";a.juvenileScale=a.juvenileScale??settings.juvenileStartScale;a.health=1;a.injury=0;a.dead=false;a.senses=[];a.thirst=.1;a.activity=null;a.attachedPrey=null;a.massScale=a.juvenileScale??1;a.mass=phenotype(a.traits).mass*a.massScale**3;a.baseMass=phenotype(a.traits).mass}}const key=JSON.stringify(a.traits);if(a.phenotypeKey!==key){a.phenotype=phenotype(a.traits);a.radius=a.phenotype.radius;a.baseMass=a.phenotype.mass;a.mass=a.baseMass*(a.juvenileScale??1)**3;a.massScale=a.juvenileScale??1;a.phenotypeKey=key;if(a.age===0){a.health=1;a.injury=0;a.dead=false}}a.juvenileScale=Math.min(1,(a.juvenileScale??settings.juvenileStartScale)+settings.juvenileMaturationRate*dt);a.bodyGrowth=(a.bodyGrowth||0)+settings.bodyMassGrowthRate*Math.max(0,a.energy-1)*dt;a.massScale=a.juvenileScale*(1+a.bodyGrowth+((a.segments||1)-1)*settings.segmentMassContribution+Math.cbrt(Math.max(0,a.acquiredMass||0)/Math.max(.01,a.baseMass||1))*settings.acquiredMassScale);a.mass=Math.min(settings.maxBodyMass,a.baseMass*a.massScale**3);}
  updateCombat(world,dt,{random:()=>randomWorld(world),...settings});updateNeeds(dt);
  advanceEnvironment(habitat,dt);
+ const ecology=advanceFieldEcology(habitat,habitat.plants,world.meatChunks||[],dt);world.ecology={rainfall:ecology.rainfall,detritus:ecology.detritus,canopy:ecology.canopy};
  for(const p of habitat.plants){const env=sampleEnvironment(habitat,p.x,p.y),result=growPlant(p,env,dt*.15,()=>randomWorld(world),settings);if(result.spores){const a=2*Math.PI*randomWorld(world),v=.1+(p.traits.dispersal||.5)*randomWorld(world)*1.8;habitat.spores.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,genome:p.genome});habitat.sporesReleased++}}
  for(const sp of habitat.spores){sp.x+=sp.vx*dt;sp.y+=sp.vy*dt;sp.vx*=.995;sp.vy*=.995;sp.age+=dt;if(sp.age>45&&randomWorld(world)<settings.sporeGerminationProbability*dt){const env=sampleEnvironment(habitat,sp.x,sp.y);if(!env.water&&env.moisture>.32&&env.light>.12&&habitat.plants.length<700){const genome=sp.genome;habitat.plants.push(germinatePlant((sp.x+w)%w,(sp.y+h)%h,genome,()=>randomWorld(world)));habitat.sporesGerminated++;sp.age=1e6}}}
  habitat.spores=habitat.spores.filter(s=>s.age<70);
