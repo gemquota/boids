@@ -209,3 +209,14 @@ Added `benchmarks/baseline.mjs` and the `npm run bench` script. It measures the 
 ### CI status
 
 The Boids 3 workflow is now triggering on pushes to `boids3`. Run `50863801868` completed successfully: `node --check app.js` and `npm test` both passed, including the slider layout regression test. This verifies the repository checks on GitHub's Ubuntu runner; it does not verify rendering or touch interaction on the Moto g57.
+
+
+Latest GitHub-runner core benchmark (run [50863997267](https://github.com/gemquota/boids/actions/runs/50863997267), success):
+
+| Agents | Median ms | p95 ms | Worst ms |
+|---:|---:|---:|---:|
+| 500 | 0.938 | 1.480 | 1.874 |
+| 1,000 | 2.207 | 3.304 | 3.823 |
+| 2,000 | 5.768 | 6.468 | 6.984 |
+
+These are host-runner Core-only update timings. Rendering, ecology extensions, plants, neural evaluation and Centi combat are not included. They establish a repeatable reference, not a mobile performance guarantee.
