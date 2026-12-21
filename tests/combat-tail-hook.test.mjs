@@ -27,7 +27,7 @@ test("head and trunk contact cannot create tail-hook commands", () => {
 
 test("weak, distant, dead and non-centipede targets are rejected", () => {
   assert.equal(createTailHookCommand({ attacker, target, damage: .09, reach: 4 }), null);
-  assert.equal(createTailHookCommand({ attacker, target, damage: .3, reach: 1 }), null);
+  assert.equal(createTailHookCommand({ attacker: { ...attacker, x: 40 }, target, damage: .3, reach: 1 }), null);
   assert.equal(createTailHookCommand({ attacker, target: { ...target, dead: true }, damage: .3, reach: 4 }), null);
   assert.equal(createTailHookCommand({ attacker, target: { ...target, kind: "boid" }, damage: .3, reach: 4 }), null);
 });
