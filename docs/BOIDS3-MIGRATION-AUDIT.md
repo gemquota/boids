@@ -179,3 +179,29 @@ Suggested order:
 5. Audit all current-main additions against this migration matrix and rank by value, dependency, risk and measured cost.
 
 **Current status:** the `boids3` branch exists from the reboot baseline and this migration specification is recorded. No simulation code has been ported, no existing branch has been deleted, and no deployment has been triggered.
+
+
+## 8. Follow-up findings (2026-12-22)
+
+### Confirmed v2 slider layout defect
+
+Source inspection of current `main` confirms a concrete CSS cause for the reported broken parameter sliders:
+
+- `.panel button{display:block;width:100%;...}` applies to every button inside the settings panel.
+- The parameter slider row is a horizontal flex container containing a MIN button, a range input and a MAX button.
+- The `.bound-edit` rule sets flex sizing but does not override the inherited `width:100%` from `.panel button`.
+- Consequently both bound buttons request the full panel width inside the same flex row, leaving the range input compressed/overflowing. This matches the reported slider layout failure.
+
+Boids 3 now explicitly constrains the bound buttons to `width:auto; flex:0 0 auto` and gives the range input `flex:1 1 0; min-width:0; width:auto`. A regression test checks these layout constraints. This is a source-level fix; it has not yet been verified on the Moto g57, and it has not been applied to v2 main.
+
+### Combat extraction boundary clarified
+
+Centi main contains `combat/adapter-contract.js` and `combat/PORTING.md`. The contract converts host organisms into renderer-free snapshots and defines data-only commands. Centi explicitly states that its full combat implementation has not yet been extracted as a complete host-independent engine.
+
+Boids main separately contains `organisms/centipede-combat.js` and `organisms/centipede-combat-adapter.js`, including timed move windows, melee hit checks, armour mitigation, normalized-health damage, segment severing, parry and special-move event descriptors. This is a useful existing kernel, but it is not evidence of complete parity with Centi's fight demo. In particular, the adapter currently applies damage directly to target snapshots/objects and emits effect events; host integration must still implement and validate venom, pull, tremor, grapple and mount effects against Boids' authoritative physics and lifecycle.
+
+Therefore the Boids 3 port should treat the Boids kernel as an existing candidate implementation, compare it against Centi's live arena behaviour, then adapt it to Centi's versioned snapshot/command boundary and Boids' shared contact solver. Do not describe the combat system as fully integrated yet.
+
+### CI status
+
+The Boids 3 workflow is now triggering on pushes to `boids3`. The latest run associated with the slider regression-test commit was queued at the time of this audit update. No test result is claimed until the job completes.
