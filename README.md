@@ -1,4 +1,6 @@
-# Boids
+# Boids 3
+
+**Boids 3 migration branch:** this branch starts from the responsive `reboot/ecosystem-evolution` baseline. The current v2 deployment and all historical branches are preserved; no v2 code is being overwritten. See [the migration audit and plan](docs/BOIDS3-MIGRATION-AUDIT.md). This branch is not deployed.
 
 A small, independently runnable emergent-life simulation.
 
