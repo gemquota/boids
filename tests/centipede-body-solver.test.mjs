@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { updateCentipedeBodies } from "../organisms/centipedes_advanced.js";
+
+function makeAgent(id, x, y, segments = 24) {
+  return {
+    id, x, y, vx: 1, vy: 0, radius: 3, mass: 2, segments, massScale: 1,
+    traits: { bodyFlexibility: 1, defense: 1, attack: 1 },
+    phenotype: { radius: 3, segmentSpacingScale: 1, segmentUniformity: .85, regionalGrowth: 1 },
+    segmentTrail: Array.from({ length: segments * 3 }, (_, i) => ({ x: x - i * 1.7, y }))
+  };
+}
+
+test("advanced body solver builds finite articulated chains at requested segment counts", () => {
+  const agent = makeAgent(1, 100, 100, 48);
+  updateCentipedeBodies([agent], { width: 1200, height: 800, tick: 10, dt: 1 });
+  assert.equal(agent.bodySegments.length, 48);
+  assert.ok(agent.bodySegments.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)));
+  assert.equal(agent.bodySegments[0].x, agent.x);
+  assert.equal(agent.bodySegments[0].y, agent.y);
+});
+
+test("advanced body solver resolves inter-organism body contact into impact state", () => {
+  const a = makeAgent(1, 100, 100, 24);
+  const b = makeAgent(2, 103, 100, 24);
+  a.vx = 1; b.vx = -1;
+  updateCentipedeBodies([a, b], { width: 1200, height: 800, tick: 11, dt: 1 });
+  assert.ok(a.lastContact || b.lastContact || a.lastImpact || b.lastImpact);
+  assert.ok(Number.isFinite(a.vx) && Number.isFinite(b.vx));
+});
