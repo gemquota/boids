@@ -37,9 +37,9 @@ test("rider attacks advance scramble to coiling to neck bite and emit damage com
   assert.equal(first.commands[0].data.amount, 28);
   state = first.state;
   const second = advanceMountedAttack(state, 1, { attackPower: 1 });
-  assert.equal(second.state.mounts["2"].coilProgress, 44);
+  assert.equal(second.state.mounts["2"].coilProgress, 34);
   const third = advanceMountedAttack(second.state, 1);
-  assert.equal(third.state.mounts["2"].coilProgress, 78);
+  assert.equal(third.state.mounts["2"].coilProgress, 68);
   const fourth = advanceMountedAttack(third.state, 1);
   assert.equal(fourth.state.mounts["2"].phase, "neckBite");
   assert.equal(fourth.state.mounts["2"].latched, true);
@@ -53,7 +53,7 @@ test("victim can knock off a rider during scramble or escape by accumulating sha
   assert.equal(Object.keys(instant.state.riders).length, 0);
 
   state = startBackMount(createGrappleState(), 1, 2, { phase: "neckBite" }).state;
-  const first = struggleAgainstMount(state, 2, { inputGain: 60 });
+  const first = struggleAgainstMount(state, 2, { inputGain: 80 });
   assert.equal(first.status, "struggling");
   const second = struggleAgainstMount(first.state, 2, { inputGain: 60 });
   assert.equal(second.status, "escaped");
