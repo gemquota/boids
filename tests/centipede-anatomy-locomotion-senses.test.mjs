@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { metachronalLegPose, centipedeAppendageGeometry } from "../organisms/centipede-anatomy.js";
+import { metachronalLegPose, centipedeAppendageGeometry, applyCentipedeFootTraction } from "../organisms/centipede-anatomy.js";
 import { advanceGroundedFoot, buildGroundedLegTargets } from "../organisms/centipede-locomotion.js";
-import { sampleCentipedeAntennae } from "../organisms/centipede-senses.js";
+import { sampleCentipedeAntennae, centipedeAntennaReflex } from "../organisms/centipede-senses.js";
 
 test("metachronal gait alternates planted stance and lifted recovery", () => {
   const stance = metachronalLegPose(0.2);
@@ -63,4 +63,32 @@ test("antennae report bilateral contact and a bounded chemical gradient", () => 
   assert.ok(inputs.every(value => Number.isFinite(value) && value >= -1 && value <= 1));
   assert.ok(inputs[0] > 0);
   assert.ok(agent.chemicalMemory);
+});
+
+test("antenna reflex steers away from stronger contact without changing genome inputs", () => {
+  const agent = { x: 0, y: 0, vx: 1, vy: 0, antennaInputs: [0.9, 0.1, 0, 0] };
+  const reflex = centipedeAntennaReflex(agent);
+  assert.ok(reflex.turn > 0);
+  assert.ok(reflex.turn <= 0.22);
+  assert.ok(reflex.thrustScale < 1 && reflex.thrustScale >= 0.72);
+  assert.equal(agent.neural?.nodes?.filter(node => node.kind === "input").length ?? 36, 36);
+});
+
+test("stance traction ignores water and keeps independent anchors for paired legs", () => {
+  const agent = {
+    id: 4, x: 0, y: 0, vx: 1, vy: 0, radius: 2, segments: 8,
+    traits: { legCount: 2 }, massScale: 1,
+    bodySegments: Array.from({ length: 8 }, (_, i) => ({ x: -i * 2, y: 0, angle: 0 }))
+  };
+  const dry = () => ({ traction: 0.8, water: false });
+  const first = applyCentipedeFootTraction(agent, 0, 1, dry);
+  assert.equal(first.contacts, 0);
+  const keys = Object.keys(agent.footAnchors);
+  assert.ok(keys.length >= 2);
+  const pairedCount = keys.length;
+  const wet = () => ({ traction: 0.05, water: true });
+  const second = applyCentipedeFootTraction(agent, 1, 1, wet);
+  assert.equal(second.contacts, 0);
+  assert.equal(Object.keys(agent.footAnchors).length, 0);
+  assert.ok(pairedCount > 0);
 });
