@@ -185,7 +185,8 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         results.push({ status: "invalid", command });
         continue;
       }
-      clearGrappleLinks(actor, target);\n      const recoil = clamp(data.recoil, -30, 30);
+      clearGrappleLinks(actor, target);
+      const recoil = clamp(data.recoil, -30, 30);
       const dx = finite(actor.x) - finite(target.x), dy = finite(actor.y) - finite(target.y);
       const length = Math.hypot(dx, dy) || 1;
       actor.vx = finite(actor.vx) + dx / length * recoil;
