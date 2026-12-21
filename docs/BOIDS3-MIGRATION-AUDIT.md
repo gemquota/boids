@@ -334,3 +334,14 @@ The grapple extraction now also covers mutual-roll and mandible-lock states:
 - Added tests for leverage thresholds, command payloads and reciprocal cleanup.
 
 Latest CI [50883600246](https://github.com/gemquota/boids/actions/runs/50883600246) passed all 121 tests. These mechanics remain host-neutral data transitions; Boids still needs a host adapter to apply the emitted physical effects and a parity harness against the Centi fight page.
+
+
+### Centipede autotomy and regeneration kernel
+
+Added `combat/autotomy.js` with deterministic tail-only segment severing and energy/health-limited regrowth. The kernel protects the head, reduces mass to the maximum consistent with the retained segment count, returns a detached-chunk snapshot, clears stale foot anchors, and restores segments gradually toward the pre-injury mass target.
+
+Added `tests/combat-autotomy.test.mjs` for tail-only loss, head protection, dead-organism rejection, gradual recovery, and energy/health limits.
+
+The combat host adapter now accepts the explicit `segment-sever` command, validates actor and target through the existing world roster, applies the severing transition, and stores detached chunk records in the namespaced `world.combatDetachedChunks` collection. Stable command IDs preserve retry idempotence. The chunk records are not yet converted into normal ecology carcasses, and no current attack automatically emits this command.
+
+The kernel and host adapter remain isolated from the live app update loop. Do not describe autotomy as playable until combat attack resolution, chunk persistence/decay, body rendering, and regrowth timing are wired and verified together.
