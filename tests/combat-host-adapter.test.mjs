@@ -60,3 +60,21 @@ test("unknown command types are explicitly unsupported", () => {
   assert.equal(result.results[0].status, "unsupported");
   assert.equal(w.agents[1].x, 3);
 });
+
+test("segment-sever command records a detached chunk and updates the validated target", () => {
+  const w = world();
+  const target = w.agents[1];
+  target.segments = 8;
+  target.mass = 1.6;
+  target.bodySegments = Array.from({ length: 8 }, (_, i) => ({ x: 3 - i, y: 4, angle: 0 }));
+  const host = createCombatHostState();
+  const command = { ...createCombatCommand("segment-sever", 1, 2, { segments: 2, cause: "tail-hook" }), id: "sever-1" };
+  const result = applyCombatCommands(w, [command], host);
+  assert.equal(result.results[0].status, "applied");
+  assert.equal(target.segments, 6);
+  assert.equal(target.bodySegments.length, 6);
+  assert.equal(w.combatDetachedChunks.length, 1);
+  assert.equal(w.combatDetachedChunks[0].segments, 2);
+  applyCombatCommands(w, [command], host);
+  assert.equal(w.combatDetachedChunks.length, 1);
+});
