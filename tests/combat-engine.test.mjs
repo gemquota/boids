@@ -40,7 +40,7 @@ test("parry and dash open their correct follow-up windows", () => {
   const parry = requestParry(createCombatState(), 1, 2);
   assert.equal(parry.status, "fired");
   assert.equal(parry.state.timers.parry, 54);
-  const riposteState = openComboWindow(parry.state, "parry", 90);
+  const riposteState = openCombatWindow(parry.state, "parry", 90);
   assert.equal(previewPrimaryMove(riposteState).variant, "riposte");
 
   const dash = requestDash(createCombatState(), 1, 2);
