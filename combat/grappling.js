@@ -4,10 +4,12 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(v
 const key = id => String(id);
 const clone = state => ({
   mounts: Object.fromEntries(Object.entries(state?.mounts || {}).map(([id, mount]) => [id, { ...mount }])),
-  riders: Object.fromEntries(Object.entries(state?.riders || {}).map(([id, rider]) => [id, { ...rider }]))
+  riders: Object.fromEntries(Object.entries(state?.riders || {}).map(([id, rider]) => [id, { ...rider }])),
+  rolls: Object.fromEntries(Object.entries(state?.rolls || {}).map(([id, roll]) => [id, { ...roll }])),
+  jawLatches: Object.fromEntries(Object.entries(state?.jawLatches || {}).map(([id, latch]) => [id, { ...latch }]))
 });
 
-export function createGrappleState() { return { mounts: {}, riders: {} }; }
+export function createGrappleState() { return { mounts: {}, riders: {}, rolls: {}, jawLatches: {} }; }
 
 export function startBackMount(state, attackerId, victimId, { phase = "scramble", tick = 0 } = {}) {
   if (attackerId == null || victimId == null || key(attackerId) === key(victimId)) return { state: clone(state), status: "invalid", commands: [] };
@@ -114,4 +116,62 @@ export function releaseBackMount(state, organismId, throwAway = true) {
     commands.push(createCombatCommand("back-mount-release", id, rider.victimId, { throwAway: false }));
   }
   return { state: next, commands };
+}
+
+
+export function startMutualRoll(state, initiatorId, defenderId, { duration = 56, leverage = 58, direction = { x: 1, y: 0 } } = {}) {
+  const next = clone(state), a = key(initiatorId), b = key(defenderId);
+  if (a === b || next.rolls[a] || next.rolls[b] || next.mounts[a] || next.mounts[b] || next.riders[a] || next.riders[b])
+    return { state: next, status: "locked", commands: [] };
+  const dx = Number(direction.x) || 1, dy = Number(direction.y) || 0;
+  const frames = Math.max(1, Number(duration) || 1), power = clamp(leverage, 0, 100);
+  next.rolls[a] = { partnerId: b, timer: frames, maxTimer: frames, rollAngle: 0, rollDirX: dx, rollDirY: dy, isInitiator: true, leverage: power };
+  next.rolls[b] = { partnerId: a, timer: frames, maxTimer: frames, rollAngle: Math.PI, rollDirX: dx, rollDirY: dy, isInitiator: false, leverage: power };
+  return { state: next, status: "started", commands: [createCombatCommand("mutual-roll-start", a, b, { duration: frames, leverage: power, direction: { x: dx, y: dy } })] };
+}
+
+export function wrenchMutualRoll(state, actorId, { attackPower = 1, damageScale = 1 } = {}) {
+  const next = clone(state), a = key(actorId), roll = next.rolls[a];
+  if (!roll || !next.rolls[roll.partnerId]) return { state: next, status: "locked", commands: [] };
+  const root = roll.isInitiator ? roll : next.rolls[roll.partnerId];
+  root.leverage = clamp(root.leverage + (roll.isInitiator ? 13 : -13), 0, 100);
+  next.rolls[roll.partnerId].leverage = root.leverage;
+  const damage = 6.5 * Math.max(0, attackPower) * Math.max(0, damageScale);
+  return { state: next, status: "wrenched", leverage: roll.isInitiator ? root.leverage : 100 - root.leverage, commands: [createCombatCommand("grapple-damage", a, roll.partnerId, { amount: damage, source: "mutual-roll-wrench", leverage: root.leverage })] };
+}
+
+export function startJawLatch(state, initiatorId, defenderId, leverage = 50) {
+  const next = clone(state), a = key(initiatorId), b = key(defenderId);
+  if (a === b || next.jawLatches[a] || next.jawLatches[b] || next.mounts[a] || next.mounts[b]) return { state: next, status: "locked", commands: [] };
+  const value = clamp(leverage, 0, 100);
+  next.jawLatches[a] = { targetId: b, initiator: true, leverage: value };
+  next.jawLatches[b] = { targetId: a, initiator: false, leverage: value };
+  return { state: next, status: "started", commands: [createCombatCommand("jaw-latch-start", a, b, { leverage: value })] };
+}
+
+export function wrenchJawLatch(state, actorId, { attackPower = 1, damageScale = 1 } = {}) {
+  const next = clone(state), a = key(actorId), latch = next.jawLatches[a];
+  if (!latch || !next.jawLatches[latch.targetId]) return { state: next, status: "locked", commands: [] };
+  const root = latch.initiator ? latch : next.jawLatches[latch.targetId];
+  root.leverage = clamp(root.leverage + (latch.initiator ? 14 : -14), 0, 100);
+  next.jawLatches[latch.targetId].leverage = root.leverage;
+  const damage = 7.5 * Math.max(0, attackPower) * Math.max(0, damageScale);
+  return { state: next, status: "wrenched", leverage: latch.initiator ? root.leverage : 100 - root.leverage, commands: [createCombatCommand("grapple-damage", a, latch.targetId, { amount: damage, source: "jaw-latch-wrench", leverage: root.leverage })] };
+}
+
+export function resolveGrappleDash(state, actorId, { heading = 0, attackPower = 1, damageScale = 1, kind = "roll" } = {}) {
+  const next = clone(state), a = key(actorId), map = kind === "jaw" ? next.jawLatches : next.rolls, link = map[a];
+  if (!link || !map[link.partnerId]) return { state: next, status: "locked", commands: [] };
+  const b = link.partnerId, root = link.isInitiator === false || link.initiator === false ? map[b] : link;
+  const leverage = link.isInitiator === false || link.initiator === false ? 100 - root.leverage : root.leverage;
+  delete map[a]; delete map[b];
+  if (leverage >= 74) {
+    const mounted = startBackMount(next, a, b, { phase: "coiling" });
+    return { state: mounted.state, status: "reversal-mount", commands: mounted.commands };
+  }
+  if (leverage >= 52) {
+    const damage = 20 * Math.max(0, attackPower) * Math.max(0, damageScale);
+    return { state: next, status: "throw", commands: [createCombatCommand("grapple-throw", a, b, { damage, velocity: { x: Math.cos(heading) * 10.5, y: Math.sin(heading) * 10.5 }, z: 20, vz: 3.8, stunFrames: 65 })] };
+  }
+  return { state: next, status: "break", commands: [createCombatCommand("grapple-break", a, b, { recoil: -6.5, invulnerabilityFrames: 18 })] };
 }
