@@ -26,11 +26,11 @@ test("live mount anchors rider and restrains victim movement",()=>{
 
 test("mount progresses through coiling to timed neck bites",()=>{
   const world=mountedWorld();
-  advanceLiveGrapples(world,18);
+  for(let i=0;i<18;i++)advanceLiveGrapples(world,1);
   assert.equal(world.agents[1].combatMount.phase,"coiling");
-  advanceLiveGrapples(world,42);
+  for(let i=0;i<42;i++)advanceLiveGrapples(world,1);
   assert.equal(world.agents[1].combatMount.phase,"neckBite");
-  advanceLiveGrapples(world,18);
+  for(let i=0;i<18;i++)advanceLiveGrapples(world,1);
   assert.ok(world.agents[1].health<1);
   assert.equal(world.combatEvents,undefined);
 });
