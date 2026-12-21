@@ -19,7 +19,7 @@ export function createCombatState(overrides = {}) {
 
 export function advanceCombatState(state, dt = 1) {
   const next = createCombatState(state);
-  const step = clamp(dt, 0, 4);
+  const step = clamp(dt, 0, 120);
   next.tick += step;
   for (const key of Object.keys(next.cooldowns)) next.cooldowns[key] = Math.max(0, (Number(next.cooldowns[key]) || 0) - step);
   for (const key of Object.keys(next.timers)) next.timers[key] = Math.max(0, (Number(next.timers[key]) || 0) - step);
