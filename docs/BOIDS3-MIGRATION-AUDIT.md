@@ -236,3 +236,23 @@ GitHub Node runner, 700 plants × 20 nodes, 20 warm-up + 120 measured frames:
 The advanced plant-growth candidate is measurably more expensive and has occasional growth-frame spikes. Initial inspection found that it filtered and reallocated each plant's node array on every update, even when every node was already valid. The candidate now validates node arrays once per array identity using a WeakSet, preserving cleanup for newly loaded/replaced arrays while avoiding repeated allocation. A regression test covers stable array identity and malformed saved-node cleanup. The post-change benchmark is pending; no speedup is claimed yet.
 
 These are isolated Node measurements, not a full browser frame profile. They do not include centipede body collision, flora physics, rendering, spores, neural controllers or touch UI.
+
+
+### Ecology feature port: integrated into Boids 3 app
+
+The bounded `advanceFieldEcology` module is now called in the Boids 3 simulation update immediately after `advanceEnvironment` and before plant growth. It updates local canopy shade, detritus/humus, cloud rainfall and wind fields, and returns carcass mass loss to soil. This is a bounded fields + plants + carcasses pass rather than an all-to-all plant/agent scan.
+
+The advanced 13-guild plant genetics module has replaced the reboot plant genetics module in Boids 3. It retains the reboot app's fifth `parameters` argument and spore-release return contract. The original reboot plant lifespan threshold was deliberately preserved after a regression test caught the newer main-branch lifespan scale would postpone senescence. The plant node-array validation path now caches already-validated arrays by identity, avoiding a fresh filtered array on every growth tick. The staged duplicate candidate module has been removed.
+
+Latest verified run: [50865778675](https://github.com/gemquota/boids/actions/runs/50865778675), success. `node --check app.js`, all 96 tests and the benchmark passed.
+
+Current GitHub Node-runner measurements (120 measured frames after 20 warm-up frames):
+
+| Workload | Median ms | p95 ms | Worst ms |
+|---|---:|---:|---:|
+| Core, 500 agents | 0.538 | 0.933 | 1.087 |
+| Core, 1,000 agents | 1.329 | 2.037 | 2.370 |
+| Core, 2,000 agents | 3.351 | 3.876 | 4.585 |
+| Field ecology + advanced plant growth, 700 plants × 20 nodes | 0.268 | 1.625 | 2.890 |
+
+Runner timings vary between jobs, so compare trends across repeated runs rather than treating one run as a hard device target. This remains a Node microbenchmark, not a browser/rendering/Moto g57 frame-time measurement. The app integration is committed on `boids3` but has not been deployed or device-smoke-tested.
