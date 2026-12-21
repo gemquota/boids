@@ -18,7 +18,8 @@ test("live mount anchors rider and restrains victim movement",()=>{
   const world=mountedWorld(),rider=world.agents[0],victim=world.agents[1];
   const before=Math.hypot(victim.vx,victim.vy);
   advanceLiveGrapples(world,1);
-  assert.ok(Math.hypot(rider.x-victim.x,rider.y-victim.y)<8);
+  const anchor=victim.bodySegments[2];
+  assert.ok(Math.hypot(rider.x-anchor.x,rider.y-anchor.y)<8);
   assert.ok(Math.hypot(victim.vx,victim.vy)<before);
   assert.equal(rider.combatRiding.phase,"scramble");
 });
