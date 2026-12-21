@@ -202,6 +202,10 @@ Boids main separately contains `organisms/centipede-combat.js` and `organisms/ce
 
 Therefore the Boids 3 port should treat the Boids kernel as an existing candidate implementation, compare it against Centi's live arena behaviour, then adapt it to Centi's versioned snapshot/command boundary and Boids' shared contact solver. Do not describe the combat system as fully integrated yet.
 
+### Deterministic performance harness
+
+Added `benchmarks/baseline.mjs` and the `npm run bench` script. It measures the reboot Core update loop at 500, 1,000 and 2,000 agents with a fixed seed, fixed 1200×800 world, 20 warm-up frames and 120 measured frames, reporting median, p95 and worst frame time. The Boids 3 workflow now runs this harness after syntax checks and tests. These numbers are for regression comparison on the GitHub Node runner only; they are not Moto g57 browser performance claims.
+
 ### CI status
 
 The Boids 3 workflow is now triggering on pushes to `boids3`. Run `50863801868` completed successfully: `node --check app.js` and `npm test` both passed, including the slider layout regression test. This verifies the repository checks on GitHub's Ubuntu runner; it does not verify rendering or touch interaction on the Moto g57.
