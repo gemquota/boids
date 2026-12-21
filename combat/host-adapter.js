@@ -93,9 +93,21 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         results.push({ status: severed.status, command });
         continue;
       }
-      world.combatDetachedChunks ||= [];
-      world.combatDetachedChunks.push(severed.detached);
-      results.push({ status: "applied", type: command.type, lost: severed.lost, remaining: severed.remaining, chunkId: severed.detached.id });
+      world.meatChunks ||= [];
+      const points = severed.detached.points;
+      const origin = points[0] || { x: target.x, y: target.y };
+      const chunk = {
+        ...severed.detached,
+        id: world.nextMeatId = (world.nextMeatId || 0) + 1,
+        x: origin.x, y: origin.y,
+        vx: finite(target.vx) * 0.35, vy: finite(target.vy) * 0.35,
+        mass: severed.detached.mass,
+        initialMass: severed.detached.mass,
+        radius: Math.max(2, Math.sqrt(Math.max(1, severed.detached.segments)) * (target.radius || 3) * 0.38),
+        age: 0, sourceId: target.id, kind: "centipede-segment-chunk"
+      };
+      world.meatChunks.push(chunk);
+      results.push({ status: "applied", type: command.type, lost: severed.lost, remaining: severed.remaining, chunkId: chunk.id });
     } else if (command.type === "grapple-break") {
       if (!target) {
         results.push({ status: "invalid", command });
