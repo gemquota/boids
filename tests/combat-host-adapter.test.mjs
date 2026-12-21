@@ -73,8 +73,11 @@ test("segment-sever command records a detached chunk and updates the validated t
   assert.equal(result.results[0].status, "applied");
   assert.equal(target.segments, 6);
   assert.equal(target.bodySegments.length, 6);
-  assert.equal(w.combatDetachedChunks.length, 1);
-  assert.equal(w.combatDetachedChunks[0].segments, 2);
+  assert.equal(w.meatChunks.length, 1);
+  assert.equal(w.meatChunks[0].kind, "centipede-segment-chunk");
+  assert.equal(w.meatChunks[0].segments, 2);
+  assert.equal(w.meatChunks[0].mass, w.meatChunks[0].initialMass);
+  assert.ok(Number.isFinite(w.meatChunks[0].radius));
   applyCombatCommands(w, [command], host);
-  assert.equal(w.combatDetachedChunks.length, 1);
+  assert.equal(w.meatChunks.length, 1);
 });
