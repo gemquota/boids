@@ -429,7 +429,7 @@ export function applyPlantDefenseOnBite(plant, agent, bite, { isFruit = false, r
 }
 
 export function classifyPlantStage(plant) {
-  const age = plant.age || 0, life = (plant.traits?.longevity || 1) * 12 * 14400;
+  const age = plant.age || 0, life = (plant.traits?.longevity || 1) * 26000;
   if (age < 100) return "seedling";
   if (age < 650) return "juvenile";
   if (age > life * .76) return "senescent";
