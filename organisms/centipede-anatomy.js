@@ -128,7 +128,8 @@ export function applyCentipedeFootTraction(agent, tick = 0, dt = 1, terrainAt = 
     const tip = leg.points[3], c = Math.cos(leg.angle), s = Math.sin(leg.angle);
     const x = leg.x + tip[0] * c - tip[1] * s;
     const y = leg.y + tip[0] * s + tip[1] * c;
-    const surface = terrainAt?.(x, y) || {};\n    if (surface.water) { delete anchors[key]; continue; }
+    const surface = terrainAt?.(x, y) || {};
+    if (surface.water) { delete anchors[key]; continue; }
     let anchor = anchors[key];
     if (!anchor) { anchors[key] = anchor = { x, y }; continue; }
     const dx = anchor.x - x, dy = anchor.y - y;
