@@ -345,3 +345,12 @@ Added `tests/combat-autotomy.test.mjs` for tail-only loss, head protection, dead
 The combat host adapter now accepts the explicit `segment-sever` command, validates actor and target through the existing world roster, applies the severing transition, and stores detached chunk records in the namespaced `world.combatDetachedChunks` collection. Stable command IDs preserve retry idempotence. The chunk records are not yet converted into normal ecology carcasses, and no current attack automatically emits this command.
 
 The kernel and host adapter remain isolated from the live app update loop. Do not describe autotomy as playable until combat attack resolution, chunk persistence/decay, body rendering, and regrowth timing are wired and verified together.
+
+
+### Autotomy connected to the live growth and carcass lifecycle
+
+The explicit `segment-sever` host command now converts the detached segment snapshot into the existing `world.meatChunks` format. It carries the severed point snapshot and segment count as metadata, plus position, inherited momentum, mass, radius, age, and source organism ID. Existing rendering, scavenging, meat decay, and field-ecology detritus processing therefore consume the chunk through their established path; no parallel chunk collection is needed.
+
+The app update loop now advances `advanceCentipedeRegrowth` for living centipedes with an active regrowth record, then updates mass scale from the restored mass. The normal articulated-body solver sees the restored segment count on the same simulation update. Regrowth remains bounded by energy, health, and the inherited segment-growth trait.
+
+This closes the detached-chunk lifecycle and the regrowth update hook, but does **not** yet make combat trigger autotomy automatically. No current attack emits `segment-sever`; hit-location mapping and a combat-to-host live integration path remain outstanding. The host adapter is still not invoked by the main app loop, so the command is available to a future attack resolver but not yet player-visible or ecosystem-playable. Browser rendering, decay balance, and Moto g57 performance remain unverified.
