@@ -269,6 +269,7 @@ export function growPlant(plant, environment, dt = 1, random = Math.random) {
   }
   if (!plant.nodes.length) {
     plant.nodes = [{ id: 0, parent: null, x: 0, y: 0, length: 2, angle: -Math.PI / 2, age: 0, order: 0 }];
+    validatedPlantNodeArrays.add(plant.nodes);
     plant.nextNodeId = Math.max(1, Number(plant.nextNodeId) || 1);
   } else if (!Number.isFinite(plant.nextNodeId)) {
     plant.nextNodeId = Math.max(...plant.nodes.map(node => node.id)) + 1;
