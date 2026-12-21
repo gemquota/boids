@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createGrappleState, startBackMount, recordMountedVictimThrash,
-  struggleAgainstMount, advanceMountedAttack, applyMountWallScrape, releaseBackMount
+  struggleAgainstMount, advanceMountedAttack, applyMountWallScrape, releaseBackMount,
+  startMutualRoll, wrenchMutualRoll, startJawLatch, wrenchJawLatch, resolveGrappleDash
 } from "../combat/grappling.js";
 
 test("back mount creates reciprocal rider and victim state", () => {
@@ -77,4 +78,40 @@ test("release works from either side and clears both reciprocal records", () => 
   assert.equal(Object.keys(released.state.riders).length, 0);
   assert.equal(Object.keys(released.state.mounts).length, 0);
   assert.equal(released.commands[0].data.throwAway, false);
+});
+
+test("mutual-roll leverage can reverse into a coiling back mount", () => {
+  let state = startMutualRoll(createGrappleState(), 1, 2, { leverage: 62, direction: { x: 0, y: 1 } }).state;
+  const wrench = wrenchMutualRoll(state, 1, { attackPower: 2 });
+  assert.equal(wrench.leverage, 75);
+  assert.equal(wrench.commands[0].data.amount, 13);
+  const reversal = resolveGrappleDash(wrench.state, 1);
+  assert.equal(reversal.status, "reversal-mount");
+  assert.equal(reversal.state.mounts["2"].phase, "coiling");
+  assert.equal(reversal.state.riders["1"].victimId, "2");
+});
+
+test("mandible-lock leverage resolves into a throw or clean break", () => {
+  let state = startJawLatch(createGrappleState(), 1, 2, 50).state;
+  const wrench = wrenchJawLatch(state, 1, { attackPower: 2 });
+  assert.equal(wrench.leverage, 64);
+  assert.equal(wrench.commands[0].data.amount, 15);
+  const thrown = resolveGrappleDash(wrench.state, 1, { heading: Math.PI / 2, kind: "jaw" });
+  assert.equal(thrown.status, "throw");
+  assert.equal(thrown.commands[0].type, "grapple-throw");
+  assert.equal(thrown.commands[0].data.stunFrames, 65);
+
+  state = startJawLatch(createGrappleState(), 1, 2, 50).state;
+  const breakaway = resolveGrappleDash(state, 2, { kind: "jaw" });
+  assert.equal(breakaway.status, "break");
+  assert.equal(breakaway.commands[0].type, "grapple-break");
+});
+
+test("grapple state clears both sides after mutual-roll and jaw-lock resolution", () => {
+  let roll = startMutualRoll(createGrappleState(), 1, 2).state;
+  roll = resolveGrappleDash(roll, 1, { kind: "roll" }).state;
+  assert.equal(Object.keys(roll.rolls).length, 0);
+  let jaw = startJawLatch(createGrappleState(), 3, 4).state;
+  jaw = resolveGrappleDash(jaw, 3, { kind: "jaw" }).state;
+  assert.equal(Object.keys(jaw.jawLatches).length, 0);
 });
