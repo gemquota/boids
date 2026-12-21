@@ -31,3 +31,42 @@ test("weak, distant, dead and non-centipede targets are rejected", () => {
   assert.equal(createTailHookCommand({ attacker, target: { ...target, dead: true }, damage: .3, reach: 4 }), null);
   assert.equal(createTailHookCommand({ attacker, target: { ...target, kind: "boid" }, damage: .3, reach: 4 }), null);
 });
+
+import { applyCombatCommands, createCombatHostState } from "../combat/host-adapter.js";
+
+test("host revalidates tail-hook geometry and sends detached tissue into meatChunks", () => {
+  const actor = { id: 1, x: 28, y: 20, radius: 3, vx: 2, vy: 0 };
+  const victim = {
+    id: 2, x: 100, y: 20, radius: 3, kind: "centipede", segments: 10, mass: 1.8,
+    bodySegments: Array.from({ length: 10 }, (_, i) => ({ x: 100 - i * 8, y: 20 }))
+  };
+  const world = { tick: 12, agents: [actor, victim] };
+  const host = createCombatHostState();
+  const command = createTailHookCommand({ attacker: actor, target: victim, damage: .3, tick: 12, reach: 4 });
+  const result = applyCombatCommands(world, [command], host);
+  assert.equal(result.results[0].status, "applied");
+  assert.equal(victim.segments, 7);
+  assert.equal(world.meatChunks.length, 1);
+  assert.equal(world.meatChunks[0].kind, "centipede-segment-chunk");
+  assert.equal(world.meatChunks[0].segments, 3);
+  assert.ok(victim.regrowth);
+  applyCombatCommands(world, [command], host);
+  assert.equal(world.meatChunks.length, 1);
+  assert.equal(victim.segments, 7);
+});
+
+test("host rejects forged segment indices and stale geometry without mutation", () => {
+  const actor = { id: 1, x: 28, y: 20, radius: 3 };
+  const victim = {
+    id: 2, x: 100, y: 20, radius: 3, kind: "centipede", segments: 10, mass: 1.8,
+    bodySegments: Array.from({ length: 10 }, (_, i) => ({ x: 100 - i * 8, y: 20 }))
+  };
+  const world = { tick: 12, agents: [actor, victim] };
+  const host = createCombatHostState();
+  const command = createTailHookCommand({ attacker: actor, target: victim, damage: .3, tick: 12, reach: 4 });
+  command.data.segmentIndex = 2;
+  const result = applyCombatCommands(world, [command], host);
+  assert.equal(result.results[0].status, "rejected");
+  assert.equal(victim.segments, 10);
+  assert.equal(world.meatChunks, undefined);
+});
