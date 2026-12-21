@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createGrappleState, startBackMount, recordMountedVictimThrash,
+  struggleAgainstMount, advanceMountedAttack, applyMountWallScrape, releaseBackMount
+} from "../combat/grappling.js";
+
+test("back mount creates reciprocal rider and victim state", () => {
+  const result = startBackMount(createGrappleState(), 10, 20, { phase: "scramble", tick: 5 });
+  assert.equal(result.status, "started");
+  assert.equal(result.state.riders["10"].victimId, "20");
+  assert.equal(result.state.mounts["20"].attackerId, "10");
+  assert.equal(result.state.mounts["20"].phase, "scramble");
+  assert.equal(result.commands[0].type, "back-mount-start");
+});
+
+test("back mount rejects occupied participants and invalid phases", () => {
+  const initial = startBackMount(createGrappleState(), 1, 2).state;
+  assert.equal(startBackMount(initial, 3, 2).status, "locked");
+  assert.equal(startBackMount(initial, 1, 3).status, "locked");
+  assert.equal(startBackMount(initial, 3, 4, { phase: "teleport" }).status, "invalid");
+});
+
+test("alternating victim turns accumulate extra escape progress", () => {
+  let state = startBackMount(createGrappleState(), 1, 2, { phase: "coiling" }).state;
+  const first = recordMountedVictimThrash(state, 2, 0.1);
+  const second = recordMountedVictimThrash(first.state, 2, 0);
+  assert.ok(second.shakeProgress > first.shakeProgress);
+  assert.equal(second.state.mounts["2"].turnFlips, 1);
+});
+
+test("rider attacks advance scramble to coiling to neck bite and emit damage commands", () => {
+  let state = startBackMount(createGrappleState(), 1, 2).state;
+  const first = advanceMountedAttack(state, 1, { attackPower: 2 });
+  assert.equal(first.status, "gnawing");
+  assert.equal(first.state.mounts["2"].phase, "coiling");
+  assert.equal(first.commands[0].data.amount, 28);
+  state = first.state;
+  const second = advanceMountedAttack(state, 1, { attackPower: 1 });
+  assert.equal(second.state.mounts["2"].coilProgress, 44);
+  const third = advanceMountedAttack(second.state, 1);
+  assert.equal(third.state.mounts["2"].coilProgress, 78);
+  const fourth = advanceMountedAttack(third.state, 1);
+  assert.equal(fourth.state.mounts["2"].phase, "neckBite");
+  assert.equal(fourth.state.mounts["2"].latched, true);
+});
+
+test("victim can knock off a rider during scramble or escape by accumulating shake", () => {
+  let state = startBackMount(createGrappleState(), 1, 2).state;
+  const instant = struggleAgainstMount(state, 2);
+  assert.equal(instant.status, "escaped");
+  assert.equal(Object.keys(instant.state.mounts).length, 0);
+  assert.equal(Object.keys(instant.state.riders).length, 0);
+
+  state = startBackMount(createGrappleState(), 1, 2, { phase: "neckBite" }).state;
+  const first = struggleAgainstMount(state, 2, { inputGain: 60 });
+  assert.equal(first.status, "struggling");
+  const second = struggleAgainstMount(first.state, 2, { inputGain: 60 });
+  assert.equal(second.status, "escaped");
+  assert.equal(second.commands.at(-1).type, "back-mount-release");
+});
+
+test("wall scrapes build escape progress and release the rider at threshold", () => {
+  let state = startBackMount(createGrappleState(), 1, 2, { phase: "neckBite" }).state;
+  const first = applyMountWallScrape(state, 2, { attackPower: 2 });
+  assert.equal(first.status, "scraping");
+  assert.equal(first.commands[0].data.amount, 52);
+  const second = applyMountWallScrape(first.state, 2);
+  assert.equal(second.status, "scraping");
+  const third = applyMountWallScrape(second.state, 2);
+  assert.equal(third.status, "escaped");
+});
+
+test("release works from either side and clears both reciprocal records", () => {
+  let state = startBackMount(createGrappleState(), 1, 2).state;
+  const released = releaseBackMount(state, 1, false);
+  assert.equal(Object.keys(released.state.riders).length, 0);
+  assert.equal(Object.keys(released.state.mounts).length, 0);
+  assert.equal(released.commands[0].data.throwAway, false);
+});
