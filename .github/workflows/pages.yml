@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: reboot-src
-          ref: ${{ github.ref_name }}
+          ref: reboot/ecosystem-evolution
           fetch-depth: 0
       - name: Test v2
         working-directory: reboot-src
