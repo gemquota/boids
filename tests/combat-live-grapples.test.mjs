@@ -9,6 +9,7 @@ function mountedWorld({x=50,y=50,phase="scramble"}={}) {
   const victim={id:2,x,y,vx:1,vy:0,radius:6,health:1,energy:1,spin:0,traits:{attack:1},combatMount:{
     riderId:1,phase,latchTimer:46,shakeProgress:0,phaseTimer:0,biteTimer:0,prevHeading:0,lastTurnSign:0
   },grappledBy:1};
+  victim.bodySegments=Array.from({length:10},(_,i)=>({x:x-i*5,y:y+Math.sin(i*.1)*2}));
   rider.combatRiding={victimId:2,phase};
   rider.grappling=2;
   return{tick:20,width:200,height:200,agents:[rider,victim]};
