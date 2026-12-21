@@ -1,6 +1,6 @@
 # Boids 3: baseline audit and migration plan
 
-Status: **foundation branch created; migration not yet started**.
+Status: **active migration; ecology, centipede locomotion, tail-hook autotomy, and live back-mount integration are on boids3; not deployed or device-verified**.
 
 - Repository: `gemquota/boids`
 - New working branch: `boids3`
@@ -354,3 +354,25 @@ The explicit `segment-sever` host command now converts the detached segment snap
 The app update loop now advances `advanceCentipedeRegrowth` for living centipedes with an active regrowth record, then updates mass scale from the restored mass. The normal articulated-body solver sees the restored segment count on the same simulation update. Regrowth remains bounded by energy, health, and the inherited segment-growth trait.
 
 This closes the detached-chunk lifecycle and the regrowth update hook, but does **not** yet make combat trigger autotomy automatically. No current attack emits `segment-sever`; hit-location mapping and a combat-to-host live integration path remain outstanding. The host adapter is still not invoked by the main app loop, so the command is available to a future attack resolver but not yet player-visible or ecosystem-playable. Browser rendering, decay balance, and Moto g57 performance remain unverified.
+
+
+### Live tail-hook and back-mount integration (2026-12-22)
+
+The posterior hit-location rule is now connected to physical predation. combat/tail-hook.js creates a command only when an attacker is close to a real tail segment and damage clears the threshold. The host adapter independently recomputes segment location, count, reach and sever count before applying autotomy. Head/trunk hits, weak hits, stale geometry and forged segment indices are rejected. Detached tissue is converted into the existing world.meatChunks format, and the organism's lost-segment counter and regrowth record are updated. The regular predation strike remains the single source of initial hit damage; tail-hook does not apply that damage a second time.
+
+A live back-mount path is now integrated into organisms/predation.js:
+
+- Qualified close-range centipede-on-centipede predation hits can establish a mount, with aggression/carnivory gates and a bounded random trigger.
+- combat/live-grapples.js runs after movement and collision resolution on each combat update.
+- Riders are anchored to an articulated body segment rather than the victim's head centre.
+- Mounted victims have reduced movement authority and spin/turn response.
+- Alternating heading changes accumulate escape pressure.
+- Repeated contact with the bounded world edges produces wall-scrape escape pressure and damages the rider.
+- Mounts progress from scramble to coiling to neck-bite; timed bites apply through the host adapter.
+- Escape/release clears reciprocal mount and rider records and can launch/stun the rider.
+
+Added tests for tail-hook geometry and host-side idempotence, live rider anchoring, movement restraint, phase progression, timed bite damage, turning/thrash escape and wall-scrape release.
+
+Latest verified GitHub workflow: run 50928319821, commit bc865f7a267f55e90a2c144febc3e8a4490dacea. Syntax check passed; npm test passed 148/148; npm run bench passed.
+
+Remaining integration limits: grapple start is AI-triggered only from qualifying predation contacts; there is no player-controlled attack input in this ecology build. Mutual-roll and jaw-latch state transitions are extracted and host-linked but do not yet have equivalent live physics/timing. Edge scraping is a bounded-world interaction, not a general terrain-obstacle solver. No Moto g57 browser smoke test or device performance profile has been performed. This branch remains undeployed.
