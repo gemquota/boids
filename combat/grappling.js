@@ -14,7 +14,7 @@ export function createGrappleState() { return { mounts: {}, riders: {}, rolls: {
 export function startBackMount(state, attackerId, victimId, { phase = "scramble", tick = 0 } = {}) {
   if (attackerId == null || victimId == null || key(attackerId) === key(victimId)) return { state: clone(state), status: "invalid", commands: [] };
   const next = clone(state), a = key(attackerId), v = key(victimId);
-  if (next.mounts[v] || next.riders[a] || next.riders[v] || next.mounts[a]) return { state: next, status: "locked", commands: [] };
+  if (next.mounts[v] || next.riders[a] || next.riders[v] || next.mounts[a] || next.rolls[a] || next.rolls[v] || next.jawLatches[a] || next.jawLatches[v]) return { state: next, status: "locked", commands: [] };
   if (!["scramble", "coiling", "neckBite"].includes(phase)) return { state: next, status: "invalid", commands: [] };
   const initial = phase === "scramble" ? 0 : phase === "coiling" ? 10 : 100;
   next.mounts[v] = {
@@ -121,7 +121,7 @@ export function releaseBackMount(state, organismId, throwAway = true) {
 
 export function startMutualRoll(state, initiatorId, defenderId, { duration = 56, leverage = 58, direction = { x: 1, y: 0 } } = {}) {
   const next = clone(state), a = key(initiatorId), b = key(defenderId);
-  if (a === b || next.rolls[a] || next.rolls[b] || next.mounts[a] || next.mounts[b] || next.riders[a] || next.riders[b])
+  if (a === b || next.rolls[a] || next.rolls[b] || next.mounts[a] || next.mounts[b] || next.riders[a] || next.riders[b] || next.jawLatches[a] || next.jawLatches[b])
     return { state: next, status: "locked", commands: [] };
   const dx = Number(direction.x) || 1, dy = Number(direction.y) || 0;
   const frames = Math.max(1, Number(duration) || 1), power = clamp(leverage, 0, 100);
@@ -142,7 +142,7 @@ export function wrenchMutualRoll(state, actorId, { attackPower = 1, damageScale 
 
 export function startJawLatch(state, initiatorId, defenderId, leverage = 50) {
   const next = clone(state), a = key(initiatorId), b = key(defenderId);
-  if (a === b || next.jawLatches[a] || next.jawLatches[b] || next.mounts[a] || next.mounts[b]) return { state: next, status: "locked", commands: [] };
+  if (a === b || next.jawLatches[a] || next.jawLatches[b] || next.mounts[a] || next.mounts[b] || next.riders[a] || next.riders[b] || next.rolls[a] || next.rolls[b]) return { state: next, status: "locked", commands: [] };
   const value = clamp(leverage, 0, 100);
   next.jawLatches[a] = { targetId: b, partnerId: b, initiator: true, leverage: value };
   next.jawLatches[b] = { targetId: a, partnerId: a, initiator: false, leverage: value };
