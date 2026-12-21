@@ -305,3 +305,21 @@ Boids 3 now contains the first deterministic, renderer-free combat kernel:
 Latest CI [50883038779](https://github.com/gemquota/boids/actions/runs/50883038779) passed syntax checks, all 111 tests, and the Node baseline benchmark.
 
 **Integration boundary:** this is the first extracted kernel, not the complete Centi combat system and not yet connected to live Boids combat. The standalone fight implementation also contains back-mount scramble/coiling/neck-bite, mutual grapple leverage, autotomy, tail-hook sweeps, pounce telegraphs, vaults, burrow, venom, segment ragdolls and other mechanics. Those need to be extracted as explicit state transitions and host-validated commands in subsequent steps. No renderer, DOM, audio or arena globals were copied into the kernel.
+
+
+### Back-mount grapple state extraction
+
+Added `combat/grappling.js`, a deterministic, renderer-free state machine extracted from the Centi back-mount mechanics:
+
+- Reciprocal attacker/victim mount records and conflict validation.
+- Scramble → coiling → neck-bite progression.
+- Rider gnaw damage commands and bite-depth progression.
+- Victim escape through attack input, alternating heading/thrash progress, and wall-scrape pressure.
+- Reciprocal release from either participant, with optional launch/stun command.
+- Host-facing effects are returned as versioned data commands; the module does not mutate Boids organisms, render effects, or access arena globals.
+
+Added `tests/combat-grappling.test.mjs` for reciprocal state, invalid/occupied mounts, turn-flip escape acceleration, phase progression, struggle escape, wall-scrape release and symmetric cleanup.
+
+Latest CI [50883391674](https://github.com/gemquota/boids/actions/runs/50883391674) passed all 118 tests plus syntax and benchmark checks.
+
+This is still an extracted subsystem, not live combat integration. The host must next validate and apply damage, launch, stun and death commands; mutual-roll physics and mandible-lock leverage are still outstanding.
