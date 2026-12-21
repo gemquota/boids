@@ -1,6 +1,8 @@
 // Physical predator/prey encounters. Operates as an optional organism system after Core movement.
 import { createCombatHostState, applyCombatCommands } from "../combat/host-adapter.js";
 import { createTailHookCommand } from "../combat/tail-hook.js";
+import { advanceLiveGrapples } from "../combat/live-grapples.js";
+import { createGrappleState, startBackMount } from "../combat/grappling.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
@@ -16,6 +18,20 @@ export function updateCombat(world,dt=1,parameters={}){
   for(let i=world.meatChunks.length-1;i>=0;i--){const chunk=world.meatChunks[i];if(Math.hypot(a.x-chunk.x,a.y-chunk.y)<=radius(a)+chunk.radius){const bite=Math.min(chunk.mass,meatBiteRate*dt*(a.traits?.attackSpeed||1));chunk.mass-=bite;a.energy=Math.min(energyReserve,(a.energy||0)+bite*meatEnergyEfficiency);a.mass=(a.mass||a.baseMass||1)+bite*.65;a.acquiredMass=(a.acquiredMass||0)+bite*.65;a.massScale=Math.cbrt(a.mass/Math.max(.01,a.baseMass||1));consumed+=bite;if(chunk.mass<=.002)world.meatChunks.splice(i,1)}}
   if(a.attachedPrey!=null){const corpse=byId.get(a.attachedPrey);if(corpse?.dead){a.x=corpse.x;a.y=corpse.y;a.vx=0;a.vy=0}else a.attachedPrey=null}
  }
+ // A successful close-range centipede strike can establish a back-mount.
+ const mountHost=world.combatHostState??(world.combatHostState=createCombatHostState());
+ const tryMount=(attacker,target)=>{
+  if(attacker.kind!=="centipede"||target.kind!=="centipede"||(attacker.segments||1)<3||
+     attacker.combatRiding||attacker.combatMount||target.combatRiding||target.combatMount||
+     attacker.combatRoll||target.combatRoll||attacker.combatJawLatch||target.combatJawLatch)return;
+  const aggression=attacker.traits?.aggression||0,carnivory=attacker.traits?.carnivory||0;
+  if(aggression<.55||carnivory<.2||random()>.16)return;
+  const state=createGrappleState(),started=startBackMount(state,attacker.id,target.id,{tick:world.tick});
+  if(started.status==="started"){
+   const command={...started.commands[0],id:`mount-start:${world.tick}:${attacker.id}:${target.id}`};
+   applyCombatCommands(world,[command],mountHost);
+  }
+ };
  // Spatial hash prevents an all-pairs cost as the ecosystem grows.
  const seen=new Set();
  for(const a of agents){if(a.dead)continue;const gx=Math.floor(a.x/cell),gy=Math.floor(a.y/cell);
@@ -30,8 +46,8 @@ export function updateCombat(world,dt=1,parameters={}){
    if(rel<0){const invMass=1/ma+1/mb,impulse=-(1+collisionRestitution)*rel/invMass;a.vx-=impulse*nx/ma;a.vy-=impulse*ny/ma;b.vx+=impulse*nx/mb;b.vy+=impulse*ny/mb;const tx=-ny,ty=nx,tangent=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty,friction=clamp(-tangent/invMass,-impulse*collisionFriction,impulse*collisionFriction);a.vx-=friction*tx/ma;a.vy-=friction*ty/ma;b.vx+=friction*tx/mb;b.vy+=friction*ty/mb}
    const ta=a.traits||{},tb=b.traits||{},aTarget=(a.senses||[]).some(s=>s.visible&&s.targetId===b.id),bTarget=(b.senses||[]).some(s=>s.visible&&s.targetId===a.id);
    const aAgg=ta.aggression||0,bAgg=tb.aggression||0;
-   if((aTarget||aBodyContact)&&a.attackCooldown<=0&&!b.dead&&(ta.carnivory||0)>.18){strike(a,b,random,1,world.tick,world);const severed=damageBody(b,a,b.lastDamage||0,world,impactDamageThreshold);if(severed)markSevered(world,b,severed,world.tick);a.attackCooldown=attackCooldownMultiplier/Math.max(.2,ta.attackSpeed||1);hits++}
-   if((bTarget||bBodyContact)&&b.attackCooldown<=0&&!a.dead&&(tb.carnivory||0)>.18){strike(b,a,random,1,world.tick,world);const severed=damageBody(a,b,a.lastDamage||0,world,impactDamageThreshold);if(severed)markSevered(world,a,severed,world.tick);b.attackCooldown=attackCooldownMultiplier/Math.max(.2,tb.attackSpeed||1);hits++}
+   if((aTarget||aBodyContact)&&a.attackCooldown<=0&&!b.dead&&(ta.carnivory||0)>.18){strike(a,b,random,1,world.tick,world);const severed=damageBody(b,a,b.lastDamage||0,world,impactDamageThreshold);if(severed)markSevered(world,b,severed,world.tick);a.attackCooldown=attackCooldownMultiplier/Math.max(.2,ta.attackSpeed||1);tryMount(a,b);hits++}
+   if((bTarget||bBodyContact)&&b.attackCooldown<=0&&!a.dead&&(tb.carnivory||0)>.18){strike(b,a,random,1,world.tick,world);const severed=damageBody(a,b,a.lastDamage||0,world,impactDamageThreshold);if(severed)markSevered(world,a,severed,world.tick);b.attackCooldown=attackCooldownMultiplier/Math.max(.2,tb.attackSpeed||1);tryMount(b,a);hits++}
    // Head-on defensive clashes: both commit to the contact; the better attack/defence balance wins probabilistically.
    if((ta.carnivory||0)>.18&&(tb.carnivory||0)>.18&&aAgg>.55&&bAgg>.55&&((a.vx*nx+a.vy*ny)/(Math.hypot(a.vx,a.vy)||1)>.5)&&((b.vx*-nx+b.vy*-ny)/(Math.hypot(b.vx,b.vy)||1)>.5)&&randOf(random)<.22){
     const sa=(ta.attack||1)*(0.5+randOf(random))-(tb.defense||1)*.35,sb=(tb.attack||1)*(0.5+randOf(random))-(ta.defense||1)*.35;
@@ -42,7 +58,7 @@ export function updateCombat(world,dt=1,parameters={}){
  const corpseGrid=new Map();for(const corpse of agents){if(!corpse.dead||corpse.rot<=.12)continue;const key=Math.floor(corpse.x/cell)+":"+Math.floor(corpse.y/cell);if(!corpseGrid.has(key))corpseGrid.set(key,[]);corpseGrid.get(key).push(corpse)}const nearbyCorpse=(x,y)=>{const out=[];for(let gy=Math.floor((y-18)/cell);gy<=Math.floor((y+18)/cell);gy++)for(let gx=Math.floor((x-18)/cell);gx<=Math.floor((x+18)/cell);gx++)for(const corpse of corpseGrid.get((((gx%cols)+cols)%cols)+":"+(((gy%rows)+rows)%rows))||[])if(Math.hypot(corpse.x-x,corpse.y-y)<18)out.push(corpse);return out};const killerByTarget=new Map();for(const hunter of agents){if(hunter.dead)continue;for(const sense of hunter.senses||[])if(sense.visible)killerByTarget.set(sense.targetId,hunter)}
  for(const a of agents){if(!a.dead&&nearbyCorpse(a.x,a.y).length&&random()<.000018*dt){a.sickness=Math.min(1,(a.sickness||0)+.08);a.health=Math.max(0,(a.health||1)-.003)}if(a.sickness>.05&&!a.dead){a.health=Math.max(0,(a.health||1)-a.sickness*.00008*dt);a.energy=Math.max(0,(a.energy||0)-a.sickness*.00012*dt)}if(a.health<=0&&!a.dead){if(a.kind==="centipede"){a.segments=1;a.bodySegments=(a.bodySegments||[]).slice(0,1);a.segmentTrail=(a.segmentTrail||[]).slice(0,2)}a.dead=true;a.vx=0;a.vy=0;a.deathTick=world.tick;a.rot=0;a.sickness??=0;a.mass??=1;a.initialMass??=a.mass;a.headMass??=a.kind==="centipede"?a.initialMass*.12:0;world.deaths=(world.deaths||0)+1;kills++;const killer=killerByTarget.get(a.id)||byId.get(a.lastAttacker);if(killer){a.consumedBy=killer.id;killer.attachedPrey=a.id;killer.energy=Math.min(3,killer.energy+.28)}}}
  for(const chunk of world.meatChunks){chunk.x+=chunk.vx||0;chunk.y+=chunk.vy||0;chunk.vx=(chunk.vx||0)*.94;chunk.vy=(chunk.vy||0)*.94;chunk.age=(chunk.age||0)+dt;chunk.mass=Math.max(0,chunk.mass-meatDecayRate*dt)}world.meatChunks=world.meatChunks.filter(c=>c.mass>.002&&c.age<meatLifetime);
- world.totalPredation=(world.totalPredation||0)+hits;world.totalKills=(world.totalKills||0)+kills;world.totalConsumed=(world.totalConsumed||0)+consumed;world.combat={hits,kills,consumed,totalPredation:world.totalPredation,totalKills:world.totalKills,population:agents.filter(a=>!a.dead).length,injured:agents.filter(a=>!a.dead&&a.injury>.05).length,biomass:agents.filter(a=>a.dead).reduce((n,a)=>n+(a.mass||0),0)};
+ world.liveGrapples=advanceLiveGrapples(world,dt);\n world.totalPredation=(world.totalPredation||0)+hits;world.totalKills=(world.totalKills||0)+kills;world.totalConsumed=(world.totalConsumed||0)+consumed;world.combat={hits,kills,consumed,totalPredation:world.totalPredation,totalKills:world.totalKills,population:agents.filter(a=>!a.dead).length,injured:agents.filter(a=>!a.dead&&a.injury>.05).length,biomass:agents.filter(a=>a.dead).reduce((n,a)=>n+(a.mass||0),0)};
  for(let i=events.length-1;i>=0;i--)if(world.tick-events[i].tick>24)events.splice(i,1);if(events.length>500)events.splice(0,events.length-500);
  return world.combat;
 }
