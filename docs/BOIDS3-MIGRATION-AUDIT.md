@@ -135,7 +135,7 @@ Performance gates for each port:
 8. A green test workflow means tests passed, not that mobile runtime behaviour is verified.
 9. Never mark a subsystem integrated until its host behaviour is demonstrated end-to-end.
 
-## 6. Ordered work plan
+### Combat host adapter boundary (first pass)\n\n- Added `combat/host-adapter.js` to validate renderer-free command envelopes and apply the first host-safe effects: grapple damage, grapple throws, back-mount release launches, and grapple-break recoil.\n- Damage uses the existing Boids organism fields (`health`, `injury`, `lastDamage`, `lastAttacker`, `dead`, `deathTick`, `consumedBy`) observed in `organisms/predation.js`.\n- Stun and invulnerability are namespaced (`combatStun`, `combatInvulnerability`) rather than pretending existing movement code already consumes them. They are recorded, not yet behaviourally enforced.\n- Commands with missing/dead participants are rejected. Optional command IDs are deduplicated; callers must supply stable IDs to obtain retry protection. Commands without IDs remain at-most-once only by caller discipline. Unknown commands are explicitly unsupported.\n- This adapter is tested in isolation and is **not wired into the live app loop**. The existing `updateCombat` path remains authoritative until attack-state, grapple-state, and segment-loss integration can be completed without double-applying damage.\n\n## 6. Ordered work plan
 
 ### Phase 0 — Freeze and inventory
 - Keep main, reboot, Boids 1 and Centi intact.
