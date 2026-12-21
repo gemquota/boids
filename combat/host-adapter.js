@@ -109,6 +109,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         results.push({ status: severed.status, command });
         continue;
       }
+      target.lostSegments = (target.lostSegments || 0) + severed.lost;
       world.meatChunks ||= [];
       const origin = severed.detached.points[0] || { x: target.x, y: target.y };
       const chunk = {
