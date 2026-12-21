@@ -1,3 +1,4 @@
+import { severCentipedeTail } from "./autotomy.js";
 import { COMBAT_PORT_API } from "./adapter-contract.js";
 
 const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
@@ -82,6 +83,19 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 600));
       }
       results.push({ status: "applied", type: command.type });
+    } else if (command.type === "segment-sever") {
+      if (!target || !Number.isFinite(data.segments) || data.segments <= 0) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      const severed = severCentipedeTail(target, data.segments, world.tick, data.cause || "combat");
+      if (severed.status !== "severed") {
+        results.push({ status: severed.status, command });
+        continue;
+      }
+      world.combatDetachedChunks ||= [];
+      world.combatDetachedChunks.push(severed.detached);
+      results.push({ status: "applied", type: command.type, lost: severed.lost, remaining: severed.remaining, chunkId: severed.detached.id });
     } else if (command.type === "grapple-break") {
       if (!target) {
         results.push({ status: "invalid", command });
