@@ -256,3 +256,10 @@ Current GitHub Node-runner measurements (120 measured frames after 20 warm-up fr
 | Field ecology + advanced plant growth, 700 plants × 20 nodes | 0.268 | 1.625 | 2.890 |
 
 Runner timings vary between jobs, so compare trends across repeated runs rather than treating one run as a hard device target. This remains a Node microbenchmark, not a browser/rendering/Moto g57 frame-time measurement. The app integration is committed on `boids3` but has not been deployed or device-smoke-tested.
+
+
+### Centipede body solver port
+
+A renderer-free comparative benchmark was added for 24 centipedes × 64 segments (1,536 total articulated segments), with 10 warm-up and 60 measured frames. On the GitHub Node runner, the reboot solver measured 9.856 ms median / 15.525 ms p95, while the advanced contact-aware solver measured 2.015 ms median / 2.362 ms p95 (about 4.9× faster median in this synthetic workload). The advanced solver also provides shared contact impulses, impact deformation, collision waves and persistent segment displacement.
+
+Boids 3 now routes the app's body update through the advanced solver while retaining the reboot morphology, species and sprite API in `centipedes.js`. The existing segment-spacing and undulation settings are passed through, and the solver receives frame dt. The advanced solver remains separately testable. This is an app-source integration; browser visual parity and Moto g57 performance still require smoke testing. See [CI benchmark run 50866075614](https://github.com/gemquota/boids/actions/runs/50866075614).
