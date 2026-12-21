@@ -37,7 +37,37 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       continue;
     }
     const data = command.data || {};
-    if (command.type === "grapple-damage") {
+    if (command.type === "back-mount-start") {
+      if (!target || !["scramble", "coiling", "neckBite"].includes(data.phase)) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      if (actor.combatRiding || target.combatMount || actor.grappling || target.grappledBy ||
+          actor.combatRoll || target.combatRoll || actor.combatJawLatch || target.combatJawLatch) {
+        results.push({ status: "locked", command });
+        continue;
+      }
+      actor.combatRiding = { victimId: target.id, phase: data.phase, latchTimer: clamp(data.latchTimer, 0, 600) };
+      target.combatMount = { riderId: actor.id, phase: data.phase, latchTimer: clamp(data.latchTimer, 0, 600), shakeProgress: 0 };
+      actor.grappling = target.id;
+      target.grappledBy = actor.id;
+      results.push({ status: "applied", type: command.type });
+    } else if (command.type === "mutual-roll-start" || command.type === "jaw-latch-start") {
+      if (!target || actor.combatRiding || target.combatRiding || actor.combatMount || target.combatMount ||
+          actor.combatRoll || target.combatRoll || actor.combatJawLatch || target.combatJawLatch) {
+        results.push({ status: target ? "locked" : "invalid", command });
+        continue;
+      }
+      const link = command.type === "mutual-roll-start" ? "combatRoll" : "combatJawLatch";
+      const record = command.type === "mutual-roll-start"
+        ? { partnerId: target.id, duration: clamp(data.duration, 1, 600), leverage: clamp(data.leverage, 0, 100), direction: data.direction || { x: 1, y: 0 } }
+        : { partnerId: target.id, leverage: clamp(data.leverage, 0, 100) };
+      actor[link] = record;
+      target[link] = { ...record, partnerId: actor.id };
+      actor.grappling = target.id;
+      target.grappledBy = actor.id;
+      results.push({ status: "applied", type: command.type });
+    } else if (command.type === "grapple-damage") {
       if (!target || !Number.isFinite(data.amount) || data.amount < 0) {
         results.push({ status: "invalid", command });
         continue;
@@ -62,7 +92,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       }
       const velocity = data.velocity || {};
       const launchSpeed = clamp(data.launchSpeed, 0, 40);
-      if (command.type === "grapple-throw") {
+      if (command.type === "grapple-throw") {\n        clearGrappleLinks(actor, target);
         target.health = Math.max(0, finite(target.health, 1) - clamp(data.damage, 0, 1e4));
         target.injury = clamp(finite(target.injury) + clamp(data.damage, 0, 1e4) * 0.8, 0, 1);
         target.lastDamage = clamp(data.damage, 0, 1e4);
@@ -76,7 +106,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
           target.deathTick = finite(world.tick);
           target.consumedBy = actor.id;
         }
-      } else if (data.throwAway) {
+      } else {\n        clearGrappleLinks(actor, target);\n        if (data.throwAway) {
         const dx = finite(target.x) - finite(actor.x), dy = finite(target.y) - finite(actor.y);
         const length = Math.hypot(dx, dy) || 1;
         target.vx = finite(target.vx) + dx / length * launchSpeed;
@@ -153,7 +183,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         results.push({ status: "invalid", command });
         continue;
       }
-      const recoil = clamp(data.recoil, -30, 30);
+      clearGrappleLinks(actor, target);\n      const recoil = clamp(data.recoil, -30, 30);
       const dx = finite(actor.x) - finite(target.x), dy = finite(actor.y) - finite(target.y);
       const length = Math.hypot(dx, dy) || 1;
       actor.vx = finite(actor.vx) + dx / length * recoil;
@@ -170,4 +200,16 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
     }
   }
   return { hostState, results };
+}
+
+function clearGrappleLinks(actor, target) {
+  if (!actor || !target) return;
+  if (String(actor.grappling) === String(target.id)) delete actor.grappling;
+  if (String(actor.grappledBy) === String(target.id)) delete actor.grappledBy;
+  if (String(target.grappling) === String(actor.id)) delete target.grappling;
+  if (String(target.grappledBy) === String(actor.id)) delete target.grappledBy;
+  for (const key of ["combatRiding", "combatMount", "combatRoll", "combatJawLatch"]) {
+    if (String(actor[key]?.victimId ?? actor[key]?.riderId ?? actor[key]?.partnerId) === String(target.id)) delete actor[key];
+    if (String(target[key]?.victimId ?? target[key]?.riderId ?? target[key]?.partnerId) === String(actor.id)) delete target[key];
+  }
 }
