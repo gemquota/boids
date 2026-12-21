@@ -1,0 +1,107 @@
+import { COMBAT_PORT_API } from "./adapter-contract.js";
+
+const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
+const clamp = (value, min, max) => Math.max(min, Math.min(max, finite(value, min)));
+const idKey = value => String(value);
+
+/**
+ * Applies the renderer-free combat command envelope to Boids organisms.
+ * Only explicitly supported commands mutate host state. Unknown commands are
+ * reported, never guessed. The returned state is stored per-world so retries
+ * cannot apply damage or impulses twice.
+ */
+export function createCombatHostState() {
+  return { appliedCommandIds: new Set(), sequence: 0 };
+}
+
+export function applyCombatCommands(world, commands = [], hostState = createCombatHostState()) {
+  if (!world || !Array.isArray(world.agents)) throw new TypeError("A Boids world with agents is required");
+  const byId = new Map(world.agents.map(agent => [idKey(agent.id), agent]));
+  const results = [];
+  for (const command of commands) {
+    if (!command || command.api !== COMBAT_PORT_API || typeof command.type !== "string" || command.actorId == null) {
+      results.push({ status: "invalid", command });
+      continue;
+    }
+    const commandId = command.id == null ? null : idKey(command.id);
+    if (commandId && hostState.appliedCommandIds.has(commandId)) {
+      results.push({ status: "duplicate", command });
+      continue;
+    }
+    const actor = byId.get(idKey(command.actorId));
+    const target = command.targetId == null ? null : byId.get(idKey(command.targetId));
+    if (!actor || actor.dead || (command.targetId != null && (!target || target.dead))) {
+      results.push({ status: "stale", command });
+      continue;
+    }
+    const data = command.data || {};
+    if (command.type === "grapple-damage") {
+      if (!target || !Number.isFinite(data.amount) || data.amount < 0) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      const damage = clamp(data.amount, 0, 1e4);
+      target.health = Math.max(0, finite(target.health, 1) - damage);
+      target.injury = clamp(finite(target.injury) + damage * 0.8, 0, 1);
+      target.lastDamage = damage;
+      target.lastAttacker = actor.id;
+      if (target.health <= 0) {
+        target.dead = true;
+        target.deathTick = finite(world.tick);
+        target.consumedBy = actor.id;
+        target.vx = 0;
+        target.vy = 0;
+      }
+      results.push({ status: "applied", type: command.type, damage });
+    } else if (command.type === "grapple-throw" || command.type === "back-mount-release") {
+      if (!target) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      const velocity = data.velocity || {};
+      const launchSpeed = clamp(data.launchSpeed, 0, 40);
+      if (command.type === "grapple-throw") {
+        target.health = Math.max(0, finite(target.health, 1) - clamp(data.damage, 0, 1e4));
+        target.injury = clamp(finite(target.injury) + clamp(data.damage, 0, 1e4) * 0.8, 0, 1);
+        target.lastDamage = clamp(data.damage, 0, 1e4);
+        target.lastAttacker = actor.id;
+        target.vx = finite(target.vx) + finite(velocity.x);
+        target.vy = finite(target.vy) + finite(velocity.y);
+        target.vz = finite(target.vz) + finite(data.vz);
+        target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 600));
+        if (target.health <= 0) {
+          target.dead = true;
+          target.deathTick = finite(world.tick);
+          target.consumedBy = actor.id;
+        }
+      } else if (data.throwAway) {
+        const dx = finite(target.x) - finite(actor.x), dy = finite(target.y) - finite(actor.y);
+        const length = Math.hypot(dx, dy) || 1;
+        target.vx = finite(target.vx) + dx / length * launchSpeed;
+        target.vy = finite(target.vy) + dy / length * launchSpeed;
+        target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 600));
+      }
+      results.push({ status: "applied", type: command.type });
+    } else if (command.type === "grapple-break") {
+      if (!target) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      const recoil = clamp(data.recoil, -30, 30);
+      const dx = finite(actor.x) - finite(target.x), dy = finite(actor.y) - finite(target.y);
+      const length = Math.hypot(dx, dy) || 1;
+      actor.vx = finite(actor.vx) + dx / length * recoil;
+      actor.vy = finite(actor.vy) + dy / length * recoil;
+      actor.combatInvulnerability = Math.max(finite(actor.combatInvulnerability), clamp(data.invulnerabilityFrames, 0, 300));
+      results.push({ status: "applied", type: command.type });
+    } else {
+      results.push({ status: "unsupported", type: command.type });
+      continue;
+    }
+    if (commandId) {
+      hostState.appliedCommandIds.add(commandId);
+      if (hostState.appliedCommandIds.size > 4096) hostState.appliedCommandIds.delete(hostState.appliedCommandIds.values().next().value);
+    }
+  }
+  return { hostState, results };
+}
