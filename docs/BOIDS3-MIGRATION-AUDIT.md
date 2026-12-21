@@ -323,3 +323,14 @@ Added `tests/combat-grappling.test.mjs` for reciprocal state, invalid/occupied m
 Latest CI [50883391674](https://github.com/gemquota/boids/actions/runs/50883391674) passed all 118 tests plus syntax and benchmark checks.
 
 This is still an extracted subsystem, not live combat integration. The host must next validate and apply damage, launch, stun and death commands; mutual-roll physics and mandible-lock leverage are still outstanding.
+
+
+The grapple extraction now also covers mutual-roll and mandible-lock states:
+
+- Reciprocal mutual-roll records with duration, direction, roll phase and shared leverage.
+- Reciprocal jaw-latch records.
+- Wrench inputs update leverage and emit damage commands.
+- Dash resolution supports three deterministic outcomes: reversal into a back mount, a damaging throw with launch/stun parameters, or a clean disengage with brief invulnerability.
+- Added tests for leverage thresholds, command payloads and reciprocal cleanup.
+
+Latest CI [50883600246](https://github.com/gemquota/boids/actions/runs/50883600246) passed all 121 tests. These mechanics remain host-neutral data transitions; Boids still needs a host adapter to apply the emitted physical effects and a parity harness against the Centi fight page.
