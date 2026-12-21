@@ -290,3 +290,18 @@ The previously isolated locomotion and sensing ports are now connected to the si
 Regression coverage now includes reflex direction/limits, preservation of the 36-value sensory vector, independent paired-foot anchors, and water anchor release. Latest workflow [50882493115](https://github.com/gemquota/boids/actions/runs/50882493115) passed syntax checks, all 105 tests, and the Node baseline benchmark.
 
 Limitations: grounded foot targets are currently stored as simulation state but the renderer still draws the procedural articulated-leg geometry rather than solving visible leg joints to those targets. The environment's elevation is sampled for foot height, while the current 2D body solver uses traction impulses rather than full 3D vertical dynamics. The new per-agent sensory/foot-grounding work is not yet isolated in a dedicated performance benchmark, and there is still no browser or Moto g57 verification.
+
+
+### First renderer-free combat engine extraction
+
+Centi's fight page was audited at `gemquota/centi/fight.html`. Its `Centipede` class contains roughly 55 KB of entity logic mixed with audio, HUD, canvas/Three.js, global arena arrays and screen effects. Copying that class wholesale would import the standalone arena's global architecture into the ecosystem.
+
+Boids 3 now contains the first deterministic, renderer-free combat kernel:
+
+- `combat/adapter-contract.js`: versioned `centi-combat/1` snapshots and data-only command envelopes, ported from Centi.
+- `combat/engine.js`: combatant state, frame-based cooldown/timer advancement, three-step primary combo selection, parry and dash windows, short recovery buffering, hit/adrenaline bookkeeping, and pure damage calculation for charge, armour and guard.
+- `tests/combat-engine.test.mjs`: tests for deterministic timer transitions, three-hit progression, parry/riposte and dash/lunge windows, buffered input expiry, locked states, and damage mitigation.
+
+Latest CI [50883038779](https://github.com/gemquota/boids/actions/runs/50883038779) passed syntax checks, all 111 tests, and the Node baseline benchmark.
+
+**Integration boundary:** this is the first extracted kernel, not the complete Centi combat system and not yet connected to live Boids combat. The standalone fight implementation also contains back-mount scramble/coiling/neck-bite, mutual grapple leverage, autotomy, tail-hook sweeps, pounce telegraphs, vaults, burrow, venom, segment ragdolls and other mechanics. Those need to be extracted as explicit state transitions and host-validated commands in subsequent steps. No renderer, DOM, audio or arena globals were copied into the kernel.
