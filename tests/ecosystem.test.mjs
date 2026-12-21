@@ -43,7 +43,7 @@ test("physical combat injures prey, kills it and transfers carcass mass to its a
 
 test("damaging a centipede removes body segments and transfers their tissue mass",()=>{
  const attacker={id:1,x:50,y:50,vx:1,vy:0,energy:1,health:1,injury:0,mass:1,baseMass:1,massScale:1,radius:5,traits:{attack:.5,damage:.5,defense:1,aggression:.8,attackSpeed:1,attackCost:1,tracking:1,carnivory:1},senses:[{visible:true,targetId:2}]};
- const prey={id:2,x:55,y:50,vx:-1,vy:0,energy:1,health:1,injury:0,mass:2,baseMass:2,massScale:1,radius:5,segments:12,kind:"centipede",traits:{attack:.2,damage:.2,defense:1,aggression:.1,flee:.5},senses:[]};
+ const prey={id:2,x:55,y:50,vx:-1,vy:0,energy:1,health:1,injury:0,mass:2,baseMass:2,massScale:1,radius:5,segments:12,kind:"centipede",bodySegments:Array.from({length:12},(_,i)=>({x:55-i*.45,y:50})),traits:{attack:.2,damage:.2,defense:1,aggression:.1,flee:.5},senses:[]};
  const world={width:200,height:200,agents:[attacker,prey],tick:1,deaths:0};
  updateCombat(world,1,{random:()=>.99});
  assert.ok(prey.segments<12);assert.ok(prey.lostSegments>0);assert.ok(world.meatChunks.length>0);assert.ok(prey.mass<2);assert.ok(world.combatEvents.length>0);assert.ok(world.combatEvents.some(event=>event.severed));
@@ -119,7 +119,7 @@ test("environment creates a roughly rectangular landmass with coastline on all f
 
 test("centipede body contact can attack and sever segments without head-to-head contact",()=>{
  const attacker={id:1,x:50,y:50,vx:1,vy:0,energy:1,health:1,mass:1,baseMass:1,radius:5,kind:"centipede",traits:{attack:.5,damage:.5,defense:1,attackSpeed:1,attackCost:1,tracking:1,carnivory:1},senses:[]};
- const prey={id:2,x:100,y:50,vx:-1,vy:0,energy:1,health:1,mass:2,baseMass:2,radius:5,kind:"centipede",segments:10,bodySegments:[{x:100,y:50},{x:55,y:50}],traits:{attack:.2,damage:.2,defense:1},senses:[]};
+ const prey={id:2,x:100,y:50,vx:-1,vy:0,energy:1,health:1,mass:2,baseMass:2,radius:5,kind:"centipede",segments:10,bodySegments:Array.from({length:10},(_,i)=>({x:100-i*5,y:50})),traits:{attack:.2,damage:.2,defense:1},senses:[]};
  const world={width:200,height:200,agents:[attacker,prey],tick:1,deaths:0};updateCombat(world,1,{random:()=>.99});assert.ok(prey.segments<10);assert.ok(world.meatChunks.length>0);assert.ok(world.combatEvents.some(event=>event.targetId===prey.id));
 });
 
