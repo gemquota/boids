@@ -1,0 +1,181 @@
+# Boids 3: baseline audit and migration plan
+
+Status: **foundation branch created; migration not yet started**.
+
+- Repository: `gemquota/boids`
+- New working branch: `boids3`
+- Baseline: `reboot/ecosystem-evolution`
+- Baseline commit: `a5edce995d17e25f306631f01e34edad0af09802`
+- Existing production/main remains untouched: `f5be6cbfd98fd9a8ec30346c646ca25ee79c1177`
+- Centi reference: `gemquota/centi` main at `b3a945ea7ec54304437816f9596ef748d10024ce`
+
+This is a controlled migration, not a blank-slate rewrite and not a deployment. Do not publish this branch until the acceptance gates below pass.
+
+## 1. Source-of-truth decision
+
+Boids 3 will be developed in this repository on the `boids3` branch. The first code baseline is the fast `reboot/ecosystem-evolution` snapshot because it is the user's preferred responsive reference and has a small, explicit architecture:
+
+- `core/`: simulation lifecycle and flocking.
+- `organisms/`: optional ecology, genetics, neural and organism behaviour.
+- `labs/`: isolated analysis and observatory tools.
+
+The baseline is not assumed to be feature-complete. It is the performance control and stable starting point.
+
+The current `main` branch is preserved as a feature source and historical reference. It is not merged wholesale into Boids 3. The original Boids 1 implementation and all existing branches remain untouched. Do not delete or rewrite existing branches during this migration.
+
+Centi remains the source reference for the standalone centipede arena and combat behaviour. Its renderer/game loop is not to be transplanted wholesale into the ecology runtime.
+
+## 2. Repository comparison: verified findings
+
+### Reboot baseline
+
+The reboot branch is a standalone browser app with no package manager build step and no external runtime dependency. Its package script is `node --test tests/*.test.mjs`.
+
+The documented and code-visible feature set includes:
+
+- 500-agent seeded starting population and live field controls.
+- Core spatial-grid neighbour lookup, movement, reproduction, ageing and bounded population.
+- 36-input evolved neural networks, ray-cast vision and target memory.
+- Hereditary traits, mutation, selection, speciation and lineage.
+- Centipede growth and morphology, collision predation, injury, defensive clashes and carcass feeding.
+- Plant genetics, branching growth, spores, habitat fields, grazing and biome presets.
+- Climate, day/night, thermal stress and water targets.
+- Field, DNA, plant and Observatory/analysis panels, overlays, touch pan/zoom, inspect, pause/reset and JSON export.
+
+The reboot architecture already contains important isolation rules: Core imports neither organism extensions nor labs; extensions use serialisable data/callback boundaries; missing extensions should fall back to baseline behaviour.
+
+### Current Boids main
+
+The current main branch is not a small incremental update to reboot. Comparing the two refs reports **605 commits ahead on main and 6 commits behind**, with extensive divergence. The diff includes:
+
+- Scenario system and expanded application/UI.
+- Centipede anatomy, locomotion, senses, combat and contact-physics modules.
+- Parametric visualisation module.
+- Fusion and neural-fusion systems.
+- Attachments/parasitism, kinship, grooming, physiology and field ecology.
+- Plant physics, plant competition, expanded reproduction and predation.
+- Gauntlet/arena modules, many additional tests and a changed HTML shell.
+
+This is a large feature reservoir, not a safe merge candidate. Features must be selected individually and adapted to the reboot contracts.
+
+User-reported defects in the current deployment:
+- Parameter sliders are broken.
+- Simulation performance is poor/laggy.
+- Recent deployment/module-cache mismatch caused a startup error.
+
+The source diff alone does not prove the cause of those runtime defects. Slider root cause and performance regression still require targeted reproduction/profiling on the actual target device.
+
+### Centi main
+
+Centi contains a self-contained `centipede-arena/` with vendored Three.js modules, 2D/3D rendering, combat physics, mobile controls, grapple/back-mount phases, rear-up/jump, timed parry, autotomy and knock-off actions.
+
+Centi's `combat/PORTING.md` explicitly says the integration contract exists but the combat implementation has **not yet been extracted as a complete host-independent combat engine**. The document identifies Boids' existing centipede physics and shared contact solver as foundations to reuse. Therefore:
+- The standalone arena is a reference/demo, not proof of an integrated ecology combat engine.
+- Keep the standalone arena runnable as a parity harness.
+- Extract deterministic combat rules and state transitions behind a renderer-free interface.
+- Adapt collisions to Boids' shared contact records/impulse solver rather than introducing a second competing solver.
+- Return validated commands/events to the host; snapshots are not authoritative state.
+- Do not assume the historical 2,400-channel parametric visualiser exists. Search of current main did not verify that number/API. The current main contains a `parametric-visualization.js` module, but its actual channel count and mapping must be measured from source before integration claims.
+
+## 3. Migration matrix
+
+| System | Decision | Rule |
+|---|---|---|
+| Reboot Core | Keep as foundation | Preserve deterministic lifecycle, grid lookup and baseline fallback. |
+| Reboot ecology/genetics/neural | Keep initially | Establish performance baseline before adding more complexity. |
+| Reboot plants/environment | Keep initially | Profile field updates and rendering separately. |
+| Current v2 scenarios/gauntlet | Selectively port | Preserve useful scenarios without importing the entire v2 app shell. |
+| Current v2 centipede anatomy/physics | Selectively port | Reuse only after contract and performance tests. |
+| Current v2 fusion/neural fusion | Defer behind optional extension | No cost in baseline mode; validate independently. |
+| Current v2 parametric visualisation | Audit and adapt | Verify real channel schema and runtime cost; no invented 2,400 dependency. |
+| Centi arena | Preserve as standalone harness | Port mechanics, not Three.js page/runtime wholesale. |
+| Boids 1 | Archive/reference | Never delete; use only to recover missing proven behaviour. |
+| Current v2 deployment | Preserve, do not extend | Keep available for reference/rollback until Boids 3 proves parity. |
+
+## 4. Performance and UI audit plan
+
+No claim is made yet that the reboot is faster under an identical workload; it is the user's reported responsive reference. Establish reproducible measurements before porting.
+
+Run the same seeded scenarios and device/browser conditions on reboot and v2:
+1. Startup and first interactive frame.
+2. Warm steady-state frame time (median, p95 and worst).
+3. Simulation update time separated from render time.
+4. Agent count, live/dead count, plant count, segment count and active overlays.
+5. CPU time and memory growth over a fixed run.
+6. Input-to-visible-response latency for sliders, pause and camera gestures.
+7. 2D and 3D arena costs separately, with arena disabled/enabled.
+
+Use identical seeds, viewport, population, simulation settings and duration. Record the Moto g57 results. Do not use desktop FPS as a substitute.
+
+Slider audit:
+- Identify every input and its state owner.
+- Verify min/max/step/value, label layout and pointer/touch event handling.
+- Verify values update the simulation without stale closures or rerender/rebuild storms.
+- Verify persistence and reset semantics.
+- Test narrow mobile width and safe-area insets.
+- Add interaction tests for each parameter control family before restyling.
+
+Performance gates for each port:
+- Baseline mode must retain reboot responsiveness.
+- Optional systems must be disableable and must not block Core.
+- No per-frame DOM creation or avoidable full-population sorting/scanning.
+- Spatial queries must use bounded/local indexes where appropriate.
+- Rendering LOD must respond to zoom and entity count.
+- Any feature that fails the budget stays behind a disabled flag until fixed.
+
+## 5. Boids 3 architecture and release rules
+
+1. One canonical development branch: `boids3`.
+2. One release branch/target only after acceptance; do not point Pages at experimental branches.
+3. No direct commits to production `main` during migration.
+4. Every port is a small PR with tests and a visible demo.
+5. Every release records commit SHA, build ID and source branch in the UI/about panel.
+6. Cache-bust versioned module imports as part of release generation, not as emergency hand edits.
+7. Keep the last known-good deployment and a one-step rollback.
+8. A green test workflow means tests passed, not that mobile runtime behaviour is verified.
+9. Never mark a subsystem integrated until its host behaviour is demonstrated end-to-end.
+
+## 6. Ordered work plan
+
+### Phase 0 — Freeze and inventory
+- Keep main, reboot, Boids 1 and Centi intact.
+- This branch is the only Boids 3 working line.
+- Capture the exact baseline commit and source inventory.
+
+### Phase 1 — Reproducible baseline
+- Run the reboot test suite and record its result.
+- Add a small performance harness with deterministic seeds and workload presets.
+- Capture Moto g57 baseline measurements.
+- Reproduce slider failure and lag in current v2; isolate causes rather than guessing.
+
+### Phase 2 — Stable Boids 3 shell
+- Keep the reboot UI and controls as the initial shell.
+- Fix only verified UI defects.
+- Add build identity, fatal-error reporting and a diagnostics panel.
+- Keep the app independently runnable as static files.
+
+### Phase 3 — Feature ports, one at a time
+Suggested order:
+1. Highest-value current v2 ecology/biology features that pass contract and performance review.
+2. Centipede body/anatomy and contact improvements.
+3. Centi combat extraction and host adapter, validated against standalone arena scenarios.
+4. Scenario/gauntlet presentation.
+5. Fusion and parametric visualisation as optional modules, after independent profiling.
+
+### Phase 4 — Acceptance and deployment
+- Automated unit/integration tests pass.
+- No startup errors or missing module exports.
+- Slider touch tests pass on mobile viewport.
+- Baseline and feature-enabled performance budgets pass on Moto g57.
+- Combat parity tests pass against Centi harness.
+- Only then publish Boids 3 to a separate Pages path. Do not replace v2 until the new deployment is verified on-device.
+
+## 7. Immediate next tasks
+
+1. Run the reboot baseline tests from this exact commit and preserve the output.
+2. Add deterministic performance fixtures for 500, 1,000 and 2,000 agents, with plants and centipedes measured separately.
+3. Inspect current v2 slider construction/state binding and reproduce the mobile layout failure.
+4. Profile current v2 hot paths against reboot with matched seeds and workloads.
+5. Audit all current-main additions against this migration matrix and rank by value, dependency, risk and measured cost.
+
+**Current status:** the `boids3` branch exists from the reboot baseline and this migration specification is recorded. No simulation code has been ported, no existing branch has been deleted, and no deployment has been triggered.
