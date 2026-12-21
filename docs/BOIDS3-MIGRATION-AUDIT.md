@@ -220,3 +220,19 @@ Latest GitHub-runner core benchmark (run [50863997267](https://github.com/gemquo
 | 2,000 | 5.768 | 6.468 | 6.984 |
 
 These are host-runner Core-only update timings. Rendering, ecology extensions, plants, neural evaluation and Centi combat are not included. They establish a repeatable reference, not a mobile performance guarantee.
+
+
+### Ecology and plant-growth profiling
+
+Added a measured field-ecology candidate using the reboot habitat API (28×18 = 504 fields) and staged the current-main advanced plant genetics as a separate candidate module. Both remain isolated from the running Boids 3 app until validated.
+
+GitHub Node runner, 700 plants × 20 nodes, 20 warm-up + 120 measured frames:
+
+| Workload | Median ms | p95 ms | Worst ms |
+|---|---:|---:|---:|
+| Bounded field ecology + reboot plant growth | 0.367 | 0.451 | 0.736 |
+| Bounded field ecology + advanced plant growth | 0.569 | 3.220 | 3.636 |
+
+The advanced plant-growth candidate is measurably more expensive and has occasional growth-frame spikes. Initial inspection found that it filtered and reallocated each plant's node array on every update, even when every node was already valid. The candidate now validates node arrays once per array identity using a WeakSet, preserving cleanup for newly loaded/replaced arrays while avoiding repeated allocation. A regression test covers stable array identity and malformed saved-node cleanup. The post-change benchmark is pending; no speedup is claimed yet.
+
+These are isolated Node measurements, not a full browser frame profile. They do not include centipede body collision, flora physics, rendering, spores, neural controllers or touch UI.
