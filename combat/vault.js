@@ -9,7 +9,7 @@ export function createVaultCommand(actor,{targetX,targetY,tick=0,launchSpeed=2.8
  if(distance<2||distance>clamp(range,2,80))return null;
  const command=createCombatCommand("vault-start",actor.id,null,{
   direction:{x:dx/distance,y:dy/distance},launchSpeed:clamp(launchSpeed,.5,6),
-  verticalSpeed:clamp(verticalSpeed,1,7),range:clamp(range,2,80)
+  verticalSpeed:clamp(verticalSpeed,1,7),travelDistance:distance,range:clamp(range,2,80)
  });
  command.id="vault:"+Math.floor(finite(tick))+":"+actor.id;
  return command;
