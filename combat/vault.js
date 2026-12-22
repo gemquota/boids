@@ -22,7 +22,9 @@ export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=
  for(const target of world.agents||[]){
   if(target===actor||target.dead)continue;
   const dx=target.x-actor.x,dy=target.y-actor.y,distance=Math.hypot(dx,dy);
-  if(distance>clamp(radius,1,40))continue;
+  const verticalGap=Math.abs(finite(target.z)-finite(actor.z));
+  const verticalReach=Math.max(1,finite(actor.radius,2)+finite(target.radius,2));
+  if(distance>clamp(radius,1,40)||verticalGap>verticalReach)continue;
   const scale=1-distance/clamp(radius,1,40),length=distance||1;
   const force=clamp(knockback,0,6)*scale;
   target.vx=finite(target.vx)+dx/length*force;
@@ -32,7 +34,7 @@ export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=
   target.injury=clamp(finite(target.injury)+clamp(damage,0,.25)*scale*.8,0,1);
   target.lastAttacker=actor.id;
   target.lastDamage=clamp(damage,0,.25)*scale;
-  affected.push({targetId:target.id,damage:target.lastDamage,knockback:force});
+  affected.push({targetId:target.id,damage:target.lastDamage,knockback:force,verticalGap});
  }
  return affected;
 }
