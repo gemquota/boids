@@ -1,4 +1,4 @@
-name: Deploy Boids v2 to GitHub Pages
+name: Deploy Boids v2 and Boids 3 to GitHub Pages
 
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
           path: reboot-src
           ref: reboot/ecosystem-evolution
           fetch-depth: 0
-      - name: Check out fusion biology preview
+      - name: Check out Boids 3\n        uses: actions/checkout@v4\n        with:\n          path: boids3-src\n          ref: boids3\n          fetch-depth: 0\n      - name: Check out fusion biology preview
         uses: actions/checkout@v4
         with:
           path: fusion-src
@@ -51,19 +51,19 @@ jobs:
         run: |
           node --check app.js
           npm test
-      - name: Test fusion biology preview
+      - name: Test Boids 3\n        working-directory: boids3-src\n        run: |\n          node --check app.js\n          npm test\n          npm run bench\n      - name: Test fusion biology preview
         working-directory: fusion-src
         run: |
           node --check app.js
           npm test
       - name: Assemble legacy root, v2 and isolated fusion preview
         run: |
-          mkdir -p _site/v2/fusion-preview
+          mkdir -p _site/v2/fusion-preview _site/v3
           git -C current archive HEAD | tar -xf - -C _site
           git -C reboot-src archive HEAD | tar -xf - -C _site/v2
-          git -C fusion-src archive HEAD | tar -xf - -C _site/v2/fusion-preview
+          git -C fusion-src archive HEAD | tar -xf - -C _site/v2/fusion-preview\n          git -C boids3-src archive HEAD | tar -xf - -C _site/v3
           rm -rf _site/.old _site/.github _site/v2/.old _site/v2/.github
-          rm -rf _site/v2/fusion-preview/.old _site/v2/fusion-preview/.github
+          rm -rf _site/v2/fusion-preview/.old _site/v2/fusion-preview/.github _site/v3/.old _site/v3/.github
           touch _site/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5
