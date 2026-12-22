@@ -5,7 +5,7 @@ import { applyCombatCommands } from "../combat/host-adapter.js";
 import { stepWorld } from "../core/simulation.js";
 function arena(){return{tick:0,width:200,height:120,agents:[
  {id:1,kind:"centipede",x:30,y:60,vx:0,vy:0,z:0,vz:0,health:1,injury:0,radius:4,segments:8,traits:{speed:1}},
- {id:2,kind:"centipede",x:50,y:60,vx:0,vy:0,z:0,vz:0,health:1,injury:0,radius:4,segments:8,traits:{speed:1}}
+ {id:2,kind:"centipede",x:50,y:60,vx:0,vy:0,z:0,vz:0,health:1,injury:0,radius:4,segments:8,mass:1.5,bodySegments:Array.from({length:8},(_,i)=>({x:50-i*4,y:60})),traits:{speed:1}}
 ]};}
 test("vault command validates range and starts a bounded ballistic arc",()=>{
  const w=arena(),actor=w.agents[0],cmd=createVaultCommand(actor,{targetX:50,targetY:60,tick:0});
@@ -55,4 +55,15 @@ test("landing impact still affects targets within the vertical contact envelope"
  stepWorld(w,1,{reproduction:false,behaviour:()=>({stop:true})});
  assert.ok(w.agents[1].health<1);
  assert.equal(w.agents[0].landingImpactResults[0].verticalGap,6);
+});
+
+test("vault landing records impact against an articulated centipede segment",()=>{
+ const w=arena();
+ w.agents[0].landingImpactPending=true;
+ w.agents[1].x=42;
+ stepWorld(w,1,{reproduction:false,behaviour:()=>({stop:true})});
+ const target=w.agents[1];
+ assert.ok(target.lastSegmentImpact);
+ assert.ok(target.segmentDamage[target.lastSegmentImpact.index]>0);
+ assert.equal(target.lastSegmentImpact.attackerId,1);
 });
