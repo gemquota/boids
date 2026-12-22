@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createVaultCommand } from "../combat/vault.js";
+import { applyCombatCommands } from "../combat/host-adapter.js";
+import { stepWorld } from "../core/simulation.js";
+function arena(){return{tick:0,width:200,height:120,agents:[
+ {id:1,kind:"centipede",x:30,y:60,vx:0,vy:0,z:0,vz:0,health:1,injury:0,radius:4,segments:8,traits:{speed:1}},
+ {id:2,kind:"centipede",x:50,y:60,vx:0,vy:0,z:0,vz:0,health:1,injury:0,radius:4,segments:8,traits:{speed:1}}
+]};}
+test("vault command validates range and starts a bounded ballistic arc",()=>{
+ const w=arena(),actor=w.agents[0],cmd=createVaultCommand(actor,{targetX:50,targetY:60,tick:0});
+ assert.ok(cmd);assert.equal(applyCombatCommands(w,[cmd]).results[0].status,"applied");
+ assert.equal(actor.airborne,true);assert.ok(actor.vz>0);assert.ok(actor.vx>0);
+ assert.equal(createVaultCommand(actor,{targetX:90,targetY:60}),null);
+});
+test("vault arc returns to ground and landing impact knocks back and staggers nearby organisms",()=>{
+ const w=arena(),actor=w.agents[0],target=w.agents[1],cmd=createVaultCommand(actor,{targetX:50,targetY:60,tick:0,launchSpeed:1,verticalSpeed:2});
+ applyCombatCommands(w,[cmd]);
+ let landed=false;
+ for(let i=0;i<100;i++){stepWorld(w,1,{reproduction:false,linearDamping:1,acceleration:1,braking:1});if(!w.agents[0].airborne&&w.agents[0].landingImpactResults){landed=true;break;}}
+ assert.equal(landed,true);assert.ok(target.health<1);assert.ok(target.combatStun>0);assert.ok(Math.hypot(target.vx,target.vy)>0);
+ assert.equal(w.agents[0].vaultCooldown,100);
+});
+test("vault landing impact resolves only once",()=>{
+ const w=arena(),actor=w.agents[0];actor.landingImpactPending=true;
+ const first=stepWorld(w,1,{reproduction:false});const health=w.agents[1].health;
+ stepWorld(w,1,{reproduction:false});
+ assert.equal(w.agents[1].health,health);assert.equal(actor.landingImpactPending,false);
+});
