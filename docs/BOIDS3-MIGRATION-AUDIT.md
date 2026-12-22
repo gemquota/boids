@@ -429,3 +429,10 @@ The landing-impact resolver now checks vertical separation as well as horizontal
 Added regression tests for both rejected high-altitude targets and valid vertically overlapping targets. This is a bounded vertical-contact approximation, not a full 3D collision solver.
 
 Terrain limitation remains explicit: the environment exposes normalized ecological elevation, not a calibrated physical terrain-height surface. Vault arcs therefore still use a flat ground plane; no fabricated elevation-to-world-height conversion was introduced. Arbitrary terrain clearance, ledge traversal and segment-level landing collision remain outstanding. No browser or Moto g57 verification, and no deployment.
+
+
+### Articulated vault landing contacts (2026-12-22)
+
+Vault landings now retain the bounded radial impulse for nearby organisms while also resolving one validated segment-addressed impact against the nearest eligible centipede body. The existing segment-sweep command and host adapter perform the segment selection, geometry validation, accumulated segment damage and tail-autotomy threshold handling. The landing resolver shares a persistent per-world combat host state so command IDs remain deduplicated across retries. Non-centipede targets continue to receive only the radial landing effect.
+
+This is not a full 3D body collision solver: the segment hit is selected in the 2D articulated body projection after the target passes the vertical contact envelope. Arbitrary terrain height and obstacle clearance remain unsupported. Regression coverage verifies that a landing contact records damage on a real articulated segment. No Moto g57/browser verification or deployment.
