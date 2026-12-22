@@ -171,7 +171,24 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       target.segmentDamage[index] = clamp(finite(target.segmentDamage[index]) + clamp(data.damage, 0, 0.35), 0, 1);
       target.lastSegmentImpact = { index, damage: data.damage, tick: finite(world.tick), attackerId: actor.id };
       actor.segmentSweepCooldown = 18;
-      results.push({ status: "applied", type: command.type, segmentIndex: index, segmentDamage: target.segmentDamage[index] });
+      let severed = null;
+      if (impact.region === "tail" && target.segmentDamage[index] >= 0.3) {
+        const lost = Math.max(1, count - index);
+        severed = severCentipedeTail(target, lost, world.tick, "segment-sweep");
+        if (severed.status === "severed") {
+          target.lostSegments = (target.lostSegments || 0) + severed.lost;
+          world.meatChunks ||= [];
+          const origin = severed.detached.points[0] || { x: target.x, y: target.y };
+          const chunk = { ...severed.detached, id: world.nextMeatId = (world.nextMeatId || 0) + 1,
+            x: origin.x, y: origin.y, vx: finite(target.vx) * 0.35, vy: finite(target.vy) * 0.35,
+            mass: severed.detached.mass, initialMass: severed.detached.mass,
+            radius: Math.max(2, Math.sqrt(Math.max(1, severed.detached.segments)) * (target.radius || 3) * 0.38),
+            age: 0, sourceId: target.id, kind: "centipede-segment-chunk" };
+          world.meatChunks.push(chunk);
+        }
+      }
+      results.push({ status: "applied", type: command.type, segmentIndex: index,
+        segmentDamage: target.segmentDamage[index], severed: severed?.status === "severed" ? severed.lost : 0 });
     } else if (command.type === "tail-hook") {
       if (!target || target.kind !== "centipede" ||
           !Number.isFinite(data.damage) || !Number.isFinite(data.segmentIndex) ||
