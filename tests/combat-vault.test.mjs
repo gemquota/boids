@@ -38,3 +38,21 @@ test("pounce-capable predator can initiate a vault toward visible prey",async()=
  assert.ok(actor.vz>0);
  assert.ok(actor.vaultCooldown>0);
 });
+
+test("landing impact respects vertical separation and ignores targets above its contact envelope",()=>{
+ const w=arena(),actor=w.agents[0],grounded=w.agents[1];
+ actor.landingImpactPending=true;
+ grounded.z=12;
+ const first=stepWorld(w,1,{reproduction:false});
+ assert.equal(grounded.health,1);
+ assert.equal(first.population,2);
+ assert.equal(actor.landingImpactResults.length,0);
+});
+test("landing impact still affects targets within the vertical contact envelope",()=>{
+ const w=arena(),actor=w.agents[0],target=w.agents[1];
+ actor.landingImpactPending=true;
+ target.z=6;
+ stepWorld(w,1,{reproduction:false});
+ assert.ok(target.health<1);
+ assert.equal(actor.landingImpactResults[0].verticalGap,6);
+});
