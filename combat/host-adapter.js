@@ -172,6 +172,8 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       actor.vy = finite(actor.vy) + data.direction.y / length * data.launchSpeed;
       actor.z = Math.max(0, finite(actor.z));
       actor.vz = data.verticalSpeed;
+      actor.vaultDirection = { x: data.direction.x / length, y: data.direction.y / length };
+      actor.vaultHorizontalSpeed = clamp(data.travelDistance / (2 * data.verticalSpeed / 0.075), 0.05, 1.65);
       actor.airborne = true;
       actor.vaultCooldown = 72;
       actor.landingImpactPending = false;
