@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSpecialAttackCommand, advanceCombatToxins } from "../combat/special-attacks.js";
+import { applyCombatCommands } from "../combat/host-adapter.js";
+
+function pair(traits={venom:2}) {
+  return {
+    tick:12,agents:[
+      {id:1,kind:"centipede",x:20,y:20,vx:0,vy:0,radius:4,health:1,traits:{attack:1,damage:.5,...traits}},
+      {id:2,kind:"centipede",x:27,y:20,vx:0,vy:0,radius:4,health:1,traits:{defense:1}}
+    ]
+  };
+}
+
+test("venom special attack applies immediate damage and a bounded toxin",()=>{
+  const world=pair(),[actor,target]=world.agents;
+  const command=createSpecialAttackCommand(actor,target,{tick:world.tick,random:()=>0});
+  assert.equal(command.data.kind,"venom");
+  const result=applyCombatCommands(world,[command]);
+  assert.equal(result.results[0].status,"applied");
+  assert.ok(target.health<1);
+  assert.equal(target.combatToxins.length,1);
+  assert.ok(target.combatToxins[0].remaining<=360);
+  assert.equal(actor.specialAttackCooldown,110);
+});
+
+test("special impacts reject distant or misdirected targets",()=>{
+  const world=pair(),[actor,target]=world.agents;
+  const command=createSpecialAttackCommand(actor,target,{tick:world.tick,random:()=>0});
+  target.x=100;
+  const result=applyCombatCommands(world,[command]);
+  assert.equal(result.results[0].status,"rejected");
+  assert.equal(target.health,1);
+});
+
+test("venom damage advances on simulation ticks and expires",()=>{
+  const world=pair();
+  const target=world.agents[1];
+  target.combatToxins=[{sourceId:1,dps:.02,remaining:5}];
+  const first=advanceCombatToxins(world,2);
+  assert.equal(first.active,1);
+  assert.ok(target.health<1);
+  advanceCombatToxins(world,2);
+  const last=advanceCombatToxins(world,2);
+  assert.equal(last.active,0);
+  assert.equal(target.combatToxins.length,0);
+});
+
+test("pounce special adds bounded forward momentum and stun",()=>{
+  const world=pair({pounce:2}),[actor,target]=world.agents;
+  const command=createSpecialAttackCommand(actor,target,{tick:world.tick,random:()=>0});
+  assert.equal(command.data.kind,"pounce");
+  const result=applyCombatCommands(world,[command]);
+  assert.equal(result.results[0].status,"applied");
+  assert.ok(actor.vx>0);
+  assert.ok(target.vx>0);
+  assert.ok(target.combatStun>0);
+});
+
+test("special attack command retries are idempotent",()=>{
+  const world=pair(),[actor,target]=world.agents;
+  const command=createSpecialAttackCommand(actor,target,{tick:world.tick,random:()=>0});
+  const first=applyCombatCommands(world,[command]);
+  const health=target.health;
+  const second=applyCombatCommands(world,[command],first.hostState);
+  assert.equal(second.results[0].status,"duplicate");
+  assert.equal(target.health,health);
+});
