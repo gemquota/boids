@@ -67,3 +67,11 @@ test("vault landing records impact against an articulated centipede segment",()=
  assert.ok(target.segmentDamage[target.lastSegmentImpact.index]>0);
  assert.equal(target.lastSegmentImpact.attackerId,1);
 });
+
+test("vault landing adapts impact strength to the sampled water surface",async()=>{
+ const {resolveVaultLanding}=await import("../combat/vault.js");
+ const w=arena();w.agents[0].landingImpactPending=true;
+ const wet=resolveVaultLanding(w,w.agents[0],{sampleTerrain:()=>({water:true,moisture:1})});
+ assert.equal(wet[0].surface.water,true);assert.equal(wet[0].surface.impactScale,.55);
+ assert.ok(w.agents[1].health>.92);
+});
