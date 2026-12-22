@@ -162,10 +162,10 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       if (actor.kind !== "centipede" || actor.airborne || finite(actor.vaultCooldown) > 0 ||
           !data.direction || !Number.isFinite(data.direction.x) || !Number.isFinite(data.direction.y) ||
           !Number.isFinite(data.launchSpeed) || !Number.isFinite(data.verticalSpeed) ||
-          !Number.isFinite(data.range)) { results.push({ status: "invalid", command }); continue; }
+          !Number.isFinite(data.range) || !Number.isFinite(data.travelDistance)) { results.push({ status: "invalid", command }); continue; }
       const length = Math.hypot(data.direction.x, data.direction.y);
       if (length < 0.5 || data.launchSpeed < 0 || data.launchSpeed > 6 ||
-          data.verticalSpeed < 1 || data.verticalSpeed > 7 || data.range < 2 || data.range > 80) {
+          data.verticalSpeed < 1 || data.verticalSpeed > 7 || data.range < 2 || data.range > 80 || data.travelDistance < 2 || data.travelDistance > data.range) {
         results.push({ status: "rejected", reason: "vault-validation", command }); continue;
       }
       actor.vx = finite(actor.vx) + data.direction.x / length * data.launchSpeed;
