@@ -54,11 +54,7 @@ export function advanceCombatToxins(world,dt=1){
     }
     target.combatToxins=remaining;
     active+=remaining.length;
-    if(target.health<=0&&!target.dead){
-      target.dead=true;target.deathTick=finite(world.tick);
-      target.consumedBy=target.lastAttacker??null;
-      target.vx=0;target.vy=0;
-    }
+    // The main predation lifecycle owns death bookkeeping and carcass attribution.
   }
   return{active,damage};
 }
