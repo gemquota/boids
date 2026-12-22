@@ -27,3 +27,14 @@ test("vault landing impact resolves only once",()=>{
  stepWorld(w,1,{reproduction:false});
  assert.equal(w.agents[1].health,health);assert.equal(w.agents[0].landingImpactPending,false);
 });
+
+test("pounce-capable predator can initiate a vault toward visible prey",async()=>{
+ const { updateCombat }=await import("../organisms/predation.js");
+ const w=arena(),[actor,target]=w.agents;
+ actor.traits.pounce=1;actor.senses=[{visible:true,targetId:target.id}];
+ target.x=55;target.y=60;
+ updateCombat(w,1,{random:()=>.99});
+ assert.equal(actor.airborne,true);
+ assert.ok(actor.vz>0);
+ assert.ok(actor.vaultCooldown>0);
+});
