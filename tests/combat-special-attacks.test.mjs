@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSpecialAttackCommand, advanceCombatToxins } from "../combat/special-attacks.js";
 import { applyCombatCommands } from "../combat/host-adapter.js";
+import { stepWorld } from "../core/simulation.js";
 
 function pair(traits={venom:2}) {
   return {
@@ -65,4 +66,17 @@ test("special attack command retries are idempotent",()=>{
   const second=applyCombatCommands(world,[command],first.hostState);
   assert.equal(second.results[0].status,"duplicate");
   assert.equal(target.health,health);
+});
+
+test("pounce stun slows the real movement integrator and decays",()=>{
+ const makeWorld=stun=>({width:200,height:200,tick:0,deaths:0,agents:[{
+   id:1,x:100,y:100,vx:1,vy:0,energy:1,age:0,health:1,traits:{speed:1,maneuverability:1},combatStun:stun
+ }]});
+ const stunned=makeWorld(20),normal=makeWorld(0);
+ stepWorld(stunned,1,{maxSpeed:1.65,acceleration:1,braking:1,linearDamping:1,reproduction:false,behaviour:()=>({turn:0,thrust:1})});
+ stepWorld(normal,1,{maxSpeed:1.65,acceleration:1,braking:1,linearDamping:1,reproduction:false,behaviour:()=>({turn:0,thrust:1})});
+ const slow=Math.hypot(stunned.agents[0].vx,stunned.agents[0].vy);
+ const fast=Math.hypot(normal.agents[0].vx,normal.agents[0].vy);
+ assert.ok(slow<fast);
+ assert.equal(stunned.agents[0].combatStun,19);
 });
