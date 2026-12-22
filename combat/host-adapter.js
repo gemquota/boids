@@ -158,6 +158,24 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       }
       // The predation lifecycle owns death, carcass and kill accounting.
       results.push({ status: "applied", type: command.type, kind: data.kind, damage });
+    } else if (command.type === "vault-start") {
+      if (actor.kind !== "centipede" || actor.airborne || finite(actor.vaultCooldown) > 0 ||
+          !data.direction || !Number.isFinite(data.direction.x) || !Number.isFinite(data.direction.y) ||
+          !Number.isFinite(data.launchSpeed) || !Number.isFinite(data.verticalSpeed) ||
+          !Number.isFinite(data.range)) { results.push({ status: "invalid", command }); continue; }
+      const length = Math.hypot(data.direction.x, data.direction.y);
+      if (length < 0.5 || data.launchSpeed < 0 || data.launchSpeed > 6 ||
+          data.verticalSpeed < 1 || data.verticalSpeed > 7 || data.range < 2 || data.range > 80) {
+        results.push({ status: "rejected", reason: "vault-validation", command }); continue;
+      }
+      actor.vx = finite(actor.vx) + data.direction.x / length * data.launchSpeed;
+      actor.vy = finite(actor.vy) + data.direction.y / length * data.launchSpeed;
+      actor.z = Math.max(0, finite(actor.z));
+      actor.vz = data.verticalSpeed;
+      actor.airborne = true;
+      actor.vaultCooldown = 72;
+      actor.landingImpactPending = false;
+      results.push({ status: "applied", type: command.type, verticalSpeed: actor.vz });
     } else if (command.type === "segment-sweep") {
       if (!target || actor.kind !== "centipede" || target.kind !== "centipede" || !Number.isFinite(data.segmentIndex) || !Number.isFinite(data.segmentCount) || !Number.isFinite(data.impactX) || !Number.isFinite(data.impactY) || !Number.isFinite(data.reach) || !Number.isFinite(data.damage) || !data.direction || !Number.isFinite(data.direction.x) || !Number.isFinite(data.direction.y)) { results.push({ status: "invalid", command }); continue; }
       const impact = locateBodyImpact(target, data.impactX, data.impactY);
