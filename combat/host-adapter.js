@@ -116,6 +116,51 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 600));
       }
       results.push({ status: "applied", type: command.type });
+    } else if (command.type === "special-impact") {
+      if (!target || actor.kind !== "centipede" || target.kind !== "centipede" ||
+          !["venom", "pounce"].includes(data.kind) || !Number.isFinite(data.damage) ||
+          !Number.isFinite(data.reach) || !data.direction ||
+          !Number.isFinite(data.direction.x) || !Number.isFinite(data.direction.y)) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      const dx = finite(target.x) - finite(actor.x), dy = finite(target.y) - finite(actor.y);
+      const distance = Math.hypot(dx, dy);
+      const reach = clamp(data.reach, 0, 100);
+      const directionLength = Math.hypot(data.direction.x, data.direction.y) || 1;
+      if (distance > reach || Math.hypot(data.direction.x, data.direction.y) < 0.5 ||
+          (dx * data.direction.x + dy * data.direction.y) / (distance || 1) < 0.35 ||
+          (actor.specialAttackCooldown || 0) > 0) {
+        results.push({ status: "rejected", reason: "special-hit-validation", command });
+        continue;
+      }
+      const damage = clamp(data.damage, 0, 0.5);
+      target.health = Math.max(0, finite(target.health, 1) - damage);
+      target.injury = clamp(finite(target.injury) + damage * 0.8, 0, 1);
+      target.lastDamage = damage;
+      target.lastAttacker = actor.id;
+      actor.specialAttackCooldown = 110;
+      if (data.kind === "venom") {
+        const dps = clamp(data.toxinDps, 0, 0.04);
+        const duration = clamp(data.toxinFrames, 0, 360);
+        if (dps > 0 && duration > 0) {
+          target.combatToxins ||= [];
+          target.combatToxins.push({ sourceId: actor.id, dps, remaining: duration });
+          if (target.combatToxins.length > 4) target.combatToxins.shift();
+        }
+      } else {
+        const launch = clamp(data.launch, 0, 8);
+        actor.vx = finite(actor.vx) + data.direction.x / directionLength * launch;
+        actor.vy = finite(actor.vy) + data.direction.y / directionLength * launch;
+        target.vx = finite(target.vx) + data.direction.x / directionLength * launch * 0.45;
+        target.vy = finite(target.vy) + data.direction.y / directionLength * launch * 0.45;
+        target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 36));
+      }
+      if (target.health <= 0) {
+        target.dead = true; target.deathTick = finite(world.tick);
+        target.consumedBy = actor.id; target.vx = 0; target.vy = 0;
+      }
+      results.push({ status: "applied", type: command.type, kind: data.kind, damage });
     } else if (command.type === "tail-hook") {
       if (!target || target.kind !== "centipede" ||
           !Number.isFinite(data.damage) || !Number.isFinite(data.segmentIndex) ||
