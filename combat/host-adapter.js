@@ -181,7 +181,8 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       const impact = locateBodyImpact(target, data.impactX, data.impactY);
       const count = Math.min(Math.max(1, Math.floor(target.segments || 1)), impact.segmentCount);
       const point = target.bodySegments?.[impact.segmentIndex];
-      let dx = finite(point?.x) - finite(actor.x), dy = finite(point?.y) - finite(actor.y), length = Math.hypot(dx, dy);\n      if (length < 0.5) { dx = finite(target.x) - finite(actor.x); dy = finite(target.y) - finite(actor.y); length = Math.hypot(dx, dy) || 1; }
+      let dx = finite(point?.x) - finite(actor.x), dy = finite(point?.y) - finite(actor.y), length = Math.hypot(dx, dy);
+      if (length < 0.5) { dx = finite(target.x) - finite(actor.x); dy = finite(target.y) - finite(actor.y); length = Math.hypot(dx, dy) || 1; }
       const directionLength = Math.hypot(data.direction.x, data.direction.y);
       if ((actor.segmentSweepCooldown || 0) > 0 || impact.segmentIndex !== data.segmentIndex || count !== data.segmentCount || impact.distance > clamp(data.reach, 0, 40) || directionLength < 0.5 || (dx * data.direction.x + dy * data.direction.y) / (length * directionLength) < 0.55) { results.push({ status: "rejected", reason: "segment-sweep-validation", command }); continue; }
       const index = impact.segmentIndex;
