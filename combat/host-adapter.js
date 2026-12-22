@@ -156,10 +156,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         target.vy = finite(target.vy) + data.direction.y / directionLength * launch * 0.45;
         target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 36));
       }
-      if (target.health <= 0) {
-        target.dead = true; target.deathTick = finite(world.tick);
-        target.consumedBy = actor.id; target.vx = 0; target.vy = 0;
-      }
+      // The predation lifecycle owns death, carcass and kill accounting.
       results.push({ status: "applied", type: command.type, kind: data.kind, damage });
     } else if (command.type === "tail-hook") {
       if (!target || target.kind !== "centipede" ||
