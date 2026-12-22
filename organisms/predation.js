@@ -5,6 +5,7 @@ import { advanceLiveGrapples } from "../combat/live-grapples.js";
 import { createGrappleState, startBackMount } from "../combat/grappling.js";
 import { createSpecialAttackCommand, advanceCombatToxins } from "../combat/special-attacks.js";
 import { createSegmentSweepCommand } from "../combat/body-sweep.js";
+import { createVaultCommand } from "../combat/vault.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
@@ -34,6 +35,16 @@ export function updateCombat(world,dt=1,parameters={}){
    applyCombatCommands(world,[command],mountHost);
   }
  };
+ // Pounce-capable centipedes can vault toward a visible prey target before contact.
+ for(const attacker of agents){
+  if(attacker.dead||attacker.kind!=="centipede"||(attacker.traits?.pounce||0)<.35||attacker.airborne||(attacker.vaultCooldown||0)>0)continue;
+  const sensed=(attacker.senses||[]).filter(s=>s.visible&&s.targetId!=null).map(s=>byId.get(s.targetId)).filter(target=>target&&!target.dead&&target.kind==="centipede"&&target.id!==attacker.id);
+  const unique=[...new Map(sensed.map(target=>[target.id,target])).values()];
+  const prey=unique.map(target=>({target,distance:Math.hypot(target.x-attacker.x,target.y-attacker.y)})).filter(item=>item.distance>radius(attacker)+radius(item.target)+3&&item.distance<=48).sort((a,b)=>a.distance-b.distance)[0];
+  if(!prey)continue;
+  const vault=createVaultCommand(attacker,{targetX:prey.target.x,targetY:prey.target.y,tick:world.tick,launchSpeed:1.8,verticalSpeed:2.5,range:48});
+  if(vault)applyCombatCommands(world,[vault],mountHost);
+ }
  // Spatial hash prevents an all-pairs cost as the ecosystem grows.
  const seen=new Set();
  for(const a of agents){if(a.dead)continue;const gx=Math.floor(a.x/cell),gy=Math.floor(a.y/cell);
