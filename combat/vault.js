@@ -17,9 +17,12 @@ export function createVaultCommand(actor,{targetX,targetY,tick=0,launchSpeed=2.8
  return command;
 }
 /** Resolve a grounded landing into a bounded radial impact. */
-export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=2.2,stunFrames=14}={}){
+export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=2.2,stunFrames=14,sampleTerrain=null}={}){
  if(!world||!actor||!actor.landingImpactPending)return [];
  actor.landingImpactPending=false;
+ const surface=typeof sampleTerrain==="function"?(sampleTerrain(actor.x,actor.y)||{}):{};
+ const water=surface.water===true,moisture=clamp(surface.moisture,0,1);
+ const impactScale=water?.55:1-moisture*.12;
  const affected=[];
  let segmentImpactApplied=false;
  for(const target of world.agents||[]){
@@ -46,7 +49,7 @@ export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=
     if(result?.status==="applied"){segmentImpact={segmentIndex:result.segmentIndex,segmentDamage:result.segmentDamage,severed:result.severed||0};segmentImpactApplied=true;}
    }
   }
-  affected.push({targetId:target.id,damage:target.lastDamage,knockback:force,verticalGap,segmentImpact});
+  affected.push({targetId:target.id,damage:target.lastDamage,knockback:force,verticalGap,segmentImpact,surface:{water,moisture,impactScale}});
  }
  return affected;
 }
