@@ -22,7 +22,7 @@ export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=
  actor.landingImpactPending=false;
  const surface=typeof sampleTerrain==="function"?(sampleTerrain(actor.x,actor.y)||{}):{};
  const water=surface.water===true,moisture=clamp(surface.moisture,0,1);
- const impactScale=water?.55:1-moisture*.12;
+ const impactScale=water ? .55 : 1-moisture*.12;
  const affected=[];
  let segmentImpactApplied=false;
  for(const target of world.agents||[]){
@@ -31,7 +31,7 @@ export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=
   const verticalGap=Math.abs(finite(target.z)-finite(actor.z));
   const verticalReach=Math.max(1,finite(actor.radius,2)+finite(target.radius,2));
   if(distance>clamp(radius,1,40)||verticalGap>verticalReach)continue;
-  const scale=1-distance/clamp(radius,1,40),length=distance||1;
+  const scale=(1-distance/clamp(radius,1,40))*impactScale,length=distance||1;
   const force=clamp(knockback,0,6)*scale;
   target.vx=finite(target.vx)+dx/length*force;
   target.vy=finite(target.vy)+dy/length*force;
