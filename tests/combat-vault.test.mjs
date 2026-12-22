@@ -14,16 +14,16 @@ test("vault command validates range and starts a bounded ballistic arc",()=>{
  assert.equal(createVaultCommand(actor,{targetX:90,targetY:60}),null);
 });
 test("vault arc returns to ground and landing impact knocks back and staggers nearby organisms",()=>{
- const w=arena(),actor=w.agents[0],target=w.agents[1],cmd=createVaultCommand(actor,{targetX:50,targetY:60,tick:0,launchSpeed:1,verticalSpeed:2});
+ const w=arena(),actor=w.agents[0],target=w.agents[1],cmd=createVaultCommand(actor,{targetX:34,targetY:60,tick:0,launchSpeed:.5,verticalSpeed:2});
  applyCombatCommands(w,[cmd]);
  let landed=false;
  for(let i=0;i<100;i++){stepWorld(w,1,{reproduction:false,linearDamping:1,acceleration:1,braking:1});if(!w.agents[0].airborne&&w.agents[0].landingImpactResults){landed=true;break;}}
- assert.equal(landed,true);assert.ok(target.health<1);assert.ok(target.combatStun>0);assert.ok(Math.hypot(target.vx,target.vy)>0);
+ assert.equal(landed,true);assert.ok(w.agents[1].health<1);assert.ok(w.agents[1].combatStun>0);assert.ok(Math.hypot(w.agents[1].vx,w.agents[1].vy)>0);
  assert.equal(w.agents[0].vaultCooldown,100);
 });
 test("vault landing impact resolves only once",()=>{
  const w=arena(),actor=w.agents[0];actor.landingImpactPending=true;
  const first=stepWorld(w,1,{reproduction:false});const health=w.agents[1].health;
  stepWorld(w,1,{reproduction:false});
- assert.equal(w.agents[1].health,health);assert.equal(actor.landingImpactPending,false);
+ assert.equal(w.agents[1].health,health);assert.equal(w.agents[0].landingImpactPending,false);
 });
