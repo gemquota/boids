@@ -420,3 +420,12 @@ The renderer-free combat path now includes segment-addressed body sweeps and a b
 Latest verified workflow: https://github.com/gemquota/boids/actions/runs/50933992086, commit 77005cea3dd6086933631ce4fa298b9b25b285e6. node --check app.js, npm test (164/164) and npm run bench passed.
 
 Limits: the vault currently follows a bounded 2D horizontal path with a vertical arc over a flat ground plane. It does not yet test arbitrary terrain geometry or general obstacle clearance, and landing impacts are radial rather than a full body-segment collision response. There is no player attack/vault UI, no combat animation/VFX integration, no Moto g57 browser smoke test and no deployment. Vercel continues to report its build-rate limit independently of the passing GitHub Actions workflow.
+
+
+### Vault landing vertical-contact validation (2026-12-22)
+
+The landing-impact resolver now checks vertical separation as well as horizontal radius. A target is affected only when its vertical gap from the landing organism is within the sum of their collision radii (with a small positive minimum). This prevents a grounded landing pulse from damaging an organism that is clearly airborne above the contact envelope. Affected-result records include the measured vertical gap for diagnostics.
+
+Added regression tests for both rejected high-altitude targets and valid vertically overlapping targets. This is a bounded vertical-contact approximation, not a full 3D collision solver.
+
+Terrain limitation remains explicit: the environment exposes normalized ecological elevation, not a calibrated physical terrain-height surface. Vault arcs therefore still use a flat ground plane; no fabricated elevation-to-world-height conversion was introduced. Arbitrary terrain clearance, ledge traversal and segment-level landing collision remain outstanding. No browser or Moto g57 verification, and no deployment.
