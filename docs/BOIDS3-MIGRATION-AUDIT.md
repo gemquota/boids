@@ -436,3 +436,10 @@ Terrain limitation remains explicit: the environment exposes normalized ecologic
 Vault landings now retain the bounded radial impulse for nearby organisms while also resolving one validated segment-addressed impact against the nearest eligible centipede body. The existing segment-sweep command and host adapter perform the segment selection, geometry validation, accumulated segment damage and tail-autotomy threshold handling. The landing resolver shares a persistent per-world combat host state so command IDs remain deduplicated across retries. Non-centipede targets continue to receive only the radial landing effect.
 
 This is not a full 3D body collision solver: the segment hit is selected in the 2D articulated body projection after the target passes the vertical contact envelope. Arbitrary terrain height and obstacle clearance remain unsupported. Regression coverage verifies that a landing contact records damage on a real articulated segment. No Moto g57/browser verification or deployment.
+
+
+## Terrain-aware vault landing
+
+- Vault landing now samples the active habitat surface through an injected sampler. The current environment exposes water and moisture as ecological surface properties, not calibrated world-space elevation or collision geometry; no height conversion is invented.
+- Water landings apply a bounded 0.55 impact multiplier; damp land applies a small moisture-scaled reduction. Dry ground retains full impact. The landing result records the sampled surface and multiplier for inspection.
+- The browser runtime passes its existing habitat sampler into Core movement. This is a surface-response integration, not obstacle clearance or 3D terrain traversal; those remain blocked on a physical terrain-height/obstacle representation.
