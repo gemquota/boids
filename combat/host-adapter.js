@@ -158,6 +158,20 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       }
       // The predation lifecycle owns death, carcass and kill accounting.
       results.push({ status: "applied", type: command.type, kind: data.kind, damage });
+    } else if (command.type === "segment-sweep") {
+      if (!target || actor.kind !== "centipede" || target.kind !== "centipede" || !Number.isFinite(data.segmentIndex) || !Number.isFinite(data.segmentCount) || !Number.isFinite(data.impactX) || !Number.isFinite(data.impactY) || !Number.isFinite(data.reach) || !Number.isFinite(data.damage) || !data.direction || !Number.isFinite(data.direction.x) || !Number.isFinite(data.direction.y)) { results.push({ status: "invalid", command }); continue; }
+      const impact = locateBodyImpact(target, data.impactX, data.impactY);
+      const count = Math.min(Math.max(1, Math.floor(target.segments || 1)), impact.segmentCount);
+      const point = target.bodySegments?.[impact.segmentIndex];
+      const dx = finite(point?.x) - finite(actor.x), dy = finite(point?.y) - finite(actor.y), length = Math.hypot(dx, dy) || 1;
+      const directionLength = Math.hypot(data.direction.x, data.direction.y);
+      if ((actor.segmentSweepCooldown || 0) > 0 || impact.segmentIndex !== data.segmentIndex || count !== data.segmentCount || impact.distance > clamp(data.reach, 0, 40) || directionLength < 0.5 || (dx * data.direction.x + dy * data.direction.y) / (length * directionLength) < 0.55) { results.push({ status: "rejected", reason: "segment-sweep-validation", command }); continue; }
+      const index = impact.segmentIndex;
+      target.segmentDamage ||= [];
+      target.segmentDamage[index] = clamp(finite(target.segmentDamage[index]) + clamp(data.damage, 0, 0.35), 0, 1);
+      target.lastSegmentImpact = { index, damage: data.damage, tick: finite(world.tick), attackerId: actor.id };
+      actor.segmentSweepCooldown = 18;
+      results.push({ status: "applied", type: command.type, segmentIndex: index, segmentDamage: target.segmentDamage[index] });
     } else if (command.type === "tail-hook") {
       if (!target || target.kind !== "centipede" ||
           !Number.isFinite(data.damage) || !Number.isFinite(data.segmentIndex) ||
