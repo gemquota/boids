@@ -391,3 +391,17 @@ Added `tests/combat-special-attacks.test.mjs` for venom application, range/direc
 Latest workflow [50930954887](https://github.com/gemquota/boids/actions/runs/50930954887) passed `node --check app.js`, the full `npm test` suite, and `npm run bench`.
 
 Limitations: special attacks only trigger when the inherited trait object contains a positive `venom` or `pounce` value; this stage does not add those genes to the mutation/selection schema or expose player controls. The pounce stun is currently host state metadata and has not yet been wired into the Core movement integrator. There is no dedicated toxin/pounce rendering, no terrain-aware vault or seismic pulse yet, and no Moto g57 browser test. This remains an undeployed development branch.
+
+### Heritable special attacks and movement integration (2026-12-22)
+
+Follow-up to the live venom/pounce contact path:
+
+- Added `venom` and `pounce` to the heritable trait schema with bounded [0, 2] values. Fresh founders start at zero; offspring can acquire these traits through the existing mutation path, while inheritance preserves parental values and clamps them to the supported range.
+- Added venom and pounce to the population trait summary so their emergence can be inspected rather than remaining invisible state.
+- Wired `combatStun` into the core movement speed integrator. Stun now scales the actual speed ceiling and decays by simulation dt; it is no longer only a metadata field.
+- Kept lethal special-hit bookkeeping in the predation lifecycle. The host adapter applies damage and records the attacker but does not pre-mark the target dead, allowing the existing death, kill and carcass accounting path to run.
+- Added tests for trait inheritance/bounds, real movement slowdown and stun decay, and lethal special-hit death ownership.
+
+Latest test run: [50932948250](https://github.com/gemquota/boids/actions/runs/50932948250). Syntax check and full `npm test` passed; benchmark was still running when this audit note was written.
+
+Limitations: founders have zero venom/pounce by default, so the capabilities must emerge through offspring mutation or be supplied in a saved/edited trait set. The current AI only attempts these attacks at close contact. Pounce is not a long-range leap yet; no vault, seismic pulse, or targeted sweep has been integrated. No player attack controls, combat VFX, Moto g57 validation or deployment.
