@@ -225,3 +225,15 @@ test("reproductive age, courtship and gestation settings alter eligibility and p
  assert.ok(pregnant?.pregnancy,"short courtship permits conception");
  assert.ok(pregnant.pregnancy.remaining<=600&&pregnant.pregnancy.remaining>590,"gestation duration reaches the pregnancy timer");
 });
+
+test("venom and pounce are heritable, bounded combat traits",()=>{
+ const a={venom:1.2,pounce:.8},b={venom:.6,pounce:1.4};
+ const child=inheritTraits(a,b,()=>.1);
+ assert.equal(child.venom,1.2);
+ assert.equal(child.pounce,.8);
+ assert.ok(child.venom>=0&&child.venom<=2);
+ assert.ok(child.pounce>=0&&child.pounce<=2);
+ const fresh=createTraits(()=>.5);
+ assert.equal(fresh.venom,0);
+ assert.equal(fresh.pounce,0);
+});
