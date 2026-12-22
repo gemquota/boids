@@ -80,3 +80,14 @@ test("pounce stun slows the real movement integrator and decays",()=>{
  assert.ok(slow<fast);
  assert.equal(stunned.agents[0].combatStun,19);
 });
+
+test("special impacts leave lethal death accounting to predation",()=>{
+ const world=pair(),[actor,target]=world.agents;
+ target.health=.01;
+ const command=createSpecialAttackCommand(actor,target,{tick:world.tick,random:()=>0});
+ const result=applyCombatCommands(world,[command]);
+ assert.equal(result.results[0].status,"applied");
+ assert.equal(target.health,0);
+ assert.equal(target.dead,false);
+ assert.equal(target.lastAttacker,actor.id);
+});
