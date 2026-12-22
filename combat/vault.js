@@ -1,4 +1,6 @@
 import { createCombatCommand } from "./adapter-contract.js";
+import { createSegmentSweepCommand } from "./body-sweep.js";
+import { applyCombatCommands, createCombatHostState } from "./host-adapter.js";
 const finite=(v,f=0)=>Number.isFinite(v)?v:f;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,finite(v,a)));
 /** Request a short, deterministic vault toward a grounded target point. */
@@ -19,6 +21,7 @@ export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=
  if(!world||!actor||!actor.landingImpactPending)return [];
  actor.landingImpactPending=false;
  const affected=[];
+ let segmentImpactApplied=false;
  for(const target of world.agents||[]){
   if(target===actor||target.dead)continue;
   const dx=target.x-actor.x,dy=target.y-actor.y,distance=Math.hypot(dx,dy);
@@ -34,7 +37,16 @@ export function resolveVaultLanding(world,actor,{radius=18,damage=.08,knockback=
   target.injury=clamp(finite(target.injury)+clamp(damage,0,.25)*scale*.8,0,1);
   target.lastAttacker=actor.id;
   target.lastDamage=clamp(damage,0,.25)*scale;
-  affected.push({targetId:target.id,damage:target.lastDamage,knockback:force,verticalGap});
+  let segmentImpact=null;
+  if(!segmentImpactApplied&&target.kind==="centipede"&&Array.isArray(target.bodySegments)&&target.bodySegments.length>1&&actor.kind==="centipede"){
+   const command=createSegmentSweepCommand(actor,target,{tick:finite(world.tick),damage:clamp(target.lastDamage*.9,.01,.25),reach:clamp(radius,1,40)});
+   if(command){
+    world.combatHostState ||= createCombatHostState();
+    const result=applyCombatCommands(world,[command],world.combatHostState).results[0];
+    if(result?.status==="applied"){segmentImpact={segmentIndex:result.segmentIndex,segmentDamage:result.segmentDamage,severed:result.severed||0};segmentImpactApplied=true;}
+   }
+  }
+  affected.push({targetId:target.id,damage:target.lastDamage,knockback:force,verticalGap,segmentImpact});
  }
  return affected;
 }
