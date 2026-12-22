@@ -405,3 +405,18 @@ Follow-up to the live venom/pounce contact path:
 Latest test run: [50932948250](https://github.com/gemquota/boids/actions/runs/50932948250). Syntax check and full `npm test` passed; benchmark was still running when this audit note was written.
 
 Limitations: founders have zero venom/pounce by default, so the capabilities must emerge through offspring mutation or be supplied in a saved/edited trait set. The current AI only attempts these attacks at close contact. Pounce is not a long-range leap yet; no vault, seismic pulse, or targeted sweep has been integrated. No player attack controls, combat VFX, Moto g57 validation or deployment.
+
+
+### Segment sweeps, autotomy and vaulting (2026-12-22)
+
+The renderer-free combat path now includes segment-addressed body sweeps and a bounded aerial vault:
+
+- combat/body-sweep.js selects the nearest articulated body segment and emits a directional sweep command. The host recomputes impact geometry, segment index/count, reach and strike direction before applying damage.
+- Segment damage accumulates independently. Repeated damage to a posterior tail segment can trigger severCentipedeTail; detached tissue becomes a normal world.meatChunks item and the existing regrowth state is created.
+- combat/vault.js creates bounded vault commands and resolves radial landing impacts. The host validates launch direction, speed, vertical impulse and travel distance. Core simulation advances vertical position/velocity, follows a deterministic horizontal vault trajectory, lands on the ground plane and applies knockback, stagger and bounded damage to nearby organisms.
+- Pounce-capable centipedes with a visible centipede target can autonomously initiate a vault before contact. This is AI-triggered, not a player ability.
+- Vault cooldowns decay on simulation time. Landing effects are consumed once.
+
+Latest verified workflow: https://github.com/gemquota/boids/actions/runs/50933992086, commit 77005cea3dd6086933631ce4fa298b9b25b285e6. node --check app.js, npm test (164/164) and npm run bench passed.
+
+Limits: the vault currently follows a bounded 2D horizontal path with a vertical arc over a flat ground plane. It does not yet test arbitrary terrain geometry or general obstacle clearance, and landing impacts are radial rather than a full body-segment collision response. There is no player attack/vault UI, no combat animation/VFX integration, no Moto g57 browser smoke test and no deployment. Vercel continues to report its build-rate limit independently of the passing GitHub Actions workflow.
