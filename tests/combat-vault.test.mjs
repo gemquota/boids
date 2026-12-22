@@ -17,7 +17,7 @@ test("vault arc returns to ground and landing impact knocks back and staggers ne
  const w=arena(),actor=w.agents[0],target=w.agents[1],cmd=createVaultCommand(actor,{targetX:34,targetY:60,tick:0,launchSpeed:.5,verticalSpeed:2});
  applyCombatCommands(w,[cmd]);
  let landed=false;
- for(let i=0;i<100;i++){stepWorld(w,1,{reproduction:false,linearDamping:1,acceleration:1,braking:1});if(!w.agents[0].airborne&&w.agents[0].landingImpactResults){landed=true;break;}}
+ for(let i=0;i<100;i++){stepWorld(w,1,{reproduction:false,linearDamping:1,acceleration:1,braking:1,behaviour:()=>({stop:true})});if(!w.agents[0].airborne&&w.agents[0].landingImpactResults){landed=true;break;}}
  assert.equal(landed,true);assert.ok(w.agents[1].health<1);assert.ok(w.agents[1].combatStun>0);assert.ok(Math.hypot(w.agents[1].vx,w.agents[1].vy)>0);
  assert.equal(w.agents[0].vaultCooldown,100);
 });
