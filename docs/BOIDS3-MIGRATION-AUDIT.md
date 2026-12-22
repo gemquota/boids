@@ -376,3 +376,18 @@ Added tests for tail-hook geometry and host-side idempotence, live rider anchori
 Latest verified GitHub workflow: run 50928319821, commit bc865f7a267f55e90a2c144febc3e8a4490dacea. Syntax check passed; npm test passed 148/148; npm run bench passed.
 
 Remaining integration limits: grapple start is AI-triggered only from qualifying predation contacts; there is no player-controlled attack input in this ecology build. Mutual-roll and jaw-latch state transitions are extracted and host-linked but do not yet have equivalent live physics/timing. Edge scraping is a bounded-world interaction, not a general terrain-obstacle solver. No Moto g57 browser smoke test or device performance profile has been performed. This branch remains undeployed.
+
+### Live special attacks: venom and pounce (2026-12-22)
+
+Added `combat/special-attacks.js` as a renderer-free special-attack selector and toxin lifecycle. It is connected to the live centipede-on-centipede predation contact path:
+
+- Venom-capable attackers can trigger a validated close-range venom bite. The host applies bounded immediate damage and stores a capped toxin effect on the target. Toxin damage advances on simulation ticks and expires by remaining duration.
+- Pounce-capable attackers can trigger a close-range pounce impact. The host validates range and attack direction, then applies bounded forward momentum to the attacker and knockback/stun metadata to the target.
+- Special attack cooldowns are tracked on the live organism. Command IDs are stable for a given tick/attacker/target/move, and the host adapter rejects stale, distant, misdirected, unsupported or duplicate commands.
+- The ordinary predation strike remains the baseline hit. Special attacks are additional trait-gated effects, not a replacement for ordinary damage. Existing tail-hook validation remains separate.
+
+Added `tests/combat-special-attacks.test.mjs` for venom application, range/direction rejection, toxin expiry, pounce momentum and command idempotence.
+
+Latest workflow [50930954887](https://github.com/gemquota/boids/actions/runs/50930954887) passed `node --check app.js`, the full `npm test` suite, and `npm run bench`.
+
+Limitations: special attacks only trigger when the inherited trait object contains a positive `venom` or `pounce` value; this stage does not add those genes to the mutation/selection schema or expose player controls. The pounce stun is currently host state metadata and has not yet been wired into the Core movement integrator. There is no dedicated toxin/pounce rendering, no terrain-aware vault or seismic pulse yet, and no Moto g57 browser test. This remains an undeployed development branch.
