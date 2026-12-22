@@ -88,6 +88,6 @@ test("special impacts leave lethal death accounting to predation",()=>{
  const result=applyCombatCommands(world,[command]);
  assert.equal(result.results[0].status,"applied");
  assert.equal(target.health,0);
- assert.equal(target.dead,false);
+ assert.equal(!!target.dead,false);
  assert.equal(target.lastAttacker,actor.id);
 });
