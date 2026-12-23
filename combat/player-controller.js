@@ -7,7 +7,7 @@ import { createVaultCommand } from "./vault.js";
 import { createTailHookCommand } from "./tail-hook.js";
 import { createSpecialAttackCommand } from "./special-attacks.js";
 import {
-  createGrappleState, startBackMount, struggleAgainstMount, advanceMountedAttack, releaseBackMount,
+  createGrappleState, startBackMount, struggleAgainstMount, advanceMountedAttack, releaseBackMount,\n  recordMountedVictimThrash, applyMountWallScrape,
   startMutualRoll, wrenchMutualRoll, startJawLatch, wrenchJawLatch,
   resolveGrappleDash
 } from "./grappling.js";
@@ -202,6 +202,40 @@ export function advancePlayerCombat(world, dt = 1) {
     const mount = rider.combatRiding && world.agents.find(a => key(a.id) === key(rider.combatRiding.victimId));
     if (!mount || mount.dead || mount.combatMount?.riderId == null) continue;
     mount.combatMount.latchTimer = Math.max(0, (mount.combatMount.latchTimer || 0) - dt);
+    // Real heading reversals build escape progress; repeated turns are more
+    // effective than a single smooth arc, matching the arena thrash mechanic.
+    const thrashState = liveGrappleState(world);
+    const mountRecord = thrashState.mounts[key(mount.id)];
+    if (mountRecord) {
+      mountRecord.prevHeading = Number.isFinite(mount.combatMount.prevHeading)
+        ? mount.combatMount.prevHeading : (Number.isFinite(mount.heading) ? mount.heading : 0);
+      const thrash = recordMountedVictimThrash(thrashState, mount.id,
+        Number.isFinite(mount.heading) ? mount.heading : 0);
+      const nextMount = thrash.state.mounts[key(mount.id)];
+      if (nextMount) {
+        mount.combatMount.prevHeading = nextMount.prevHeading;
+        mount.combatMount.shakeProgress = nextMount.shakeProgress;
+        mount.combatMount.turnFlips = nextMount.turnFlips;
+      }
+      if (thrash.shakeProgress >= 100) {
+        const released = releaseBackMount(thrash.state, mount.id, true);
+        applyGrappleResult(world, { ...released, status: "escaped" }, mount, "mounted-thrash");
+        continue;
+      }
+    }
+    // A mounted victim can scrape the rider against the arena boundary.
+    mount.mountWallScrapeCooldown = Math.max(0, (mount.mountWallScrapeCooldown || 0) - dt);
+    const edge = Math.min(mount.x, mount.y, world.width - mount.x, world.height - mount.y);
+    if (edge < Math.max(5, (mount.radius || 3) * 1.5) && mount.mountWallScrapeCooldown <= 0) {
+      const scrapeState = liveGrappleState(world);
+      const scrape = applyMountWallScrape(scrapeState, mount.id, {
+        attackPower: mount.traits?.attack || 1, damageScale: 0.01, cooldownReady: true
+      });
+      mount.mountWallScrapeCooldown = 32;
+      if (scrape.state.mounts[key(mount.id)]) mount.combatMount.shakeProgress = scrape.state.mounts[key(mount.id)].shakeProgress;
+      if (scrape.commands.length) applyGrappleResult(world, scrape, mount, "wall-scrape");
+      if (scrape.status === "escaped") continue;
+    }
     rider.grapplePhaseTick = (rider.grapplePhaseTick || 0) + dt;
     if (rider.grapplePhaseTick >= 24) {
       rider.grapplePhaseTick %= 24;
