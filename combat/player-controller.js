@@ -7,7 +7,8 @@ import { createVaultCommand } from "./vault.js";
 import { createTailHookCommand } from "./tail-hook.js";
 import { createSpecialAttackCommand } from "./special-attacks.js";
 import {
-  createGrappleState, startBackMount, struggleAgainstMount, advanceMountedAttack, releaseBackMount,\n  recordMountedVictimThrash, applyMountWallScrape,
+  createGrappleState, startBackMount, struggleAgainstMount, advanceMountedAttack, releaseBackMount,
+  recordMountedVictimThrash, applyMountWallScrape,
   startMutualRoll, wrenchMutualRoll, startJawLatch, wrenchJawLatch,
   resolveGrappleDash
 } from "./grappling.js";
