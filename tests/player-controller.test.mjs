@@ -190,7 +190,7 @@ test("explicit player target lock is honoured and never silently retargets", () 
   assert.equal(setPlayerTarget(world, 1, 2), true);
   world.agents[1].x = 220;
   const attack = issuePlayerCombatAction(world, 1, "primary");
-  assert.equal(attack.status, "no-target");
+  assert.equal(attack.status, "target-out-of-range");
   assert.equal(world.agents[0].lockedTargetId, 2);
   assert.equal(setPlayerTarget(world, 1, 3), true);
   const retarget = issuePlayerCombatAction(world, 1, "primary");
