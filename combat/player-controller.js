@@ -229,7 +229,7 @@ export function advancePlayerCombat(world, dt = 1) {
     if (edge < Math.max(5, (mount.radius || 3) * 1.5) && mount.mountWallScrapeCooldown <= 0) {
       const scrapeState = liveGrappleState(world);
       const scrape = applyMountWallScrape(scrapeState, mount.id, {
-        attackPower: mount.traits?.attack || 1, damageScale: 0.01, cooldownReady: true
+        attackPower: mount.traits?.attack || 1, damageScale: 0.001, cooldownReady: true
       });
       mount.mountWallScrapeCooldown = 32;
       if (scrape.state.mounts[key(mount.id)]) mount.combatMount.shakeProgress = scrape.state.mounts[key(mount.id)].shakeProgress;
