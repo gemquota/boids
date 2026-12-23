@@ -199,6 +199,7 @@ export function advancePlayerCombat(world, dt = 1) {
       world.playerCombatStates[key(actor.id)] = next;
       advanced++;
     }
+    actor.aiClinchThink = Math.max(0, (actor.aiClinchThink || 0) - dt);
     if (actor.attackAnim) {
       actor.attackAnim.remaining = Math.max(0, (actor.attackAnim.remaining || 0) - dt);
       actor.attackAnim.active = actor.attackAnim.remaining > 0;
@@ -281,9 +282,21 @@ export function advancePlayerCombat(world, dt = 1) {
     const partner = world.agents.find(a => key(a.id) === key(link.partnerId));
     if (!partner || handled.has(key(actor.id)) || handled.has(key(partner.id))) continue;
     handled.add(key(actor.id)); handled.add(key(partner.id));
-    const duration = actor.combatRoll
-      ? Math.max(0, (link.duration || 56) - dt)
-      : Math.max(0, (link.duration || 56) - dt);
+    // An AI-controlled participant actively works leverage instead of
+    // waiting passively for the contest timer to expire.
+    const aiFighter = [actor, partner].filter(item => !item.playerControlled && !item.dead)
+      .sort((a, b) => ((b.traits?.attack || 1) + (b.traits?.maneuverability || 1)) -
+        ((a.traits?.attack || 1) + (a.traits?.maneuverability || 1)))[0];
+    if (aiFighter && aiFighter.aiClinchThink <= 0) {
+      aiFighter.aiClinchThink = 16;
+      const grappleState = liveGrappleState(world);
+      const kind = actor.combatJawLatch ? "jaw" : "roll";
+      const wrench = kind === "jaw"
+        ? wrenchJawLatch(grappleState, aiFighter.id, { attackPower: aiFighter.traits?.attack || 1, damageScale: 0.002 })
+        : wrenchMutualRoll(grappleState, aiFighter.id, { attackPower: aiFighter.traits?.attack || 1, damageScale: 0.002 });
+      applyGrappleResult(world, wrench, aiFighter, "ai-clinch-wrench");
+    }
+    const duration = Math.max(0, (link.duration || 56) - dt);
     actor.combatRoll && (actor.combatRoll.duration = duration);
     partner.combatRoll && (partner.combatRoll.duration = duration);
     actor.combatJawLatch && (actor.combatJawLatch.duration = duration);
