@@ -176,7 +176,7 @@ test("mounted victim can scrape a rider free against the field boundary", () => 
   rider.traits.carnivory = .5;
   issuePlayerCombatAction(world, 1, "grapple");
   victim.x = 1;
-  advancePlayerCombat(world, 66);
+  for (let tick = 0; tick < 66; tick++) advancePlayerCombat(world, 1);
   assert.equal(rider.combatRiding, undefined);
   assert.equal(victim.combatMount, undefined);
   assert.ok(rider.health > .8);
