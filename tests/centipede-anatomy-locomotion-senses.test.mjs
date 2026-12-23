@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { metachronalLegPose, centipedeAppendageGeometry, applyCentipedeFootTraction } from "../organisms/centipede-anatomy.js";
-import { advanceGroundedFoot, buildGroundedLegTargets } from "../organisms/centipede-locomotion.js";
+import { advanceGroundedFoot, buildGroundedLegTargets, groundedLegRenderSegments } from "../organisms/centipede-locomotion.js";
 import { sampleCentipedeAntennae, centipedeAntennaReflex } from "../organisms/centipede-senses.js";
 import { neuralSenseVector } from "../organisms/senses.js";
 
@@ -92,4 +92,20 @@ test("stance traction ignores water and keeps independent anchors for paired leg
   assert.equal(second.contacts, 0);
   assert.equal(Object.keys(agent.footAnchors).length, 0);
   assert.ok(pairedCount > 0);
+});
+
+
+test("render geometry uses sampled planted feet and rejects malformed targets", () => {
+  const feet = buildGroundedLegTargets({
+    segments: [{ x: 5, y: 6, angle: 0, radius: 2 }, { x: 2, y: 6, angle: 0, radius: 2 }],
+    tick: 3, sampleTerrain: () => ({ height: 4, traction: 0.9, material: "rock" })
+  });
+  const agent = { dead: false, groundedFeet: feet };
+  const render = groundedLegRenderSegments(agent);
+  assert.equal(render.length, 4);
+  assert.ok(render.every(leg => leg.material === "rock" && Number.isFinite(leg.height)));
+  assert.deepEqual(render[0].foot, { x: feet[0].x, y: feet[0].y });
+  agent.groundedFeet.push({ x: NaN, y: 0, z: 0, hip: {}, knee: {} });
+  assert.equal(groundedLegRenderSegments(agent).length, 4);
+  assert.deepEqual(groundedLegRenderSegments({ dead: true, groundedFeet: feet }), []);
 });
