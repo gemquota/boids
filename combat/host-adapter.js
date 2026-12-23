@@ -61,7 +61,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       const link = command.type === "mutual-roll-start" ? "combatRoll" : "combatJawLatch";
       const record = command.type === "mutual-roll-start"
         ? { partnerId: target.id, duration: clamp(data.duration, 1, 600), leverage: clamp(data.leverage, 0, 100), direction: data.direction || { x: 1, y: 0 } }
-        : { partnerId: target.id, leverage: clamp(data.leverage, 0, 100) };
+        : { partnerId: target.id, leverage: clamp(data.leverage, 0, 100), duration: 56 };
       actor[link] = record;
       target[link] = { ...record, partnerId: actor.id };
       actor.grappling = target.id;
