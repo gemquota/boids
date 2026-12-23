@@ -31,6 +31,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out legacy site
         uses: actions/checkout@v4
@@ -88,13 +91,6 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
-  deploy:
-    needs: build
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
       - name: Deploy Pages artifact
         id: deployment
         uses: actions/deploy-pages@v4
