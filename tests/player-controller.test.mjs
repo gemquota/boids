@@ -98,3 +98,46 @@ test("player grapple establishes reciprocal live back-mount state", () => {
   assert.equal(attacker.combatRiding.victimId, victim.id);
   assert.equal(victim.combatMount.riderId, attacker.id);
 });
+
+test("player mutual roll persists leverage across wrench inputs", () => {
+  const world = makeWorld();
+  const start = issuePlayerCombatAction(world, 1, "roll");
+  assert.equal(start.status, "started");
+  assert.equal(world.agents[0].combatRoll.partnerId, 2);
+  assert.equal(world.agents[1].combatRoll.partnerId, 1);
+  const wrench = issuePlayerCombatAction(world, 1, "wrench");
+  assert.equal(wrench.status, "wrenched");
+  assert.equal(world.agents[0].combatRoll.leverage, 68);
+  assert.equal(world.agents[1].combatRoll.leverage, 68);
+  assert.ok(world.agents[1].health > .8);
+});
+
+test("player jaw latch persists leverage and supports a decisive reversal", () => {
+  const world = makeWorld();
+  const start = issuePlayerCombatAction(world, 1, "jaw");
+  assert.equal(start.status, "started");
+  assert.ok(world.agents[0].combatJawLatch);
+  const first = issuePlayerCombatAction(world, 1, "wrench");
+  assert.equal(first.status, "wrenched");
+  assert.equal(world.agents[0].combatJawLatch.leverage, 69);
+  issuePlayerCombatAction(world, 1, "wrench");
+  issuePlayerCombatAction(world, 1, "wrench");
+  const finish = issuePlayerCombatAction(world, 1, "grapple-dash");
+  assert.equal(finish.status, "reversal-mount");
+  assert.equal(world.agents[0].combatRiding.victimId, 2);
+  assert.equal(world.agents[1].combatMount.riderId, 1);
+  assert.equal(world.agents[0].combatJawLatch, undefined);
+});
+
+test("mounted victim can struggle free through host-applied release commands", () => {
+  const world = makeWorld();
+  world.agents[0].segments = 3;
+  world.agents[0].traits.aggression = .8;
+  world.agents[0].traits.carnivory = .5;
+  issuePlayerCombatAction(world, 1, "grapple");
+  const escape = issuePlayerCombatAction(world, 2, "struggle");
+  assert.equal(escape.status, "escaped");
+  assert.equal(world.agents[0].combatRiding, undefined);
+  assert.equal(world.agents[1].combatMount, undefined);
+  assert.ok(world.agents[0].health > .8);
+});
