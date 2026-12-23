@@ -487,3 +487,8 @@ The first player-facing combat loop is now connected to the same Boids field and
 Regression coverage was added for player attack damage and hit-location recording, parry/dash state application, movement-intent normalization, defensive timer progression, successful riposte unlock, parry cancellation and dash evasion.
 
 **Boundary:** this is the first playable input slice, not full Centi parity. Player movement is four-directional steering; target selection is nearest-centipede rather than manual lock-on. Mutual-roll/jaw-latch controls, mounted struggle/escape, tail-hook aiming, autotomy trigger controls, full arena round flow and rendered clinch animation timing remain incomplete. AI grappling/special attacks remain on their existing paths. No Moto g57 browser smoke test has been performed. GitHub CI and Pages deployment are being checked separately; a green test run is not a device verification or a deployment.
+
+
+### Clinch-control verification checkpoint (2026-12-24)
+
+GitHub Actions run 51415199288 passed on commit 5c2f9912: syntax check, all 182 Node tests (182 passed, 0 failed), and benchmark. The subsequent branch-head changes are documentation-only. This verifies the current player clinch controller implementation at source/test level; it does not substitute for a browser session, mobile device test or successful Pages deployment.
