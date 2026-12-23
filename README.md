@@ -20,6 +20,7 @@ Open [index.html](index.html) in a modern browser. No build step, package manage
 
 - 500-agent seeded starting field, adjustable population and live flocking parameters
 - 64-segment centipede growth governed by nutrition, physical condition, inherited growth efficiency, metabolism and developmental age
+- Metachronal paired-leg gait, terrain-sampled foot placement, planted stance traction and rendered hip/knee/foot articulation
 - Three-stage inherited morphology trees with 216 evolved branch/form combinations and lazy-loaded segment artwork
 - separation, alignment, cohesion, toroidal movement, energy use, ageing, and bounded population growth
 - two-parent trait inheritance with mutation and selection-weighted parent choice
