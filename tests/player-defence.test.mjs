@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { updateCombat } from "../organisms/predation.js";
+import { issuePlayerCombatAction } from "../combat/player-controller.js";
+import { previewPrimaryMove } from "../combat/engine.js";
 
 function makeWorld(defence) {
   return {
@@ -18,12 +20,14 @@ function makeWorld(defence) {
 }
 
 test("an active player parry cancels a live predation strike and stuns the attacker", () => {
-  const world = makeWorld({ parryFrames: 12 });
+  const world = makeWorld();
+  issuePlayerCombatAction(world, 2, "parry");
   updateCombat(world, 1, { random: () => .99 });
   assert.equal(world.agents[1].health, 1);
   assert.equal(world.agents[1].parryFrames, 0);
   assert.ok(world.agents[0].combatStun > 0);
   assert.equal(world.combatEvents.at(-1).type, "PARRY");
+  assert.equal(previewPrimaryMove(world.playerCombatStates["2"]).variant, "riposte");
 });
 
 test("dash invulnerability makes live predation miss without damage", () => {
