@@ -65,9 +65,6 @@ export function advancePlayerCombat(world, dt = 1) {
       actor.attackAnim.active = actor.attackAnim.remaining > 0;
       if (!actor.attackAnim.active) actor.attackAnim = null;
     }
-    actor.parryFrames = Math.max(0, (actor.parryFrames || 0) - dt);
-    actor.combatInvulnerability = Math.max(0, (actor.combatInvulnerability || 0) - dt);
-    actor.combatStun = Math.max(0, (actor.combatStun || 0) - dt);
     advanced++;
   }
   return advanced;
