@@ -122,7 +122,7 @@ export function applyCentipedeFootTraction(agent, tick = 0, dt = 1, terrainAt = 
   }
   const anatomy = centipedeAppendageGeometry(agent, tick);
   let fx = 0, fy = 0, torque = 0, contacts = 0;
-  if (drawLegs) for (const leg of anatomy.legs) {
+  for (const leg of anatomy.legs) {
     const key = leg.segment * 4 + (leg.pair || 0) * 2 + (leg.side > 0 ? 1 : 0);
     if (!leg.stance) { delete anchors[key]; continue; }
     const tip = leg.points[3], c = Math.cos(leg.angle), s = Math.sin(leg.angle);
@@ -173,7 +173,7 @@ export function drawCentipedeAppendages(ctx, agent, { tick = 0, radius = 2, dead
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  for (const leg of anatomy.legs) {
+  if (drawLegs) for (const leg of anatomy.legs) {
     ctx.save();
     ctx.translate(leg.x, leg.y);
     ctx.rotate(leg.angle);
