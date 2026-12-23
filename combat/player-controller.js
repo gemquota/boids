@@ -37,7 +37,7 @@ export function issuePlayerCombatAction(world, actorId, action, options = {}) {
   world.combatHostState ||= createCombatHostState();
   let state = createCombatState(world.playerCombatStates[key(actor.id)] || {});
   syncFlags(state, actor);
-  const target = targetFor(world, actor, action === "dash" ? 140 : action === "primary" ? 18 : 58);
+  const target = targetFor(world, actor, action === "dash" ? 140 : action === "primary" ? 12 : 58);
   let result;
   if (action === "primary") result = requestPrimaryAttack(state, actor.id, target?.id ?? null, options);
   else if (action === "parry") result = requestParry(state, actor.id, target?.id ?? null);
