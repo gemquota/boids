@@ -7,7 +7,7 @@ import { createVaultCommand } from "./vault.js";
 import { createTailHookCommand } from "./tail-hook.js";
 import { createSpecialAttackCommand } from "./special-attacks.js";
 import {
-  createGrappleState, startBackMount, struggleAgainstMount,
+  createGrappleState, startBackMount, struggleAgainstMount, advanceMountedAttack, releaseBackMount,
   startMutualRoll, wrenchMutualRoll, startJawLatch, wrenchJawLatch,
   resolveGrappleDash
 } from "./grappling.js";
@@ -177,22 +177,80 @@ export function issuePlayerCombatAction(world, actorId, action, options = {}) {
   return { status: applied?.status === "applied" ? result.status : applied?.status || "rejected", command: result.command, applied, state: result.state };
 }
 
-/** Advance player action windows on the same simulation clock as the field. */
+/** Advance player windows and autonomous clinch phases on the simulation clock. */
 export function advancePlayerCombat(world, dt = 1) {
-  if (!world?.agents || !world.playerCombatStates) return 0;
+  if (!world?.agents) return 0;
   let advanced = 0;
   for (const actor of world.agents) {
-    const state = world.playerCombatStates[key(actor.id)];
-    if (!state) continue;
-    const next = advanceCombatState(state, dt);
-    syncFlags(next, actor);
-    world.playerCombatStates[key(actor.id)] = next;
+    const state = world.playerCombatStates?.[key(actor.id)];
+    if (state) {
+      const next = advanceCombatState(state, dt);
+      syncFlags(next, actor);
+      world.playerCombatStates[key(actor.id)] = next;
+      advanced++;
+    }
     if (actor.attackAnim) {
       actor.attackAnim.remaining = Math.max(0, (actor.attackAnim.remaining || 0) - dt);
       actor.attackAnim.active = actor.attackAnim.remaining > 0;
       if (!actor.attackAnim.active) actor.attackAnim = null;
     }
-    advanced++;
+  }
+
+  // A mount now progresses without requiring the player to hammer GRAPPLE.
+  // Only the rider advances the paired state, preventing duplicate damage.
+  for (const rider of world.agents) {
+    const mount = rider.combatRiding && world.agents.find(a => key(a.id) === key(rider.combatRiding.victimId));
+    if (!mount || mount.dead || mount.combatMount?.riderId == null) continue;
+    mount.combatMount.latchTimer = Math.max(0, (mount.combatMount.latchTimer || 0) - dt);
+    rider.grapplePhaseTick = (rider.grapplePhaseTick || 0) + dt;
+    if (rider.grapplePhaseTick >= 24) {
+      rider.grapplePhaseTick %= 24;
+      const state = liveGrappleState(world);
+      const result = advanceMountedAttack(state, rider.id, {
+        attackPower: rider.traits?.attack || 1, damageScale: 0.01
+      });
+      applyGrappleResult(world, result, rider, "auto-mount");
+      if (mount.combatMount && result.state.mounts[key(mount.id)]) {
+        const next = result.state.mounts[key(mount.id)];
+        Object.assign(mount.combatMount, {
+          phase: next.phase, latchTimer: next.latchTimer,
+          coilProgress: next.coilProgress, biteDepth: next.biteDepth,
+          shakeProgress: next.shakeProgress, biteTick: next.biteTick
+        });
+      }
+    }
+    if (mount.combatMount?.latchTimer <= 0) {
+      const released = releaseBackMount(liveGrappleState(world), mount.id, true);
+      applyGrappleResult(world, { ...released, status: "released" }, rider, "mount-timeout");
+    }
+  }
+
+  // Rolls and jaw locks are bounded contests. If nobody resolves them, the
+  // initiator gets a deterministic throw/break attempt when the window ends.
+  const handled = new Set();
+  for (const actor of world.agents) {
+    const link = actor.combatRoll || actor.combatJawLatch;
+    if (!link) continue;
+    const partner = world.agents.find(a => key(a.id) === key(link.partnerId));
+    if (!partner || handled.has(key(actor.id)) || handled.has(key(partner.id))) continue;
+    handled.add(key(actor.id)); handled.add(key(partner.id));
+    const duration = actor.combatRoll
+      ? Math.max(0, (link.duration || 56) - dt)
+      : Math.max(0, (link.duration || 56) - dt);
+    actor.combatRoll && (actor.combatRoll.duration = duration);
+    partner.combatRoll && (partner.combatRoll.duration = duration);
+    actor.combatJawLatch && (actor.combatJawLatch.duration = duration);
+    partner.combatJawLatch && (partner.combatJawLatch.duration = duration);
+    if (duration <= 0) {
+      const state = liveGrappleState(world);
+      const kind = actor.combatJawLatch ? "jaw" : "roll";
+      const initiator = String(actor.id) < String(partner.id) ? actor : partner;
+      const result = resolveGrappleDash(state, initiator.id, {
+        heading: Number.isFinite(initiator.heading) ? initiator.heading : 0,
+        attackPower: initiator.traits?.attack || 1, damageScale: 0.01, kind
+      });
+      applyGrappleResult(world, result, initiator, "auto-clinch-resolve");
+    }
   }
   return advanced;
 }
