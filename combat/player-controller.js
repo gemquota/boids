@@ -17,6 +17,14 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(v
 const key = value => String(value);
 
 function targetFor(world, actor, range = Infinity) {
+  if (actor.lockedTargetId != null) {
+    const locked = world.agents.find(candidate => key(candidate.id) === key(actor.lockedTargetId));
+    if (!locked || locked === actor || locked.dead || locked.kind !== "centipede") {
+      actor.lockedTargetId = null;
+    } else {
+      return Math.hypot(locked.x - actor.x, locked.y - actor.y) <= range ? locked : null;
+    }
+  }
   return world.agents
     .filter(candidate => candidate !== actor && !candidate.dead && candidate.kind === "centipede")
     .map(candidate => ({ candidate, distance: Math.hypot(candidate.x - actor.x, candidate.y - actor.y) }))
@@ -298,5 +306,17 @@ export function setPlayerMovementIntent(actor, x = 0, y = 0) {
   actor.playerInput = length > 0.001
     ? { x: clamp(x / length, -1, 1), y: clamp(y / length, -1, 1) }
     : { x: 0, y: 0 };
+  return true;
+}
+
+
+/** Lock a player-controlled centipede onto one explicit living opponent. */
+export function setPlayerTarget(world, actorId, targetId = null) {
+  const actor = world?.agents?.find(item => key(item.id) === key(actorId));
+  if (!actor || actor.dead || actor.kind !== "centipede") return false;
+  if (targetId == null) { actor.lockedTargetId = null; return true; }
+  const target = world.agents.find(item => key(item.id) === key(targetId));
+  if (!target || target === actor || target.dead || target.kind !== "centipede") return false;
+  actor.lockedTargetId = target.id;
   return true;
 }
