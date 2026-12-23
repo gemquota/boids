@@ -9,6 +9,21 @@ import { createVaultCommand } from "../combat/vault.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
+function resolvePlayerDefence(attacker,defender,world){
+ if((defender.parryFrames||0)>0){
+  defender.parryFrames=0;
+  attacker.combatStun=Math.max(attacker.combatStun||0,26);
+  defender.parrySuccesses=(defender.parrySuccesses||0)+1;
+  world.combatEvents.push({type:"PARRY",tick:world.tick,actorId:defender.id,targetId:attacker.id});
+  return "parry";
+ }
+ if((defender.combatInvulnerability||0)>0){
+  defender.dodgeSuccesses=(defender.dodgeSuccesses||0)+1;
+  world.combatEvents.push({type:"DODGE",tick:world.tick,actorId:defender.id,targetId:attacker.id});
+  return "dodge";
+ }
+ return null;
+}
 export function updateCombat(world,dt=1,parameters={}){
  const {random=Math.random,collisionRestitution=.42,injuryRecoveryRate=.0016,meatBiteRate=.018,meatEnergyEfficiency=.8,meatDecayRate=.000025,meatLifetime=900,starvationThreshold=.16,starvationTailInterval=34,tailEnergyYield=.8,attackCooldownMultiplier=1,energyReserve=2.8,collisionFriction=.32,impactDamageThreshold=.10}=parameters;
  const agents=world.agents,byId=new Map(agents.map(a=>[a.id,a])),events=world.combatEvents||(world.combatEvents=[]);
@@ -59,8 +74,8 @@ export function updateCombat(world,dt=1,parameters={}){
    if(rel<0){const invMass=1/ma+1/mb,impulse=-(1+collisionRestitution)*rel/invMass;a.vx-=impulse*nx/ma;a.vy-=impulse*ny/ma;b.vx+=impulse*nx/mb;b.vy+=impulse*ny/mb;const tx=-ny,ty=nx,tangent=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty,friction=clamp(-tangent/invMass,-impulse*collisionFriction,impulse*collisionFriction);a.vx-=friction*tx/ma;a.vy-=friction*ty/ma;b.vx+=friction*tx/mb;b.vy+=friction*ty/mb}
    const ta=a.traits||{},tb=b.traits||{},aTarget=(a.senses||[]).some(s=>s.visible&&s.targetId===b.id),bTarget=(b.senses||[]).some(s=>s.visible&&s.targetId===a.id);
    const aAgg=ta.aggression||0,bAgg=tb.aggression||0;
-   if((aTarget||aBodyContact)&&a.attackCooldown<=0&&!b.dead&&(ta.carnivory||0)>.18){strike(a,b,random,1,world.tick,world);const specialA=createSpecialAttackCommand(a,b,{tick:world.tick,random});if(specialA)applyCombatCommands(world,[specialA],mountHost);const severed=damageBody(b,a,b.lastDamage||0,world,impactDamageThreshold);if(severed)markSevered(world,b,severed,world.tick);const sweep=createSegmentSweepCommand(a,b,{tick:world.tick,damage:clamp((a.lastDamage||0)*.45,.025,.16),reach:radius(a)+radius(b)*.72});if(sweep)applyCombatCommands(world,[sweep],mountHost);a.attackCooldown=attackCooldownMultiplier/Math.max(.2,ta.attackSpeed||1);tryMount(a,b);hits++}
-   if((bTarget||bBodyContact)&&b.attackCooldown<=0&&!a.dead&&(tb.carnivory||0)>.18){strike(b,a,random,1,world.tick,world);const specialB=createSpecialAttackCommand(b,a,{tick:world.tick,random});if(specialB)applyCombatCommands(world,[specialB],mountHost);const severed=damageBody(a,b,a.lastDamage||0,world,impactDamageThreshold);if(severed)markSevered(world,a,severed,world.tick);const sweep=createSegmentSweepCommand(b,a,{tick:world.tick,damage:clamp((b.lastDamage||0)*.45,.025,.16),reach:radius(b)+radius(a)*.72});if(sweep)applyCombatCommands(world,[sweep],mountHost);b.attackCooldown=attackCooldownMultiplier/Math.max(.2,tb.attackSpeed||1);tryMount(b,a);hits++}
+   if((aTarget||aBodyContact)&&a.attackCooldown<=0&&!b.dead&&(ta.carnivory||0)>.18){const defence=resolvePlayerDefence(a,b,world);if(!defence){strike(a,b,random,1,world.tick,world);const specialA=createSpecialAttackCommand(a,b,{tick:world.tick,random});if(specialA)applyCombatCommands(world,[specialA],mountHost);const severed=damageBody(b,a,b.lastDamage||0,world,impactDamageThreshold);if(severed)markSevered(world,b,severed,world.tick);const sweep=createSegmentSweepCommand(a,b,{tick:world.tick,damage:clamp((a.lastDamage||0)*.45,.025,.16),reach:radius(a)+radius(b)*.72});if(sweep)applyCombatCommands(world,[sweep],mountHost);tryMount(a,b)}a.attackCooldown=attackCooldownMultiplier/Math.max(.2,ta.attackSpeed||1);hits++}
+   if((bTarget||bBodyContact)&&b.attackCooldown<=0&&!a.dead&&(tb.carnivory||0)>.18){const defence=resolvePlayerDefence(b,a,world);if(!defence){strike(b,a,random,1,world.tick,world);const specialB=createSpecialAttackCommand(b,a,{tick:world.tick,random});if(specialB)applyCombatCommands(world,[specialB],mountHost);const severed=damageBody(a,b,a.lastDamage||0,world,impactDamageThreshold);if(severed)markSevered(world,a,severed,world.tick);const sweep=createSegmentSweepCommand(b,a,{tick:world.tick,damage:clamp((b.lastDamage||0)*.45,.025,.16),reach:radius(b)+radius(a)*.72});if(sweep)applyCombatCommands(world,[sweep],mountHost);tryMount(b,a)}b.attackCooldown=attackCooldownMultiplier/Math.max(.2,tb.attackSpeed||1);hits++}
    // Head-on defensive clashes: both commit to the contact; the better attack/defence balance wins probabilistically.
    if((ta.carnivory||0)>.18&&(tb.carnivory||0)>.18&&aAgg>.55&&bAgg>.55&&((a.vx*nx+a.vy*ny)/(Math.hypot(a.vx,a.vy)||1)>.5)&&((b.vx*-nx+b.vy*-ny)/(Math.hypot(b.vx,b.vy)||1)>.5)&&randOf(random)<.22){
     const sa=(ta.attack||1)*(0.5+randOf(random))-(tb.defense||1)*.35,sb=(tb.attack||1)*(0.5+randOf(random))-(ta.defense||1)*.35;
