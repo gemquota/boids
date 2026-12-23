@@ -55,3 +55,14 @@ test("turning resistance and alternating thrash increase escape progress",()=>{
   advanceLiveGrapples(world,1);
   assert.ok(victim.combatMount.shakeProgress>first);
 });
+
+
+test("autonomous mounted victims make repeated strength-based escape attempts",()=>{
+ const world=mountedWorld({phase:"coiling"}),rider=world.agents[0],victim=world.agents[1];
+ rider.traits.attack=.25;
+ victim.traits.defense=2.4;victim.traits.maneuverability=2.4;victim.traits.attack=1.4;
+ const before=rider.health;
+ for(let i=0;i<56;i++)advanceLiveGrapples(world,1);
+ assert.ok(victim.combatMount?.shakeProgress>0||victim.combatMount===undefined);
+ assert.ok(rider.health<before);
+});
