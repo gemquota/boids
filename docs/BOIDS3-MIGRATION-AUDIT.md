@@ -511,3 +511,13 @@ GitHub Actions run 51415199288 passed on commit 5c2f9912: syntax check, all 182 
 - The GitHub Pages build job also passed: all source-site checks, Boids 3 checks, assembly and artifact upload completed successfully.
 - The separate Pages deploy job failed before starting a runner (no steps or runner logs were produced). The site is therefore not confirmed deployed; this is a deployment-platform/configuration blocker, not a Boids 3 build or test failure.
 - Node benchmark on the latest tested revision: 2,000-agent core median 3.829 ms, p95 4.546 ms; 24 organisms × 64 segments advanced-body median 1.877 ms, p95 2.146 ms. These are Node baselines, not Moto g57 browser measurements.
+
+
+## Autonomous tactics, target lock and arena rounds (2026-12-24)
+
+- Autonomous combatants now choose among back-mount, mutual-roll and jaw-latch attempts from their aggression, carnivory, attack, defence, speed and manoeuvrability profile. A shared per-organism cooldown prevents repeated clinch spam; player-controlled attackers do not surrender their input to autonomous grappling.
+- Player combat supports an explicit opponent lock. A locked target outside the action's range produces a clear out-of-range result instead of silently switching to a nearer organism. The Combat panel exposes a short nearby-opponent lock list and a clear-lock action.
+- Added a deterministic arena round lifecycle: choose two living centipedes, pursue the opponent, track round time, resolve knockouts/timeouts, score wins/losses/draws, and select the next living opponent after a knockout. The mobile Combat panel exposes start/restart and next-round controls with a live clock and score.
+- Fixed duplicate mount progression in the integrated app: the live predation system owns mount movement/phase updates; the player controller only runs its standalone mount fallback when the live-grapple system has not already ticked.
+- Regression coverage added for AI roll/jaw style selection, explicit target lock/range semantics, and arena round start, resolution, scoring and opponent rotation.
+- Verification for this slice is running; previous baseline had 190/191 passing before the target-range assertion was corrected. No deployment or phone verification is claimed yet.
