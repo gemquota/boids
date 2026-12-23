@@ -457,6 +457,22 @@ Changes:
 Commit sequence ends at 17c7cfd8d55fb06cb8d93dacab78977589b5205b. GitHub Actions run 51405799577 was queued at the time of this note. The Pages workflow was cancelled by subsequent rapid pushes; no deployment was made. Browser visual inspection and Moto g57 frame-time validation remain outstanding.
 
 
+### Player clinch contests and escape controls (2026-12-24)
+
+The player controller now reconstructs the active grapple state from the live Boids host fields and exposes the existing Centi clinch mechanics:
+
+- **Mutual roll:** starts reciprocal roll state for both organisms, with a shared leverage contest.
+- **Jaw latch:** starts a reciprocal jaw-latch state with the same contested leverage model.
+- **Wrench:** advances the player's leverage in either contest. The host adapter persists leverage back to both organisms; it no longer resets to the initial value on the next input.
+- **Throw/reverse:** resolves a completed clinch using the existing leverage thresholds. A successful reversal clears the old roll/latch links before applying the new back-mount command.
+- **Struggle/escape:** a mounted victim can apply struggle damage and release the rider through the host command adapter.
+- Clinch damage is scaled to Boids' normalized health range rather than applying the standalone arena's larger raw damage units directly.
+
+The Combat panel now exposes mutual roll, jaw latch, struggle/escape, wrench and throw/reverse alongside the previous actions. Tests cover reciprocal state, leverage persistence, decisive jaw-latch reversal, mounted escape and bounded health loss.
+
+**Remaining combat work:** autonomous grapple-state progression and full rendered clinch animations still need to be tied together; player target lock remains nearest-opponent rather than a manual selectable lock; the standalone arena round flow, HUD and full mobile smoke test remain separate tasks. No Moto g57 browser verification or deployment is claimed.
+
+
 ### Player combat controls connected to the live field (2026-12-24)
 
 The first player-facing combat loop is now connected to the same Boids field and organism roster rather than a separate mock arena:
@@ -470,4 +486,4 @@ The first player-facing combat loop is now connected to the same Boids field and
 
 Regression coverage was added for player attack damage and hit-location recording, parry/dash state application, movement-intent normalization, defensive timer progression, successful riposte unlock, parry cancellation and dash evasion.
 
-**Boundary:** this is the first playable input slice, not full Centi parity. Player movement is four-directional steering; target selection is nearest-centipede rather than manual lock-on. Grapple initiation, mutual-roll/jaw-latch controls, tail-hook aiming, special-attack input, autotomy trigger controls, full arena round flow and combat animation timing still need integration. AI grappling/special attacks remain on their existing paths. No Moto g57 browser smoke test has been performed. GitHub CI and Pages deployment are being checked separately; a green test run is not a device verification or a deployment.
+**Boundary:** this is the first playable input slice, not full Centi parity. Player movement is four-directional steering; target selection is nearest-centipede rather than manual lock-on. Mutual-roll/jaw-latch controls, mounted struggle/escape, tail-hook aiming, autotomy trigger controls, full arena round flow and rendered clinch animation timing remain incomplete. AI grappling/special attacks remain on their existing paths. No Moto g57 browser smoke test has been performed. GitHub CI and Pages deployment are being checked separately; a green test run is not a device verification or a deployment.
