@@ -6,7 +6,7 @@ const DEFAULT_COOLDOWNS = Object.freeze({ primary: 0, special: 0, dash: 0, parry
 
 export function createCombatState(overrides = {}) {
   return {
-    tick: 0,
+    tick: Math.max(0, Number(overrides.tick) || 0),
     adrenaline: clamp(overrides.adrenaline ?? 0, 0, 1),
     cooldowns: { ...DEFAULT_COOLDOWNS, ...(overrides.cooldowns || {}) },
     timers: { attack: 0, parry: 0, dashInvulnerability: 0, feint: 0, stun: 0, combo: 0, comboWindow: 0, ...(overrides.timers || {}) },
