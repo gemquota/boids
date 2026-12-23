@@ -241,7 +241,7 @@ export function advancePlayerCombat(world, dt = 1) {
       rider.grapplePhaseTick %= 24;
       const state = liveGrappleState(world);
       const result = advanceMountedAttack(state, rider.id, {
-        attackPower: rider.traits?.attack || 1, damageScale: 0.01
+        attackPower: rider.traits?.attack || 1, damageScale: 0.0025
       });
       applyGrappleResult(world, result, rider, "auto-mount");
       if (mount.combatMount && result.state.mounts[key(mount.id)]) {
