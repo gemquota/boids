@@ -56,6 +56,15 @@ function liveGrappleState(world) {
 
 function applyGrappleResult(world, result, actor, action) {
   if (!result || !result.commands?.length) return { status: result?.status || "locked", command: null };
+  if (result.status === "reversal-mount") {
+    const target = world.agents.find(item => key(item.id) === key(result.commands[0]?.targetId));
+    if (actor.combatRoll) delete actor.combatRoll;
+    if (target?.combatRoll) delete target.combatRoll;
+    if (actor.combatJawLatch) delete actor.combatJawLatch;
+    if (target?.combatJawLatch) delete target.combatJawLatch;
+    actor.grappling = null;
+    if (target) target.grappledBy = null;
+  }
   const commands = result.commands.map((command, index) => ({
     ...command,
     id: `player-grapple:${actor.id}:${Math.floor(world.tick || 0)}:${action}:${index}:${(world.playerCombatSequence = (world.playerCombatSequence || 0) + 1)}`
