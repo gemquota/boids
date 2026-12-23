@@ -154,11 +154,11 @@ export function issuePlayerCombatAction(world, actorId, action, options = {}) {
     const grappleState = liveGrappleState(world);
     let result;
     if (grappleState.mounts[key(actor.id)]) {
-      result = struggleAgainstMount(grappleState, actor.id, { attackPower: actor.traits?.attack || 1, inputGain: options.inputGain ?? 34 });
+      result = struggleAgainstMount(grappleState, actor.id, { attackPower: actor.traits?.attack || 1, inputGain: options.inputGain ?? 34, damageScale: 0.01 });
     } else if (grappleState.rolls[key(actor.id)]) {
-      result = wrenchMutualRoll(grappleState, actor.id, { attackPower: actor.traits?.attack || 1 });
+      result = wrenchMutualRoll(grappleState, actor.id, { attackPower: actor.traits?.attack || 1, damageScale: 0.01 });
     } else if (grappleState.jawLatches[key(actor.id)]) {
-      result = wrenchJawLatch(grappleState, actor.id, { attackPower: actor.traits?.attack || 1 });
+      result = wrenchJawLatch(grappleState, actor.id, { attackPower: actor.traits?.attack || 1, damageScale: 0.01 });
     } else return { status: "not-grappled", command: null };
     return applyGrappleResult(world, result, actor, action);
   } else if (action === "grapple-dash") {
@@ -166,7 +166,7 @@ export function issuePlayerCombatAction(world, actorId, action, options = {}) {
     const kind = grappleState.jawLatches[key(actor.id)] ? "jaw" : "roll";
     const result = resolveGrappleDash(grappleState, actor.id, {
       heading: Number.isFinite(actor.heading) ? actor.heading : 0,
-      attackPower: actor.traits?.attack || 1, kind
+      attackPower: actor.traits?.attack || 1, damageScale: 0.01, kind
     });
     return applyGrappleResult(world, result, actor, action);
   } else return { status: "unsupported-action", command: null };
