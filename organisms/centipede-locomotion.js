@@ -97,3 +97,54 @@ export function buildGroundedLegTargets({
   return feet;
 }
 function finiteOrZero(value) { return Number.isFinite(value) ? value : 0; }
+
+
+/** Convert grounded 3D foot targets into validated 2D render segments. */
+export function groundedLegRenderSegments(agent) {
+  if (!agent || agent.dead || !Array.isArray(agent.groundedFeet)) return [];
+  return agent.groundedFeet.filter(foot =>
+    foot && foot.planted !== undefined &&
+    [foot.hip?.x, foot.hip?.y, foot.knee?.x, foot.knee?.y, foot.x, foot.y, foot.z]
+      .every(Number.isFinite)
+  ).map(foot => ({
+    segmentIndex: foot.segmentIndex,
+    side: foot.side,
+    planted: !!foot.planted,
+    material: foot.material || "soil",
+    hip: { x: foot.hip.x, y: foot.hip.y },
+    knee: { x: foot.knee.x, y: foot.knee.y },
+    foot: { x: foot.x, y: foot.y },
+    height: foot.z
+  }));
+}
+
+/** Draw the terrain-sampled hip-knee-foot chain in world coordinates. */
+export function drawGroundedCentipedeLegs(ctx, agent) {
+  if (!ctx || !agent || agent.dead) return 0;
+  const legs = groundedLegRenderSegments(agent);
+  if (!legs.length) return 0;
+  const hue = Number(agent.traits?.hue ?? 195);
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const leg of legs) {
+    ctx.beginPath();
+    ctx.moveTo(leg.hip.x, leg.hip.y);
+    ctx.lineTo(leg.knee.x, leg.knee.y);
+    ctx.lineTo(leg.foot.x, leg.foot.y);
+    ctx.strokeStyle = leg.planted
+      ? `hsl(${(hue + 8) % 360} 48% 35%)`
+      : `hsla(${(hue + 8) % 360} 48% 55% / .72)`;
+    ctx.lineWidth = Math.max(0.45, (Number(agent.radius) || 2) * 0.12);
+    ctx.stroke();
+    ctx.fillStyle = leg.planted ? "rgba(220,245,235,.8)" : "rgba(180,215,230,.65)";
+    ctx.beginPath();
+    ctx.arc(leg.knee.x, leg.knee.y, Math.max(0.35, (Number(agent.radius) || 2) * 0.075), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(leg.foot.x, leg.foot.y, Math.max(0.3, (Number(agent.radius) || 2) * 0.055), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  return legs.length;
+}
