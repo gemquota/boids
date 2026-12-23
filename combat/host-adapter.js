@@ -77,6 +77,14 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       target.injury = clamp(finite(target.injury) + damage * 0.8, 0, 1);
       target.lastDamage = damage;
       target.lastAttacker = actor.id;
+      if (data.source === "mutual-roll-wrench" && Number.isFinite(data.leverage)) {
+        if (actor.combatRoll) actor.combatRoll.leverage = clamp(data.leverage, 0, 100);
+        if (target.combatRoll) target.combatRoll.leverage = clamp(data.leverage, 0, 100);
+      }
+      if (data.source === "jaw-latch-wrench" && Number.isFinite(data.leverage)) {
+        if (actor.combatJawLatch) actor.combatJawLatch.leverage = clamp(data.leverage, 0, 100);
+        if (target.combatJawLatch) target.combatJawLatch.leverage = clamp(data.leverage, 0, 100);
+      }
       if (target.health <= 0) {
         target.dead = true;
         target.deathTick = finite(world.tick);
