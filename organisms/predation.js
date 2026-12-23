@@ -14,6 +14,8 @@ function resolvePlayerDefence(attacker,defender,world){
   defender.parryFrames=0;
   attacker.combatStun=Math.max(attacker.combatStun||0,26);
   defender.parrySuccesses=(defender.parrySuccesses||0)+1;
+  const playerState=world.playerCombatStates?.[String(defender.id)];
+  if(playerState){playerState.combo.windowTag="parry";playerState.timers.comboWindow=90;playerState.timers.combo=Math.max(playerState.timers.combo||0,90)}
   world.combatEvents.push({type:"PARRY",tick:world.tick,actorId:defender.id,targetId:attacker.id});
   return "parry";
  }
