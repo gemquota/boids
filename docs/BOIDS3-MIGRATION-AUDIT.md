@@ -521,3 +521,15 @@ GitHub Actions run 51415199288 passed on commit 5c2f9912: syntax check, all 182 
 - Fixed duplicate mount progression in the integrated app: the live predation system owns mount movement/phase updates; the player controller only runs its standalone mount fallback when the live-grapple system has not already ticked.
 - Regression coverage added for AI roll/jaw style selection, explicit target lock/range semantics, and arena round start, resolution, scoring and opponent rotation.
 - Verification for this slice is running; previous baseline had 190/191 passing before the target-range assertion was corrected. No deployment or phone verification is claimed yet.
+
+
+## Autonomous AI clinch response and final verification (2026-12-24)
+
+- AI-controlled participants now actively wrench mutual-roll and jaw-latch leverage on a bounded decision cadence. Player-controlled participants are excluded from autonomous input; the opponent continues contesting the clinch.
+- Non-player mounted victims now make periodic strength-based escape attempts. Defence and manoeuvrability improve shake progress, while the mount attacker receives bounded struggle damage.
+- Target lock is rendered in-world with a cyan tether and ring, in addition to the explicit Combat-panel target selector.
+- Arena rounds use the existing field organisms rather than creating a disconnected duplicate arena simulation. The opponent receives an explicit pursuit target; round time, knockout/timeout outcome and W/L/D persist in world state.
+- Latest baseline workflow for commit d06bfdd6 and its workflow-only successor 59cccb61 passed syntax validation, all 193 Node tests and the benchmark. The latest measured 2,000-agent core median was 4.653 ms (Node runtime, not Moto g57 browser performance).
+- Latest GitHub Pages build for 59cccb61 passed all v2, Boids 3 and fusion-preview tests, assembled the site and uploaded the Pages artifact. The separate deploy job still fails before runner assignment: runner_id=0, no steps and no job logs. The attempt to combine deploy into the build job also failed before runner assignment, so the workflow was restored to the standard separate deploy job. Pages concurrency now queues rather than cancelling in-flight deployments.
+- Vercel's existing branch preview is READY but stale at e080e930. A new deployment for the latest commit was not created because the Vercel deployment API returned its 100-deployments-per-day limit (retry window 24 hours). Do not present the old preview as current.
+- Remaining blockers: allow the boids3 branch to deploy through the repository's github-pages environment (the environment/runner restriction is not inspectable through the connected GitHub API), then verify the deployed /v3/ site and smoke-test on the Moto g57. Do not merge into main or v2 to bypass this restriction.
