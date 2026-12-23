@@ -110,6 +110,7 @@ export function requestParry(state, actorId, targetId = null) {
   if (next.cooldowns.parry > 0) return { state: next, status: "locked", command: null };
   next.timers.parry = 54;
   next.cooldowns.parry = 66;
+  next.timers.combo = Math.max(next.timers.combo, 90);
   return { state: next, status: "fired", command: createCombatCommand("parry-start", actorId, targetId, { activeFrames: 54 }) };
 }
 
@@ -118,6 +119,7 @@ export function requestDash(state, actorId, targetId = null) {
   if (next.flags.dead || next.flags.burrowed || next.timers.stun > 0 || next.cooldowns.dash > 0) return { state: next, status: "locked", command: null };
   next.cooldowns.dash = 46;
   next.timers.dashInvulnerability = 26;
+  next.timers.combo = Math.max(next.timers.combo, 85);
   next.combo.windowTag = "dash";
   next.timers.comboWindow = 85;
   return { state: next, status: "fired", command: createCombatCommand("dash", actorId, targetId, { invulnerabilityFrames: 26, comboWindowFrames: 85 }) };
