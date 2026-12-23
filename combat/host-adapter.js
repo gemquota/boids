@@ -116,6 +116,79 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 600));
       }
       results.push({ status: "applied", type: command.type });
+    } else if (command.type === "attack-start") {
+      if (actor.kind !== "centipede" || !data.attack || typeof data.attack.variant !== "string" ||
+          !Number.isFinite(data.attack.duration) || !Number.isFinite(data.attack.damageMultiplier)) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      const attack = data.attack;
+      actor.attackAnim = {
+        type: "bite", variant: attack.variant, active: true,
+        remaining: clamp(attack.duration, 1, 60),
+        chargeLevel: clamp(attack.chargeLevel, 0, 1),
+        overdrive: attack.overdrive === true
+      };
+      actor.attackState = { ...attack, startedAtTick: finite(world.tick) };
+      let hit = null;
+      if (target) {
+        const dx = finite(target.x) - finite(actor.x), dy = finite(target.y) - finite(actor.y);
+        const distance = Math.hypot(dx, dy);
+        const reach = (finite(actor.radius, 3) + finite(target.radius, 3) * 1.15) *
+          clamp(attack.reachMultiplier, 0.5, 2.5);
+        const heading = Number.isFinite(actor.heading) ? actor.heading : Math.atan2(finite(actor.vy), finite(actor.vx));
+        const facing = distance > 1e-6 ? (dx * Math.cos(heading) + dy * Math.sin(heading)) / distance : 1;
+        if (distance <= reach && facing >= -0.05) {
+          const impact = locateBodyImpact(target, finite(actor.x), finite(actor.y));
+          const base = Math.max(0.002, finite(actor.traits?.attack, 1) *
+            finite(actor.traits?.damage, 0.4) * 0.075);
+          const charge = 1 + clamp(attack.chargeLevel, 0, 1) * 0.75;
+          const combo = clamp(attack.damageMultiplier, 0, 3);
+          const armour = Math.max(0, finite(target.traits?.defense, finite(target.armour)));
+          const damage = Math.min(0.42, base * charge * combo / (1 + armour * 0.08));
+          target.health = Math.max(0, finite(target.health, 1) - damage);
+          target.injury = clamp(finite(target.injury) + damage * 0.8, 0, 1);
+          target.lastDamage = damage;
+          target.lastAttacker = actor.id;
+          target.lastHitLocation = impact;
+          actor.lastCombatHitTick = finite(world.tick);
+          hit = { damage, ...impact };
+          if (target.health <= 0) {
+            target.dead = true;
+            target.deathTick = finite(world.tick);
+            target.consumedBy = actor.id;
+            target.vx = 0;
+            target.vy = 0;
+          }
+          world.combatEvents ||= [];
+          world.combatEvents.push({ type: "PLAYER_STRIKE", tick: finite(world.tick), actorId: actor.id, targetId: target.id, ...hit });
+          if (world.combatEvents.length > 160) world.combatEvents.splice(0, world.combatEvents.length - 160);
+        }
+      }
+      results.push({ status: "applied", type: command.type, hit });
+    } else if (command.type === "parry-start") {
+      if (actor.kind !== "centipede" || !Number.isFinite(data.activeFrames)) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      actor.parryFrames = Math.max(finite(actor.parryFrames), clamp(data.activeFrames, 1, 90));
+      actor.parryTargetId = target?.id ?? null;
+      actor.parryStartedAtTick = finite(world.tick);
+      results.push({ status: "applied", type: command.type, activeFrames: actor.parryFrames });
+    } else if (command.type === "dash") {
+      if (actor.kind !== "centipede" || !Number.isFinite(data.invulnerabilityFrames)) {
+        results.push({ status: "invalid", command });
+        continue;
+      }
+      let dx = target ? finite(target.x) - finite(actor.x) : Math.cos(finite(actor.heading));
+      let dy = target ? finite(target.y) - finite(actor.y) : Math.sin(finite(actor.heading));
+      const length = Math.hypot(dx, dy) || 1;
+      const impulse = clamp(data.impulse ?? 5.2, 0.5, 12);
+      actor.vx = finite(actor.vx) + dx / length * impulse;
+      actor.vy = finite(actor.vy) + dy / length * impulse;
+      actor.combatInvulnerability = Math.max(finite(actor.combatInvulnerability), clamp(data.invulnerabilityFrames, 0, 60));
+      actor.dashStartedAtTick = finite(world.tick);
+      results.push({ status: "applied", type: command.type, impulse });
     } else if (command.type === "special-impact") {
       if (!target || actor.kind !== "centipede" || target.kind !== "centipede" ||
           !["venom", "pounce"].includes(data.kind) || !Number.isFinite(data.damage) ||
