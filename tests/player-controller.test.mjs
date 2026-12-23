@@ -202,6 +202,7 @@ test("explicit player target lock is honoured and never silently retargets", () 
 
 test("autonomous clinch partner works leverage while player remains in the contest",()=>{
  const world=makeWorld();
+ world.agents[0].playerControlled=true;
  issuePlayerCombatAction(world,1,"roll");
  const before=world.agents[0].combatRoll.leverage;
  advancePlayerCombat(world,1);
