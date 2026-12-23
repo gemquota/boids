@@ -166,3 +166,18 @@ test("unresolved clinch contests expire instead of remaining latched forever", (
   assert.equal(world.agents[0].grappling, undefined);
   assert.equal(world.agents[1].grappledBy, undefined);
 });
+
+
+test("mounted victim can scrape a rider free against the field boundary", () => {
+  const world = makeWorld();
+  const rider = world.agents[0], victim = world.agents[1];
+  rider.segments = 3;
+  rider.traits.aggression = .8;
+  rider.traits.carnivory = .5;
+  issuePlayerCombatAction(world, 1, "grapple");
+  victim.x = 1;
+  advancePlayerCombat(world, 66);
+  assert.equal(rider.combatRiding, undefined);
+  assert.equal(victim.combatMount, undefined);
+  assert.ok(rider.health > .8);
+});
