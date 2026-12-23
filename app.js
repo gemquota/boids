@@ -142,6 +142,30 @@ function draw(){
  }
  for(const hit of world.combatEvents||[]){const age=Math.max(0,world.tick-hit.tick);if(age>22)continue;const fade=1-age/22,pulse=1+age*.12;ctx.save();ctx.globalAlpha=fade*.48;ctx.translate(hit.x,hit.y);ctx.rotate(hit.angle||0);ctx.strokeStyle=hit.severed?"#ff4d55":"#ffd27a";ctx.fillStyle=hit.severed?"rgba(255,55,65,.10)":"rgba(255,190,80,.09)";ctx.lineWidth=Math.max(.65,1.35-age*.035);ctx.beginPath();ctx.arc(0,0,(hit.radius||5)*pulse,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle="#fff2c2";ctx.lineWidth=Math.max(.5,1-age*.035);for(let ray=0;ray<6;ray++){const a=ray*Math.PI/3+age*.09,len=(hit.radius||5)*(.9+Math.max(0,7-age)*.06);ctx.beginPath();ctx.moveTo(Math.cos(a)*(hit.radius||5)*.35,Math.sin(a)*(hit.radius||5)*.35);ctx.lineTo(Math.cos(a)*len,Math.sin(a)*len);ctx.stroke()}if(hit.severed){ctx.strokeStyle="#ff5961";ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-hit.radius,-hit.radius*.55);ctx.lineTo(hit.radius,hit.radius*.55);ctx.moveTo(-hit.radius,hit.radius*.55);ctx.lineTo(hit.radius,-hit.radius*.55);ctx.stroke()}ctx.restore()}
  for(const a of world.agents)if(a.attachedPrey!=null){const prey=agentById.get(a.attachedPrey);if(prey){ctx.strokeStyle="rgba(239,185,116,.55)";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(prey.x,prey.y);ctx.stroke()}}
+ // Clinch overlays are rendered from the same reciprocal host state that combat uses.
+ const grapplesDrawn=new Set();
+ for(const a of world.agents){
+  const link=a.combatMount||a.combatRiding||a.combatRoll||a.combatJawLatch;
+  if(!link)continue;
+  const otherId=link.riderId??link.victimId??link.partnerId;
+  const b=world.agents.find(item=>String(item.id)===String(otherId));
+  if(!b||b.dead)continue;
+  const pair=[String(a.id),String(b.id)].sort().join(":");
+  if(grapplesDrawn.has(pair))continue;grapplesDrawn.add(pair);
+  const x=(a.x+b.x)*.5,y=(a.y+b.y)*.5,dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));
+  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+  if(a.combatRoll||b.combatRoll){
+   ctx.strokeStyle="rgba(255,190,92,.9)";ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(x,y,Math.max(8,distance*.72),Math.max(5,distance*.3),angle,0,Math.PI*2);ctx.stroke();
+   ctx.strokeStyle="rgba(255,231,175,.72)";ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.stroke();
+  }else if(a.combatJawLatch||b.combatJawLatch){
+   ctx.strokeStyle="rgba(255,95,105,.95)";ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(a.x,a.y);for(let i=1;i<=5;i++){const t=i/6,px=a.x+dx*t,py=a.y+dy*t;ctx.lineTo(px+Math.sin(t*Math.PI*5)*2.5*Math.cos(angle+Math.PI/2),py+Math.sin(t*Math.PI*5)*2.5*Math.sin(angle+Math.PI/2))}ctx.lineTo(b.x,b.y);ctx.stroke();
+  }else{
+   const rider=a.combatRiding?a:b,victim=a.combatMount?a:b;
+   ctx.strokeStyle="rgba(100,220,190,.95)";ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(rider.x,rider.y);ctx.quadraticCurveTo(x+Math.cos(angle+Math.PI/2)*7,y+Math.sin(angle+Math.PI/2)*7,victim.x,victim.y);ctx.stroke();
+   ctx.strokeStyle="rgba(230,255,250,.8)";ctx.lineWidth=1;ctx.beginPath();ctx.arc(victim.x,victim.y,Math.max(6,(victim.radius||3)+3),0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+ }
  ctx.restore();const skyPhase=(habitat.clock%habitat.dayLength)/habitat.dayLength,climate=sampleEnvironment(habitat,w*.5,h*.5),living=world.agents.filter(a=>!a.dead),coldPopulation={total:living.length,affected:living.filter(a=>(a.coldStress||0)>.08).length};drawClock(skyPhase,climate,coldPopulation);const s=summarize(world,habitat),combat=combatSummary(world.agents);const hungry=world.agents.filter(a=>!a.dead&&a.energy<.35).length;stats.textContent=combat.living+" alive · "+s.plants+" plants · "+speciesState.species.length+" species · "+combat.injured+" injured · "+(world.combat?.kills||0)+" kills · day "+climate.day+" · "+Math.round(camera.zoom*100)+"%";
 }
 function slider(id,label,min,max,step,value,key=id){const bounds=settings.bounds?.[key]||{min,max},lo=bounds.min,hi=bounds.max;return'<div class="control parameter-control"><div class="parameter-slider-head"><label class="parameter-info-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Explain '+label.replace(/<[^>]*>/g,'')+'" data-param-info="'+key+'" for="'+id+'">'+label+' <span aria-hidden="true">ⓘ</span></label><output id="'+id+'v">'+value+'</output></div><div class="slider-line"><button type="button" class="bound-edit" data-bound="'+key+'" data-side="min" aria-label="Long press to edit minimum">MIN '+lo+'</button><input id="'+id+'" data-setting="'+key+'" type="range" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+value+'"><button type="button" class="bound-edit" data-bound="'+key+'" data-side="max" aria-label="Long press to edit maximum">MAX '+hi+'</button></div></div>'}
