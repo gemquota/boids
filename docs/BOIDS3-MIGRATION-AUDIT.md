@@ -289,7 +289,7 @@ The previously isolated locomotion and sensing ports are now connected to the si
 
 Regression coverage now includes reflex direction/limits, preservation of the 36-value sensory vector, independent paired-foot anchors, and water anchor release. Latest workflow [50882493115](https://github.com/gemquota/boids/actions/runs/50882493115) passed syntax checks, all 105 tests, and the Node baseline benchmark.
 
-Limitations: grounded foot targets are currently stored as simulation state but the renderer still draws the procedural articulated-leg geometry rather than solving visible leg joints to those targets. The environment's elevation is sampled for foot height, while the current 2D body solver uses traction impulses rather than full 3D vertical dynamics. The new per-agent sensory/foot-grounding work is not yet isolated in a dedicated performance benchmark, and there is still no browser or Moto g57 verification.
+Resolved in the 2026-12-24 follow-up: the field renderer now consumes the terrain-sampled hip/knee/foot targets and replaces the procedural leg strokes when valid grounded targets exist. The procedural anatomy renderer remains the fallback when grounded targets are absent. The environment's elevation is sampled for foot height, while the current 2D body solver uses traction impulses rather than full 3D vertical dynamics. The new per-agent sensory/foot-grounding work is not yet isolated in a dedicated performance benchmark, and there is still no browser or Moto g57 verification.
 
 
 ### First renderer-free combat engine extraction
@@ -443,3 +443,15 @@ This is not a full 3D body collision solver: the segment hit is selected in the 
 - Vault landing now samples the active habitat surface through an injected sampler. The current environment exposes water and moisture as ecological surface properties, not calibrated world-space elevation or collision geometry; no height conversion is invented.
 - Water landings apply a bounded 0.55 impact multiplier; damp land applies a small moisture-scaled reduction. Dry ground retains full impact. The landing result records the sampled surface and multiplier for inspection.
 - The browser runtime passes its existing habitat sampler into Core movement. This is a surface-response integration, not obstacle clearance or 3D terrain traversal; those remain blocked on a physical terrain-height/obstacle representation.
+
+### Terrain-grounded limb rendering (2026-12-24)
+
+The field renderer now draws each visible centipede leg from its sampled hip → knee → foot chain. Planted and swing legs receive distinct visual treatment; malformed targets are filtered before drawing. When valid grounded targets are present, the old procedural leg strokes are suppressed to avoid double-rendering. Antennae, eyes and forcipules remain on the existing anatomy renderer.
+
+Changes:
+- organisms/centipede-locomotion.js: added validated render-segment extraction and Canvas2D drawing for grounded limbs.
+- organisms/centipede-anatomy.js: added a drawLegs switch so the grounded renderer can replace, rather than overlay, procedural legs.
+- app.js: uses grounded leg rendering in the live field view, retaining procedural fallback.
+- tests/centipede-anatomy-locomotion-senses.test.mjs: verifies grounded render geometry, terrain material/height retention and malformed-target rejection.
+
+Commit sequence ends at 17c7cfd8d55fb06cb8d93dacab78977589b5205b. GitHub Actions run 51405799577 was queued at the time of this note. The Pages workflow was cancelled by subsequent rapid pushes; no deployment was made. Browser visual inspection and Moto g57 frame-time validation remain outstanding.
