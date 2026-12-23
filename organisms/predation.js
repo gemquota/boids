@@ -16,12 +16,12 @@ function resolvePlayerDefence(attacker,defender,world){
   defender.parrySuccesses=(defender.parrySuccesses||0)+1;
   const playerState=world.playerCombatStates?.[String(defender.id)];
   if(playerState){playerState.combo.windowTag="parry";playerState.timers.comboWindow=90;playerState.timers.combo=Math.max(playerState.timers.combo||0,90)}
-  world.combatEvents.push({type:"PARRY",tick:world.tick,actorId:defender.id,targetId:attacker.id});
+  world.combatEvents.push({type:"PARRY",tick:world.tick,actorId:defender.id,targetId:attacker.id,x:defender.x,y:defender.y,angle:Math.atan2(attacker.y-defender.y,attacker.x-defender.x),radius:Math.max(3,defender.radius||3)});
   return "parry";
  }
  if((defender.combatInvulnerability||0)>0){
   defender.dodgeSuccesses=(defender.dodgeSuccesses||0)+1;
-  world.combatEvents.push({type:"DODGE",tick:world.tick,actorId:defender.id,targetId:attacker.id});
+  world.combatEvents.push({type:"DODGE",tick:world.tick,actorId:defender.id,targetId:attacker.id,x:defender.x,y:defender.y,angle:Math.atan2(attacker.y-defender.y,attacker.x-defender.x),radius:Math.max(3,defender.radius||3)});
   return "dodge";
  }
  return null;
