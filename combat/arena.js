@@ -41,5 +41,11 @@ export function advanceArenaRound(world,dt=1){
 export function startNextArenaRound(world,options={}){
  const arena=world?.arena;
  if(!arena||arena.status!=="complete")return{status:"not-ready",arena:arena??createArenaState()};
- return startArenaRound(world,arena.playerId,arena.opponentId,{duration:options.duration??arena.duration});
+ const player=alive(world,arena.playerId);
+ if(!player)return{status:"player-unavailable",arena};
+ let opponent=alive(world,arena.opponentId);
+ if(!opponent)opponent=world.agents.filter(a=>!a.dead&&a.kind==="centipede"&&String(a.id)!==String(player.id))
+  .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0]??null;
+ if(!opponent)return{status:"no-opponent",arena};
+ return startArenaRound(world,player.id,opponent.id,{duration:options.duration??arena.duration});
 }
