@@ -2,7 +2,7 @@
 import { createCombatHostState, applyCombatCommands } from "../combat/host-adapter.js";
 import { createTailHookCommand } from "../combat/tail-hook.js";
 import { advanceLiveGrapples } from "../combat/live-grapples.js";
-import { createGrappleState, startBackMount } from "../combat/grappling.js";
+import { createGrappleState, startBackMount, startMutualRoll, startJawLatch } from "../combat/grappling.js";
 import { createSpecialAttackCommand, advanceCombatToxins } from "../combat/special-attacks.js";
 import { createSegmentSweepCommand } from "../combat/body-sweep.js";
 import { createVaultCommand } from "../combat/vault.js";
@@ -33,7 +33,7 @@ export function updateCombat(world,dt=1,parameters={}){
  const agents=world.agents,byId=new Map(agents.map(a=>[a.id,a])),events=world.combatEvents||(world.combatEvents=[]);
  let hits=0,kills=0,consumed=0;world.detritus??=0;world.sicknessEvents??=0;world.meatChunks??=[];const cell=28,cols=Math.max(1,Math.ceil(world.width/cell)),rows=Math.max(1,Math.ceil(world.height/cell)),grid=new Map();for(const a of agents){if(a.dead)continue;const add=(x,y)=>{const key=Math.floor(x/cell)+":"+Math.floor(y/cell);if(!grid.has(key))grid.set(key,[]);grid.get(key).push(a)};add(a.x,a.y);for(const part of a.bodySegments||[])add(part.x,part.y)}const nearby=(x,y,r)=>{const out=[];for(let gy=Math.floor((y-r)/cell);gy<=Math.floor((y+r)/cell);gy++)for(let gx=Math.floor((x-r)/cell);gx<=Math.floor((x+r)/cell);gx++)for(const a of grid.get((((gx%cols)+cols)%cols)+":"+(((gy%rows)+rows)%rows))||[])out.push(a);return out};
  for(const a of agents){
-  a.health??=1;a.injury??=0;a.dead??=false;a.attackCooldown=Math.max(0,(a.attackCooldown||0)-dt);a.specialAttackCooldown=Math.max(0,(a.specialAttackCooldown||0)-dt);a.segmentSweepCooldown=Math.max(0,(a.segmentSweepCooldown||0)-dt);a.parryFrames=Math.max(0,(a.parryFrames||0)-dt);a.combatInvulnerability=Math.max(0,(a.combatInvulnerability||0)-dt);a.combatStun=Math.max(0,(a.combatStun||0)-dt);
+  a.health??=1;a.injury??=0;a.dead??=false;a.attackCooldown=Math.max(0,(a.attackCooldown||0)-dt);a.specialAttackCooldown=Math.max(0,(a.specialAttackCooldown||0)-dt);a.segmentSweepCooldown=Math.max(0,(a.segmentSweepCooldown||0)-dt);a.parryFrames=Math.max(0,(a.parryFrames||0)-dt);a.combatInvulnerability=Math.max(0,(a.combatInvulnerability||0)-dt);a.combatStun=Math.max(0,(a.combatStun||0)-dt);a.aiClinchCooldown=Math.max(0,(a.aiClinchCooldown||0)-dt);
   if(a.dead){a.vx=0;a.vy=0;a.energy=0;a.rot??=0;a.sickness??=0;if(a.consumedBy!=null&&a.consumedBy!==-1){const killer=byId.get(a.consumedBy);if(killer){a.headMass??=(a.initialMass||a.mass||1)*.12;const bite=Math.min(a.mass||1,meatBiteRate*dt*(killer.traits?.attackSpeed||1)),headBite=Math.min(a.headMass,bite);a.headMass=Math.max(0,a.headMass-headBite);a.mass=Math.max(0,(a.mass||1)-bite);killer.acquiredMass=(killer.acquiredMass||0)+bite*.82;killer.mass=(killer.mass||1)+bite*.82;killer.massScale=Math.cbrt(killer.mass/Math.max(.01,killer.baseMass||1));killer.energy=Math.min(energyReserve,(killer.energy||0)+bite*meatEnergyEfficiency);killer.health=Math.min(1,(killer.health||1)+bite*.08);consumed+=bite;if(a.kind==="centipede"&&!a.headConsumed&&a.headMass<=.0001){a.headConsumed=true;assimilateHead(killer,a);killer.headMeals=(killer.headMeals||0)+1;world.headMeals=(world.headMeals||0)+1}if(a.mass<=.015){killer.consumedMass=(killer.consumedMass||0)+(a.initialMass||1);killer.attachedPrey=null;a.consumedBy=-1}}}if(a.consumedBy==null&&a.mass>.015&&world.tick-(a.deathTick||world.tick)<900){const scavenger=nearby(a.x,a.y,radius(a)+12).find(k=>!k.dead&&k.id!==a.id&&Math.hypot(k.x-a.x,k.y-a.y)<radius(k)+radius(a)+5);if(scavenger){const bite=Math.min(a.mass,.006*dt*(scavenger.traits?.tracking||1));a.mass-=bite;scavenger.energy=Math.min(energyReserve,(scavenger.energy||0)+bite*meatEnergyEfficiency*.78);scavenger.mass=(scavenger.mass||1)+bite*.3;scavenger.massScale=Math.cbrt(scavenger.mass/Math.max(.01,scavenger.baseMass||1));consumed+=bite}}const age=Math.max(0,world.tick-(a.deathTick||world.tick));a.rot=Math.min(1,Math.max(0,(age-900)/5200));if(a.rot>0){const decay=Math.min(a.mass||0,(a.initialMass||1)*(.000025+.00011*a.rot)*dt);a.mass=Math.max(0,(a.mass||0)-decay);world.detritus+=decay;if(a.mass<=.01){a.consumedBy=-1;a.decomposed=true}}if(a.rot>.12&&random()<(.000015+a.rot*.00012)*dt){a.sickness=Math.min(1,(a.sickness||0)+.12);world.sicknessEvents++}continue}
   a.injury=Math.max(0,a.injury-injuryRecoveryRate*dt);a.health=Math.min(1,a.health+injuryRecoveryRate*.30*dt);a.headSenseBoost=Math.max(0,(a.headSenseBoost||0)-dt);
   if(a.kind==="centipede"&&(a.segments||1)>1&&a.energy<starvationThreshold){a.starvationShedding=(a.starvationShedding||0)+dt;const interval=starvationTailInterval*(1+Math.max(0,a.energy)*.4);if(a.starvationShedding>=interval){a.starvationShedding-=interval;dropTailSegments(world,a,1,true,tailEnergyYield)}}else a.starvationShedding=Math.max(0,(a.starvationShedding||0)-dt*.5);
@@ -44,14 +44,29 @@ export function updateCombat(world,dt=1,parameters={}){
  const mountHost=world.combatHostState??(world.combatHostState=createCombatHostState());
  const tryMount=(attacker,target)=>{
   if(attacker.kind!=="centipede"||target.kind!=="centipede"||(attacker.segments||1)<3||
-     attacker.combatRiding||attacker.combatMount||target.combatRiding||target.combatMount||
-     attacker.combatRoll||target.combatRoll||attacker.combatJawLatch||target.combatJawLatch)return;
-  const aggression=attacker.traits?.aggression||0,carnivory=attacker.traits?.carnivory||0;
-  if(aggression<.55||carnivory<.2||random()>.16)return;
-  const state=createGrappleState(),started=startBackMount(state,attacker.id,target.id,{tick:world.tick});
+     attacker.playerControlled||attacker.combatRiding||attacker.combatMount||target.combatRiding||target.combatMount||
+     attacker.combatRoll||target.combatRoll||attacker.combatJawLatch||target.combatJawLatch||
+     target.grappledBy||attacker.aiClinchCooldown>0)return;
+  const traits=attacker.traits||{},aggression=traits.aggression||0,carnivory=traits.carnivory||0;
+  if(aggression<.55||carnivory<.2||random()>.22)return;
+  const state=createGrappleState();
+  // Different builds commit to different clinch tactics instead of every
+  // organism trying the same back-mount lottery.
+  const rollBias=(traits.maneuverability||0)*.42+(traits.defense||0)*.2+(traits.speed||1)*.12;
+  const jawBias=(traits.attack||1)*.34+aggression*.28+carnivory*.18;
+  const style=rollBias>jawBias+.12?"roll":jawBias>rollBias+.18?"jaw":"mount";
+  const started=style==="roll"
+    ?startMutualRoll(state,attacker.id,target.id,{duration:48,leverage:52+(traits.attack||1)*5,direction:{x:Math.cos(attacker.heading||0),y:Math.sin(attacker.heading||0)}})
+    :style==="jaw"
+      ?startJawLatch(state,attacker.id,target.id,54+(traits.attack||1)*5)
+      :startBackMount(state,attacker.id,target.id,{tick:world.tick});
   if(started.status==="started"){
-   const command={...started.commands[0],id:`mount-start:${world.tick}:${attacker.id}:${target.id}`};
-   applyCombatCommands(world,[command],mountHost);
+   const command={...started.commands[0],id:`ai-clinch:${world.tick}:${attacker.id}:${target.id}:${style}`};
+   const applied=applyCombatCommands(world,[command],mountHost);
+   if(applied.results[0]?.status==="applied"){
+    attacker.aiClinchCooldown=150;target.aiClinchCooldown=150;
+    events.push({type:style==="roll"?"MUTUAL ROLL":style==="jaw"?"JAW LATCH":"BACK MOUNT",tick:world.tick,actorId:attacker.id,targetId:target.id,x:(attacker.x+target.x)*.5,y:(attacker.y+target.y)*.5});
+   }
   }
  };
  // Pounce-capable centipedes can vault toward a visible prey target before contact.
