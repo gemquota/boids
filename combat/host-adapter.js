@@ -117,12 +117,12 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       }
       results.push({ status: "applied", type: command.type });
     } else if (command.type === "attack-start") {
-      if (actor.kind !== "centipede" || !data.attack || typeof data.attack.variant !== "string" ||
-          !Number.isFinite(data.attack.duration) || !Number.isFinite(data.attack.damageMultiplier)) {
+      const attack = data.attack || data;
+      if (actor.kind !== "centipede" || typeof attack.variant !== "string" ||
+          !Number.isFinite(attack.duration) || !Number.isFinite(attack.damageMultiplier)) {
         results.push({ status: "invalid", command });
         continue;
       }
-      const attack = data.attack;
       actor.attackAnim = {
         type: "bite", variant: attack.variant, active: true,
         remaining: clamp(attack.duration, 1, 60),
