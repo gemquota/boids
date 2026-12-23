@@ -6,7 +6,11 @@ import { applyCombatCommands, createCombatHostState } from "./host-adapter.js";
 import { createVaultCommand } from "./vault.js";
 import { createTailHookCommand } from "./tail-hook.js";
 import { createSpecialAttackCommand } from "./special-attacks.js";
-import { createGrappleState, startBackMount } from "./grappling.js";
+import {
+  createGrappleState, startBackMount, struggleAgainstMount,
+  startMutualRoll, wrenchMutualRoll, startJawLatch, wrenchJawLatch,
+  resolveGrappleDash
+} from "./grappling.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 const key = value => String(value);
@@ -17,6 +21,48 @@ function targetFor(world, actor, range = Infinity) {
     .map(candidate => ({ candidate, distance: Math.hypot(candidate.x - actor.x, candidate.y - actor.y) }))
     .filter(item => item.distance <= range)
     .sort((a, b) => a.distance - b.distance)[0]?.candidate ?? null;
+}
+
+function liveGrappleState(world) {
+  const state = createGrappleState();
+  for (const actor of world.agents) {
+    const id = key(actor.id);
+    if (actor.combatMount) {
+      const mount = actor.combatMount;
+      state.mounts[id] = {
+        attackerId: key(mount.riderId), victimId: id,
+        phase: mount.phase || "scramble", latched: mount.phase === "neckBite",
+        latchTimer: mount.latchTimer || 0, maxLatchTimer: mount.latchTimer || 0,
+        coilProgress: mount.coilProgress || 0, biteDepth: mount.biteDepth || 1,
+        shakeProgress: mount.shakeProgress || 0, biteTick: mount.biteTick || 0,
+        prevHeading: actor.heading || 0, lastTurnSign: 0, turnFlips: 0
+      };
+    }
+    if (actor.combatRiding) state.riders[id] = { victimId: key(actor.combatRiding.victimId) };
+    if (actor.combatRoll) state.rolls[id] = {
+      partnerId: key(actor.combatRoll.partnerId), timer: actor.combatRoll.duration || 0,
+      maxTimer: actor.combatRoll.duration || 0, rollAngle: 0, rollDirX: 1, rollDirY: 0,
+      isInitiator: String(actor.id) < String(actor.combatRoll.partnerId),
+      leverage: actor.combatRoll.leverage || 50
+    };
+    if (actor.combatJawLatch) state.jawLatches[id] = {
+      targetId: key(actor.combatJawLatch.partnerId), partnerId: key(actor.combatJawLatch.partnerId),
+      initiator: String(actor.id) < String(actor.combatJawLatch.partnerId),
+      leverage: actor.combatJawLatch.leverage || 50
+    };
+  }
+  return state;
+}
+
+function applyGrappleResult(world, result, actor, action) {
+  if (!result || !result.commands?.length) return { status: result?.status || "locked", command: null };
+  const commands = result.commands.map((command, index) => ({
+    ...command,
+    id: `player-grapple:${actor.id}:${Math.floor(world.tick || 0)}:${action}:${index}:${(world.playerCombatSequence = (world.playerCombatSequence || 0) + 1)}`
+  }));
+  const applied = applyCombatCommands(world, commands, world.combatHostState);
+  const failed = applied.results.find(item => item.status !== "applied");
+  return { status: failed?.status || result.status, commands, applied: applied.results, state: result.state };
 }
 
 function syncFlags(state, actor) {
@@ -87,6 +133,33 @@ export function issuePlayerCombatAction(world, actorId, action, options = {}) {
     const command = { ...grapple.commands[0], id: `player-grapple:${actor.id}:${Math.floor(world.tick)}:${target.id}` };
     const applied = applyCombatCommands(world, [command], world.combatHostState).results[0];
     return { status: applied?.status === "applied" ? "fired" : applied?.status || "rejected", command, applied };
+  } else if (action === "roll" || action === "jaw") {
+    if (!target || Math.hypot(target.x - actor.x, target.y - actor.y) >
+        (actor.radius || 3) + (target.radius || 3) + 8) return { status: "out-of-range", command: null };
+    const grappleState = liveGrappleState(world);
+    const result = action === "roll"
+      ? startMutualRoll(grappleState, actor.id, target.id, { leverage: options.leverage ?? 55, direction: { x: Math.cos(actor.heading || 0), y: Math.sin(actor.heading || 0) } })
+      : startJawLatch(grappleState, actor.id, target.id, options.leverage ?? 55);
+    return applyGrappleResult(world, result, actor, action);
+  } else if (action === "struggle" || action === "wrench") {
+    const grappleState = liveGrappleState(world);
+    let result;
+    if (grappleState.mounts[key(actor.id)]) {
+      result = struggleAgainstMount(grappleState, actor.id, { attackPower: actor.traits?.attack || 1, inputGain: options.inputGain ?? 34 });
+    } else if (grappleState.rolls[key(actor.id)]) {
+      result = wrenchMutualRoll(grappleState, actor.id, { attackPower: actor.traits?.attack || 1 });
+    } else if (grappleState.jawLatches[key(actor.id)]) {
+      result = wrenchJawLatch(grappleState, actor.id, { attackPower: actor.traits?.attack || 1 });
+    } else return { status: "not-grappled", command: null };
+    return applyGrappleResult(world, result, actor, action);
+  } else if (action === "grapple-dash") {
+    const grappleState = liveGrappleState(world);
+    const kind = grappleState.jawLatches[key(actor.id)] ? "jaw" : "roll";
+    const result = resolveGrappleDash(grappleState, actor.id, {
+      heading: Number.isFinite(actor.heading) ? actor.heading : 0,
+      attackPower: actor.traits?.attack || 1, kind
+    });
+    return applyGrappleResult(world, result, actor, action);
   } else return { status: "unsupported-action", command: null };
   world.playerCombatStates[key(actor.id)] = result.state;
   if (!result.command) return { status: result.status, command: null, state: result.state };
