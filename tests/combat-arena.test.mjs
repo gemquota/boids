@@ -5,7 +5,8 @@ import { createArenaState, startArenaRound, advanceArenaRound, startNextArenaRou
 function world(){
  return{tick:100,agents:[
   {id:1,kind:"centipede",health:1,dead:false},
-  {id:2,kind:"centipede",health:1,dead:false}
+  {id:2,kind:"centipede",health:1,dead:false},
+  {id:3,kind:"centipede",x:8,y:0,health:1,dead:false}
  ],arena:createArenaState()};
 }
 
@@ -21,9 +22,8 @@ test("arena round records knockout, score and next-round state",()=>{
  const r=advanceArenaRound(w,1);
  assert.equal(r.status,"complete");assert.equal(r.outcome,"win");
  assert.equal(r.score.wins,1);assert.equal(r.history[0].round,1);
- w.agents[1].dead=false;w.agents[1].health=1;
  const next=startNextArenaRound(w);
- assert.equal(next.status,"started");assert.equal(w.arena.round,2);
+ assert.equal(next.status,"started");assert.equal(w.arena.round,2);assert.equal(w.arena.opponentId,3);
 });
 
 test("arena timeout resolves by remaining health and rejects invalid fighters",()=>{
