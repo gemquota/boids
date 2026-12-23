@@ -52,7 +52,7 @@ function reset(){
   for(let depth=0;depth<3;depth++){
    const next=[];
    for(const parent of frontier){
-    const count=depth===0?3:(randomWorld(world)<branching?.78:.42?3:2),used=new Set();
+    const count=depth===0?3:(randomWorld(world)<(branching>.6?.78:.42)?3:2),used=new Set();
     while(used.size<count){
      const direction=depth===0?[4,5,3][used.size]:Math.floor(randomWorld(world)*6);
      if(used.has(direction))continue;used.add(direction);
