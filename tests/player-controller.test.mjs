@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { issuePlayerCombatAction, advancePlayerCombat, setPlayerMovementIntent } from "../combat/player-controller.js";
+import { issuePlayerCombatAction, advancePlayerCombat, setPlayerMovementIntent, setPlayerTarget } from "../combat/player-controller.js";
 
 function makeWorld() {
   return {
@@ -180,4 +180,21 @@ test("mounted victim can scrape a rider free against the field boundary", () => 
   assert.equal(rider.combatRiding, undefined);
   assert.equal(victim.combatMount, undefined);
   assert.ok(rider.health > .8);
+});
+
+
+test("explicit player target lock is honoured and never silently retargets", () => {
+  const world = makeWorld();
+  world.agents.push({ id: 3, kind: "centipede", x: 42, y: 52, vx: 0, vy: 0, radius: 4,
+    health: 1, injury: 0, energy: 1, traits: { attack: 1, damage: .4, defense: .5 } });
+  assert.equal(setPlayerTarget(world, 1, 2), true);
+  world.agents[1].x = 220;
+  const attack = issuePlayerCombatAction(world, 1, "primary");
+  assert.equal(attack.status, "no-target");
+  assert.equal(world.agents[0].lockedTargetId, 2);
+  assert.equal(setPlayerTarget(world, 1, 3), true);
+  const retarget = issuePlayerCombatAction(world, 1, "primary");
+  assert.equal(retarget.status, "fired");
+  assert.equal(world.agents[2].lastAttacker, 1);
+  assert.equal(setPlayerTarget(world, 1, 999), false);
 });
