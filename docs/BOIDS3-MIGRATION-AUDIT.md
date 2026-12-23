@@ -492,3 +492,14 @@ Regression coverage was added for player attack damage and hit-location recordin
 ### Clinch-control verification checkpoint (2026-12-24)
 
 GitHub Actions run 51415199288 passed on commit 5c2f9912: syntax check, all 182 Node tests (182 passed, 0 failed), and benchmark. The subsequent branch-head changes are documentation-only. This verifies the current player clinch controller implementation at source/test level; it does not substitute for a browser session, mobile device test or successful Pages deployment.
+
+
+## Autonomous clinch progression and visual state (2026-12-24)
+
+- Back mounts now advance on the simulation clock: scramble progresses into coiling, then neck-bite; mounted gnaw damage is applied through the deduplicated host command adapter at a bounded cadence.
+- Mount latch windows expire and release both reciprocal links rather than leaving a permanent mount.
+- Mutual rolls and jaw latches carry bounded contest windows. If neither combatant resolves the contest manually, the initiator's deterministic resolution breaks or converts the clinch when the timer expires.
+- The field renderer now draws distinct live overlays for back mounts, mutual rolls and jaw latches. These are derived from reciprocal host state, not a separate visual-only combat state.
+- Added regression tests for autonomous mount progression/damage and clinch timeout cleanup.
+- Verification: autonomous progression test workflow 51457776223 completed successfully. Latest renderer commit a4b83cc0 has its Pages build and baseline workflow queued; final deployment remains unverified until both complete.
+- Remaining: add heading-driven mounted thrash and wall-scrape escape to the autonomous field loop; verify combat overlays and player input on the Moto g57; complete arena round flow/HUD and autonomous opponent tactics.
