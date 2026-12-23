@@ -3,6 +3,10 @@ import {
   requestPrimaryAttack, requestParry, requestDash
 } from "./engine.js";
 import { applyCombatCommands, createCombatHostState } from "./host-adapter.js";
+import { createVaultCommand } from "./vault.js";
+import { createTailHookCommand } from "./tail-hook.js";
+import { createSpecialAttackCommand } from "./special-attacks.js";
+import { createGrappleState, startBackMount } from "./grappling.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 const key = value => String(value);
@@ -37,12 +41,53 @@ export function issuePlayerCombatAction(world, actorId, action, options = {}) {
   world.combatHostState ||= createCombatHostState();
   let state = createCombatState(world.playerCombatStates[key(actor.id)] || {});
   syncFlags(state, actor);
-  const target = targetFor(world, actor, action === "dash" ? 140 : action === "primary" ? 12 : 58);
+  const targetRange = action === "dash" || action === "vault" ? 140 :
+    action === "hook" ? 28 : action === "grapple" ? 14 : 58;
+  const target = targetFor(world, actor, targetRange);
   let result;
   if (action === "primary") result = requestPrimaryAttack(state, actor.id, target?.id ?? null, options);
   else if (action === "parry") result = requestParry(state, actor.id, target?.id ?? null);
   else if (action === "dash") result = requestDash(state, actor.id, target?.id ?? null);
-  else return { status: "unsupported-action", command: null };
+  else if (action === "vault") {
+    const heading = Number.isFinite(actor.heading) ? actor.heading : Math.atan2(Number(actor.vy) || 0, Number(actor.vx) || 0);
+    const command = createVaultCommand(actor, {
+      targetX: actor.x + Math.cos(heading) * 38,
+      targetY: actor.y + Math.sin(heading) * 38,
+      tick: world.tick, launchSpeed: 1.8, verticalSpeed: 2.5, range: 48
+    });
+    if (!command) return { status: "locked", command: null };
+    const applied = applyCombatCommands(world, [command], world.combatHostState).results[0];
+    return { status: applied?.status === "applied" ? "fired" : applied?.status || "rejected", command, applied };
+  } else if (action === "hook") {
+    if (!target) return { status: "no-target", command: null };
+    const damage = Math.max(.1, (actor.traits?.attack || 1) * (actor.traits?.damage || .4) * .55);
+    const command = createTailHookCommand({
+      attacker: actor, target, damage, tick: world.tick,
+      reach: Math.max(4, (actor.radius || 3) + (target.radius || 3) * .72), threshold: .1
+    });
+    if (!command) return { status: "no-tail-contact", command: null };
+    command.id = `player-hook:${actor.id}:${Math.floor(world.tick)}:${target.id}`;
+    const applied = applyCombatCommands(world, [command], world.combatHostState).results[0];
+    return { status: applied?.status === "applied" ? "fired" : applied?.status || "rejected", command, applied };
+  } else if (action === "special") {
+    if (!target) return { status: "no-target", command: null };
+    const command = createSpecialAttackCommand(actor, target, { tick: world.tick });
+    if (!command) return { status: "no-special-attack", command: null };
+    const applied = applyCombatCommands(world, [command], world.combatHostState).results[0];
+    return { status: applied?.status === "applied" ? "fired" : applied?.status || "rejected", command, applied };
+  } else if (action === "grapple") {
+    if (!target || (actor.segments || 1) < 3 ||
+        (actor.traits?.aggression || 0) < .55 || (actor.traits?.carnivory || 0) < .2) {
+      return { status: "locked", command: null };
+    }
+    const distance = Math.hypot(target.x - actor.x, target.y - actor.y);
+    if (distance > (actor.radius || 3) + (target.radius || 3) + 5) return { status: "out-of-range", command: null };
+    const grapple = startBackMount(createGrappleState(), actor.id, target.id, { phase: "scramble", tick: world.tick });
+    if (grapple.status !== "started") return { status: grapple.status, command: null };
+    const command = { ...grapple.commands[0], id: `player-grapple:${actor.id}:${Math.floor(world.tick)}:${target.id}` };
+    const applied = applyCombatCommands(world, [command], world.combatHostState).results[0];
+    return { status: applied?.status === "applied" ? "fired" : applied?.status || "rejected", command, applied };
+  } else return { status: "unsupported-action", command: null };
   world.playerCombatStates[key(actor.id)] = result.state;
   if (!result.command) return { status: result.status, command: null, state: result.state };
   result.command.id = `player:${actor.id}:${Math.floor(result.state.tick)}:${action}:${(world.playerCombatSequence = (world.playerCombatSequence || 0) + 1)}`;
