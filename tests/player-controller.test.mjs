@@ -141,3 +141,28 @@ test("mounted victim can struggle free through host-applied release commands", (
   assert.equal(world.agents[1].combatMount, undefined);
   assert.ok(world.agents[0].health > .8);
 });
+
+
+test("back mount advances phases and applies bounded autonomous gnaw damage", () => {
+  const world = makeWorld();
+  const attacker = world.agents[0], victim = world.agents[1];
+  attacker.segments = 3;
+  attacker.traits.aggression = .8;
+  attacker.traits.carnivory = .5;
+  issuePlayerCombatAction(world, 1, "grapple");
+  const before = victim.health;
+  advancePlayerCombat(world, 24);
+  assert.equal(victim.combatMount.phase, "coiling");
+  assert.ok(victim.health < before);
+  assert.ok(victim.health > .8);
+});
+
+test("unresolved clinch contests expire instead of remaining latched forever", () => {
+  const world = makeWorld();
+  issuePlayerCombatAction(world, 1, "roll");
+  advancePlayerCombat(world, 56);
+  assert.equal(world.agents[0].combatRoll, undefined);
+  assert.equal(world.agents[1].combatRoll, undefined);
+  assert.equal(world.agents[0].grappling, undefined);
+  assert.equal(world.agents[1].grappledBy, undefined);
+});
