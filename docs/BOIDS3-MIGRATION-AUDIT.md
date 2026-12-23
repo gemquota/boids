@@ -455,3 +455,19 @@ Changes:
 - tests/centipede-anatomy-locomotion-senses.test.mjs: verifies grounded render geometry, terrain material/height retention and malformed-target rejection.
 
 Commit sequence ends at 17c7cfd8d55fb06cb8d93dacab78977589b5205b. GitHub Actions run 51405799577 was queued at the time of this note. The Pages workflow was cancelled by subsequent rapid pushes; no deployment was made. Browser visual inspection and Moto g57 frame-time validation remain outstanding.
+
+
+### Player combat controls connected to the live field (2026-12-24)
+
+The first player-facing combat loop is now connected to the same Boids field and organism roster rather than a separate mock arena:
+
+- `combat/player-controller.js` wraps the renderer-free combat state machine and sends versioned commands through the Boids host adapter. It does not mutate target health directly.
+- The host adapter now applies `attack-start`, `parry-start` and `dash` commands. Primary attacks create a live attack state, validate melee reach/facing, calculate bounded damage against armour, record the nearest articulated hit location and append a positioned combat event.
+- Successful parries cancel an incoming autonomous predation strike, stun the attacker and open a timed riposte follow-up. Dash invulnerability causes contact strikes to miss while the defensive window is active.
+- Defensive timers advance on the shared simulation clock for all organisms. Stunned attackers lose movement authority through the normal behaviour-control path.
+- The Combat panel now exposes a take-control action, a mobile directional pad, attack/parry/dash controls and a release action. The controlled organism gets a distinct ring and a nearest-opponent target line. Field reset releases control.
+- Player commands receive stable per-world IDs and pass through the host adapter's duplicate-command protection.
+
+Regression coverage was added for player attack damage and hit-location recording, parry/dash state application, movement-intent normalization, defensive timer progression, successful riposte unlock, parry cancellation and dash evasion.
+
+**Boundary:** this is the first playable input slice, not full Centi parity. Player movement is four-directional steering; target selection is nearest-centipede rather than manual lock-on. Grapple initiation, mutual-roll/jaw-latch controls, tail-hook aiming, special-attack input, autotomy trigger controls, full arena round flow and combat animation timing still need integration. AI grappling/special attacks remain on their existing paths. No Moto g57 browser smoke test has been performed. GitHub CI and Pages deployment are being checked separately; a green test run is not a device verification or a deployment.
