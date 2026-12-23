@@ -207,6 +207,7 @@ export function advancePlayerCombat(world, dt = 1) {
 
   // A mount now progresses without requiring the player to hammer GRAPPLE.
   // Only the rider advances the paired state, preventing duplicate damage.
+  if (!world.liveGrapples) {
   for (const rider of world.agents) {
     const mount = rider.combatRiding && world.agents.find(a => key(a.id) === key(rider.combatRiding.victimId));
     if (!mount || mount.dead || mount.combatMount?.riderId == null) continue;
@@ -266,6 +267,8 @@ export function advancePlayerCombat(world, dt = 1) {
       const released = releaseBackMount(liveGrappleState(world), mount.id, true);
       applyGrappleResult(world, { ...released, status: "released" }, rider, "mount-timeout");
     }
+  }
+
   }
 
   // Rolls and jaw locks are bounded contests. If nobody resolves them, the
