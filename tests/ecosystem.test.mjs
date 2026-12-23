@@ -237,3 +237,25 @@ test("venom and pounce are heritable, bounded combat traits",()=>{
  assert.equal(fresh.venom,0);
  assert.equal(fresh.pounce,0);
 });
+
+
+test("AI combatants choose mutual-roll tactics from agile defensive builds", () => {
+ const attacker={id:1,kind:"centipede",x:50,y:50,vx:1,vy:0,energy:1,health:1,injury:0,mass:1,baseMass:1,massScale:1,radius:5,segments:6,heading:0,traits:{attack:.8,damage:.5,defense:2.2,aggression:.9,carnivory:.9,attackSpeed:1,tracking:1,maneuverability:2.3,speed:2},senses:[{visible:true,targetId:2}]};
+ const target={id:2,kind:"centipede",x:55,y:50,vx:-1,vy:0,energy:1,health:1,injury:0,mass:1,baseMass:1,massScale:1,radius:5,segments:5,traits:{attack:.6,damage:.4,defense:.8,aggression:.2,carnivory:.1},senses:[]};
+ const world={width:200,height:200,agents:[attacker,target],tick:10};
+ updateCombat(world,1,{random:()=>0});
+ assert.equal(attacker.combatRoll.partnerId,target.id);
+ assert.equal(target.combatRoll.partnerId,attacker.id);
+ assert.equal(attacker.aiClinchCooldown,150);
+ assert.ok(world.combatEvents.some(e=>e.type==="MUTUAL ROLL"));
+});
+
+test("AI combatants choose jaw latches from aggressive high-attack builds", () => {
+ const attacker={id:1,kind:"centipede",x:50,y:50,vx:1,vy:0,energy:1,health:1,injury:0,mass:1,baseMass:1,massScale:1,radius:5,segments:6,heading:0,traits:{attack:2.5,damage:1.2,defense:.5,aggression:1,carnivory:1,attackSpeed:1,tracking:1,maneuverability:.3,speed:.6},senses:[{visible:true,targetId:2}]};
+ const target={id:2,kind:"centipede",x:55,y:50,vx:-1,vy:0,energy:1,health:1,injury:0,mass:1,baseMass:1,massScale:1,radius:5,segments:5,traits:{attack:.6,damage:.4,defense:.8,aggression:.2,carnivory:.1},senses:[]};
+ const world={width:200,height:200,agents:[attacker,target],tick:10};
+ updateCombat(world,1,{random:()=>0});
+ assert.equal(attacker.combatJawLatch.partnerId,target.id);
+ assert.equal(target.combatJawLatch.partnerId,attacker.id);
+ assert.ok(world.combatEvents.some(e=>e.type==="JAW LATCH"));
+});
