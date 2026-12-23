@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { updateCombat } from "../organisms/predation.js";
+
+function makeWorld(defence) {
+  return {
+    tick: 10, width: 100, height: 100,
+    agents: [
+      { id: 1, kind: "centipede", x: 10, y: 10, vx: 1, vy: 0, radius: 2, mass: 1,
+        health: 1, injury: 0, attackCooldown: 0,
+        traits: { carnivory: .5, attack: 1, damage: .5, defense: .2, aggression: .2 },
+        senses: [{ visible: true, targetId: 2 }] },
+      { id: 2, kind: "centipede", x: 13, y: 10, vx: -1, vy: 0, radius: 2, mass: 1,
+        health: 1, injury: 0, attackCooldown: 0, traits: { carnivory: 0, attack: 1, damage: .4, defense: .4 },
+        senses: [], ...defence }
+    ]
+  };
+}
+
+test("an active player parry cancels a live predation strike and stuns the attacker", () => {
+  const world = makeWorld({ parryFrames: 12 });
+  updateCombat(world, 1, { random: () => .99 });
+  assert.equal(world.agents[1].health, 1);
+  assert.equal(world.agents[1].parryFrames, 0);
+  assert.ok(world.agents[0].combatStun > 0);
+  assert.equal(world.combatEvents.at(-1).type, "PARRY");
+});
+
+test("dash invulnerability makes live predation miss without damage", () => {
+  const world = makeWorld({ combatInvulnerability: 12 });
+  updateCombat(world, 1, { random: () => .99 });
+  assert.equal(world.agents[1].health, 1);
+  assert.equal(world.agents[1].dodgeSuccesses, 1);
+  assert.equal(world.combatEvents.at(-1).type, "DODGE");
+});
