@@ -161,7 +161,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
             target.vy = 0;
           }
           world.combatEvents ||= [];
-          world.combatEvents.push({ type: "PLAYER_STRIKE", tick: finite(world.tick), actorId: actor.id, targetId: target.id, ...hit });
+          world.combatEvents.push({ type: "PLAYER_STRIKE", tick: finite(world.tick), actorId: actor.id, targetId: target.id, x: target.x, y: target.y, angle: Math.atan2(dy, dx), radius: Math.max(3, finite(target.radius, 3)), ...hit });
           if (world.combatEvents.length > 160) world.combatEvents.splice(0, world.combatEvents.length - 160);
         }
       }
