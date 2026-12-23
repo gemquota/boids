@@ -16,6 +16,15 @@ test("combat state advances cooldowns and attack windows deterministically", () 
   assert.equal(COMBAT_ENGINE_API, "centi-combat/1");
 });
 
+test("combat ticks accumulate across successive state advances", () => {
+  const first = advanceCombatState(createCombatState(), 3);
+  const second = advanceCombatState(first, 4);
+  const third = advanceCombatState(second, 5);
+  assert.equal(first.tick, 3);
+  assert.equal(second.tick, 7);
+  assert.equal(third.tick, 12);
+});
+
 test("primary attacks emit data-only commands and progress the three-hit chain", () => {
   let state = createCombatState();
   const first = requestPrimaryAttack(state, 7, 8);
