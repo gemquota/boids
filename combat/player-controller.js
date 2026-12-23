@@ -287,7 +287,7 @@ export function advancePlayerCombat(world, dt = 1) {
     const aiFighter = [actor, partner].filter(item => !item.playerControlled && !item.dead)
       .sort((a, b) => ((b.traits?.attack || 1) + (b.traits?.maneuverability || 1)) -
         ((a.traits?.attack || 1) + (a.traits?.maneuverability || 1)))[0];
-    if (aiFighter && aiFighter.aiClinchThink <= 0) {
+    if (aiFighter && (aiFighter.aiClinchThink || 0) <= 0) {
       aiFighter.aiClinchThink = 16;
       const grappleState = liveGrappleState(world);
       const kind = actor.combatJawLatch ? "jaw" : "roll";
