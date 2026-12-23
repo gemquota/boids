@@ -132,10 +132,11 @@ function draw(){
   ctx.strokeStyle="rgba(95,255,177,.95)";ctx.lineWidth=1.5/camera.zoom;ctx.beginPath();ctx.arc(focused.x,focused.y,r+8/camera.zoom,0,Math.PI*2);ctx.stroke();
   ctx.strokeStyle="rgba(95,255,177,.7)";ctx.beginPath();ctx.moveTo(focused.x,focused.y);ctx.lineTo(focused.x+Math.cos(heading)*Math.max(18,r*5),focused.y+Math.sin(heading)*Math.max(18,r*5));ctx.stroke();
   let targetPoint=null;
-  if(focused.activity==="feeding"){const plant=plantDrawById.get(focused.activityTarget),node=plant?.nodes.find(n=>n.id===focused.activityNodeTarget);if(plant&&node)targetPoint={x:plant.x+node.x*1.8,y:plant.y+node.y*1.8}}
+  if(focused.id===playerActorId){const enemy=world.agents.filter(other=>!other.dead&&other.id!==focused.id&&other.kind==="centipede").map(other=>({other,d:Math.hypot(other.x-focused.x,other.y-focused.y)})).sort((a,b)=>a.d-b.d)[0];if(enemy)targetPoint=enemy.other}
+  else if(focused.activity==="feeding"){const plant=plantDrawById.get(focused.activityTarget),node=plant?.nodes.find(n=>n.id===focused.activityNodeTarget);if(plant&&node)targetPoint={x:plant.x+node.x*1.8,y:plant.y+node.y*1.8}}
   else if(focused.activity==="drinking"&&focused.waterTarget)targetPoint=focused.waterTarget;
   else if(focused.reproductiveTarget!=null){const mate=agentById.get(focused.reproductiveTarget);if(mate)targetPoint=mate}
-  else if(focused.id===playerActorId){const enemy=world.agents.filter(other=>!other.dead&&other.id!==focused.id&&other.kind==="centipede").map(other=>({other,d:Math.hypot(other.x-focused.x,other.y-focused.y)})).sort((a,b)=>a.d-b.d)[0];if(enemy)targetPoint=enemy.other}
+
   if(targetPoint){ctx.strokeStyle="rgba(255,214,105,.95)";ctx.lineWidth=1.5/camera.zoom;ctx.beginPath();ctx.moveTo(focused.x,focused.y);ctx.lineTo(targetPoint.x,targetPoint.y);ctx.stroke();ctx.beginPath();ctx.arc(targetPoint.x,targetPoint.y,7/camera.zoom,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(targetPoint.x-4/camera.zoom,targetPoint.y);ctx.lineTo(targetPoint.x+4/camera.zoom,targetPoint.y);ctx.moveTo(targetPoint.x,targetPoint.y-4/camera.zoom);ctx.lineTo(targetPoint.x,targetPoint.y+4/camera.zoom);ctx.stroke()}
   ctx.restore();
  }
