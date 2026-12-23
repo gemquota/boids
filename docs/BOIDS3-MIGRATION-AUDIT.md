@@ -503,3 +503,11 @@ GitHub Actions run 51415199288 passed on commit 5c2f9912: syntax check, all 182 
 - Added regression tests for autonomous mount progression/damage and clinch timeout cleanup.
 - Verification: autonomous progression test workflow 51457776223 completed successfully. Latest renderer commit a4b83cc0 has its Pages build and baseline workflow queued; final deployment remains unverified until both complete.
 - Remaining: add heading-driven mounted thrash and wall-scrape escape to the autonomous field loop; verify combat overlays and player input on the Moto g57; complete arena round flow/HUD and autonomous opponent tactics.
+
+
+## Verification update (2026-12-24)
+
+- Latest baseline workflow for commit 870e2a9c passed JavaScript syntax validation, all 185 Node tests, and the benchmark.
+- The GitHub Pages build job also passed: all source-site checks, Boids 3 checks, assembly and artifact upload completed successfully.
+- The separate Pages deploy job failed before starting a runner (no steps or runner logs were produced). The site is therefore not confirmed deployed; this is a deployment-platform/configuration blocker, not a Boids 3 build or test failure.
+- Node benchmark on the latest tested revision: 2,000-agent core median 3.829 ms, p95 4.546 ms; 24 organisms × 64 segments advanced-body median 1.877 ms, p95 2.146 ms. These are Node baselines, not Moto g57 browser measurements.
