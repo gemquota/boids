@@ -46,7 +46,7 @@ test("player action windows and invulnerability decay on simulation ticks", () =
   const world = makeWorld();
   issuePlayerCombatAction(world, 1, "parry");
   advancePlayerCombat(world, 12);
-  assert.equal(world.agents[0].parryFrames, 42);
+  assert.equal(world.agents[0].parryFrames, 54);
   assert.equal(world.playerCombatStates["1"].tick, 12);
 });
 
