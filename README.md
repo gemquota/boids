@@ -26,7 +26,7 @@ Open [index.html](index.html) in a modern browser. No build step, package manage
 - two-parent trait inheritance with mutation and selection-weighted parent choice
 - 36-input evolved neural networks driven by ray-cast vision, private target memory and predicted unsensed positions
 - collision-based predation, injury, flight, defensive clashes, carcass attachment, dissolution and mass growth
-- renderer-free combat commands drive player bite attacks, parry/riposte, dash evasion, jump/vault, back-mount grapple, tail-hook autotomy and trait-gated special attacks, with mobile directional control in the live field
+- renderer-free combat commands drive player bite attacks, parry/riposte, dash evasion, jump/vault, back-mount grapple, tail-hook autotomy, trait-gated special attacks, mutual-roll/jaw-latch contests, mounted escape and clinch reversals, with mobile directional control in the live field
 - expanded combat and reproductive genes with phenotype-linked size, speed, attack, defence and metabolic trade-offs
 - independently inherited plant chromosomes with regulatory genes, branching morphogenesis and drifting spores
 - five selectable biome presets with coastline, winding river, tributaries, billabongs, latitude, seasonal climate and day/night lighting
