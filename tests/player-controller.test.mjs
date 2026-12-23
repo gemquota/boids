@@ -59,3 +59,42 @@ test("movement intent is normalized and release produces a neutral input", () =>
   setPlayerMovementIntent(actor, 0, 0);
   assert.deepEqual(actor.playerInput, { x: 0, y: 0 });
 });
+
+test("player vault command launches the controlled organism through the host", () => {
+  const world = makeWorld();
+  const result = issuePlayerCombatAction(world, 1, "vault");
+  assert.equal(result.status, "fired");
+  assert.equal(result.applied.status, "applied");
+  assert.equal(world.agents[0].airborne, true);
+  assert.equal(world.agents[0].vaultCooldown, 72);
+  assert.ok(world.agents[0].vz > 0);
+});
+
+test("player tail hook severs only a validated posterior hit and creates an ecology chunk", () => {
+  const world = makeWorld();
+  const attacker = world.agents[0], target = world.agents[1];
+  attacker.x = 28;
+  target.x = 46;
+  target.segments = 8;
+  target.mass = 1.6;
+  target.bodySegments = Array.from({ length: 8 }, (_, index) => ({ x: 46 - index * 2, y: 50 }));
+  const result = issuePlayerCombatAction(world, 1, "hook");
+  assert.equal(result.status, "fired");
+  assert.equal(result.applied.status, "applied");
+  assert.ok(target.segments < 8);
+  assert.equal(world.meatChunks.length, 1);
+  assert.equal(world.meatChunks[0].kind, "centipede-segment-chunk");
+});
+
+test("player grapple establishes reciprocal live back-mount state", () => {
+  const world = makeWorld();
+  const attacker = world.agents[0], victim = world.agents[1];
+  attacker.segments = 3;
+  attacker.traits.aggression = .8;
+  attacker.traits.carnivory = .5;
+  const result = issuePlayerCombatAction(world, 1, "grapple");
+  assert.equal(result.status, "fired");
+  assert.equal(result.applied.status, "applied");
+  assert.equal(attacker.combatRiding.victimId, victim.id);
+  assert.equal(victim.combatMount.riderId, attacker.id);
+});
