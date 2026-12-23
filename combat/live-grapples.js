@@ -66,6 +66,21 @@ export function advanceLiveGrapples(world,dt=1){
       mount.phase="neckBite";mount.phaseTimer=0;mount.latched=true;
     }
     rider.combatRiding.phase=mount.phase;
+    // NPC victims make periodic escape attempts. Strong, agile prey shake
+    // more effectively; player-controlled victims retain direct input control.
+    if(!victim.playerControlled&&mount.phase!=="scramble"){
+      mount.aiStruggleTimer=(mount.aiStruggleTimer||0)+step;
+      if(mount.aiStruggleTimer>=28){
+        mount.aiStruggleTimer%=28;
+        const strength=(victim.traits?.defense||1)*.55+(victim.traits?.maneuverability||1)*.65;
+        const restraintPower=(rider.traits?.attack||1)*.72+(rider.traits?.size||1)*.18;
+        const gain=clamp(2+(strength-restraintPower)*2.2,1,9);
+        mount.shakeProgress=clamp((mount.shakeProgress||0)+gain,0,100);
+        commands.push(createCombatCommand("grapple-damage",victim.id,rider.id,{
+          amount:Math.max(.002,(victim.traits?.attack||1)*.006),source:"ai-mounted-struggle"
+        }));
+      }
+    }
     if(mount.phase==="neckBite"&&mount.biteTimer>=18){
       const count=Math.max(1,Math.floor(mount.biteTimer/18));
       mount.biteTimer-=count*18;
