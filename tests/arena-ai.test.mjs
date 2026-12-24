@@ -80,6 +80,7 @@ test("player parry prompt follows a live opponent strike cue", async () => {
  assert.equal(active.kind,"parry-active");
  assert.equal(active.heading,0);
  assert.equal(active.remainingFrames,8);
+ assert.equal(arenaParryPrompt({...player,parryTargetId:99},rival,strike,10),null);
  assert.equal(arenaParryPrompt(player,rival,strike,20).kind,"parry-active");
  player.parryFrames=0;
  assert.equal(arenaParryPrompt(player,rival,strike,20),null);
