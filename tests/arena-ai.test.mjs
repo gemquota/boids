@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { chooseArenaPursuit } from "../combat/arena-ai.js";
+
+const fighter=(overrides={})=>({id:2,x:0,y:0,radius:4,health:1,traits:{aggression:.8,defense:1,maneuverability:1},...overrides});
+const target=(overrides={})=>({id:1,x:100,y:0,radius:4,health:1,...overrides});
+
+test("arena opponent closes distance with aggression-scaled pursuit",()=>{
+ const result=chooseArenaPursuit(fighter(),target(),0);
+ assert.equal(result.mode,"pursue");
+ assert.ok(result.thrust>1);
+ assert.equal(result.heading,0);
+});
+
+test("arena opponent circles at engagement distance instead of charging through the player",()=>{
+ const result=chooseArenaPursuit(fighter(),target({x:18}),10);
+ assert.equal(result.mode,"circle");
+ assert.ok(result.thrust>0&&result.thrust<1);
+ assert.ok(Math.abs(result.heading)>0.5);
+});
+
+test("injured fragile opponent creates space instead of mindlessly charging",()=>{
+ const result=chooseArenaPursuit(fighter({health:.2,traits:{aggression:.8,defense:.4,maneuverability:1}}),target({x:15}),10);
+ assert.equal(result.mode,"retreat");
+ assert.ok(Math.abs(result.heading)>3);
+});
+
+test("arena opponent orbit direction changes on a bounded cadence",()=>{
+ const a=chooseArenaPursuit(fighter(),target({x:18}),0);
+ const b=chooseArenaPursuit(fighter(),target({x:18}),72);
+ assert.notEqual(Math.sign(a.heading),Math.sign(b.heading));
+});
+
+test("arena pursuit is deterministic and safely ignores missing or dead fighters",()=>{
+ const actor=fighter(),opponent=target();
+ assert.deepEqual(chooseArenaPursuit(actor,opponent,42),chooseArenaPursuit(actor,opponent,42));
+ assert.equal(chooseArenaPursuit(actor,null,42),null);
+ assert.equal(chooseArenaPursuit(actor,{...opponent,dead:true},42),null);
+});
