@@ -42,7 +42,7 @@ function prepareAiDefence(defender,attacker,world){
 function resolvePlayerDefence(attacker,defender,world){
  if((defender.parryFrames||0)>0){
   defender.parryFrames=0;
-  attacker.combatStun=Math.max(attacker.combatStun||0,26);
+  attacker.combatStun=Math.max(attacker.combatStun||0,26);attacker.parryStunnedBy=defender.id;attacker.parryStunUntilTick=(world.tick||0)+26;
   defender.parrySuccesses=(defender.parrySuccesses||0)+1;
   const playerState=world.playerCombatStates?.[String(defender.id)];
   if(playerState){playerState.combo.windowTag="parry";playerState.timers.comboWindow=90;playerState.timers.combo=Math.max(playerState.timers.combo||0,90)}
