@@ -148,7 +148,7 @@ function draw(){
  if(world.arena?.status==="active"){
   const rival=world.agents.find(a=>String(a.id)===String(world.arena.opponentId)&&!a.dead),cue=rival?.arenaTelegraph;
   if(rival&&cue&&(cue.expiresAt??0)>=world.tick){
-   const remaining=Math.max(0,Math.min(1,(cue.expiresAt-world.tick)/12)),angle=Number.isFinite(cue.heading)?cue.heading:Math.atan2(controlled?.y-rival.y||0,controlled?.x-rival.x||1),radius=Math.max(11,(rival.radius||4)*2.6),length=radius+13+cue.intensity*8;
+   const remaining=Math.max(0,Math.min(1,(cue.expiresAt-world.tick)/12)),angle=Number.isFinite(cue.heading)?cue.heading:Math.atan2(rival.vy||0,rival.vx||1),radius=Math.max(11,(rival.radius||4)*2.6),length=radius+13+cue.intensity*8;
    const palette={approach:{stroke:"#ffbd68",fill:"rgba(255,174,82,.16)",label:"APPROACH"},circle:{stroke:"#79d8ed",fill:"rgba(91,205,231,.14)",label:"CIRCLE"},retreat:{stroke:"#ff7888",fill:"rgba(255,92,116,.14)",label:"RETREAT"}},style=palette[cue.kind]||palette.approach;
    ctx.save();ctx.translate(rival.x,rival.y);ctx.rotate(angle);ctx.globalAlpha=.35+.65*remaining;ctx.strokeStyle=style.stroke;ctx.fillStyle=style.fill;ctx.lineWidth=1.8/camera.zoom;ctx.setLineDash([4/camera.zoom,3/camera.zoom]);ctx.beginPath();ctx.arc(0,0,radius,-.72,.72);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(radius-2,0);ctx.lineTo(length,0);ctx.lineTo(length-7/camera.zoom,-5/camera.zoom);ctx.moveTo(length,0);ctx.lineTo(length-7/camera.zoom,5/camera.zoom);ctx.stroke();ctx.beginPath();ctx.arc(0,0,radius+4/camera.zoom,-.72,.72);ctx.stroke();ctx.font=`bold ${Math.max(7,9/camera.zoom)}px ui-monospace,monospace`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillStyle=style.stroke;ctx.fillText(style.label,0,-radius-7/camera.zoom);ctx.restore();
   }
