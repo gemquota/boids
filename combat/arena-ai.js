@@ -39,7 +39,7 @@ export function arenaCombatTelegraph(actor,target,tick=0){
 /** Predictive strike warning, gated by the same range/readiness conditions as live predation. */
 export function arenaAttackTelegraph(actor,target,tick=0){
  if(!actor||!target||actor.dead||target.dead)return null;
- if((actor.traits?.carnivory||0)<=.18||(actor.attackCooldown||0)>0||(actor.combatStun||0)>0)return null;
+ if((actor.traits?.carnivory||0)<=.18||(actor.attackCooldown||0)>0||(actor.combatStun||0)>0||actor.combatRiding||actor.combatMount||actor.combatRoll||actor.combatJawLatch||actor.grappledBy)return null;
  const dx=(target.x||0)-(actor.x||0),dy=(target.y||0)-(actor.y||0),distance=Math.hypot(dx,dy);
  const contact=(actor.radius||3)+(target.radius||3);
  const warningRange=contact+9;
