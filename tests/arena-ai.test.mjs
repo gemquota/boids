@@ -41,3 +41,14 @@ test("arena pursuit is deterministic and safely ignores missing or dead fighters
  assert.equal(chooseArenaPursuit(actor,null,42),null);
  assert.equal(chooseArenaPursuit(actor,{...opponent,dead:true},42),null);
 });
+
+
+test("confirmed arena hit briefly overrides movement cue with a recovery window",()=>{
+ const actor=fighter({lastAttack:1,lastAttackTick:20}),opponent=target({id:1});
+ const cue=arenaCombatTelegraph(actor,opponent,24);
+ assert.equal(cue.kind,"recovery");
+ assert.equal(cue.expiresAt,29);
+ assert.ok(cue.intensity>0);
+ assert.equal(arenaCombatTelegraph(actor,opponent,30),null);
+ assert.equal(arenaCombatTelegraph(fighter(),opponent,24),null);
+});
