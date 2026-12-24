@@ -76,7 +76,7 @@ export function updateCombat(world,dt=1,parameters={}){
  const tryMount=(attacker,target)=>{
   if(attacker.kind!=="centipede"||target.kind!=="centipede"||(attacker.segments||1)<3||
      attacker.playerControlled||attacker.combatRiding||attacker.combatMount||target.combatRiding||target.combatMount||
-     attacker.combatRoll||target.combatRoll||attacker.combatJawLatch||target.combatJawLatch||
+     attacker.combatRoll||target.combatRoll||attacker.combatJawLatch||target.combatJawLatch||(attacker.combatStun||0)>0||
      target.grappledBy||attacker.aiClinchCooldown>0)return;
   const traits=attacker.traits||{},aggression=traits.aggression||0,carnivory=traits.carnivory||0;
   if(aggression<.55||carnivory<.2||random()>.22)return;
@@ -102,7 +102,7 @@ export function updateCombat(world,dt=1,parameters={}){
  };
  // Pounce-capable centipedes can vault toward a visible prey target before contact.
  for(const attacker of agents){
-  if(attacker.dead||attacker.kind!=="centipede"||(attacker.traits?.pounce||0)<.35||attacker.airborne||(attacker.vaultCooldown||0)>0)continue;
+  if(attacker.dead||attacker.kind!=="centipede"||(attacker.combatStun||0)>0||(attacker.traits?.pounce||0)<.35||attacker.airborne||(attacker.vaultCooldown||0)>0)continue;
   const sensed=(attacker.senses||[]).filter(s=>s.visible&&s.targetId!=null).map(s=>byId.get(s.targetId)).filter(target=>target&&!target.dead&&target.kind==="centipede"&&target.id!==attacker.id);
   const unique=[...new Map(sensed.map(target=>[target.id,target])).values()];
   const prey=unique.map(target=>({target,distance:Math.hypot(target.x-attacker.x,target.y-attacker.y)})).filter(item=>item.distance>radius(attacker)+radius(item.target)+3&&item.distance<=48).sort((a,b)=>a.distance-b.distance)[0];
