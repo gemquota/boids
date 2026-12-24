@@ -533,3 +533,13 @@ GitHub Actions run 51415199288 passed on commit 5c2f9912: syntax check, all 182 
 - Latest GitHub Pages build for 59cccb61 passed all v2, Boids 3 and fusion-preview tests, assembled the site and uploaded the Pages artifact. The separate deploy job still fails before runner assignment: runner_id=0, no steps and no job logs. The attempt to combine deploy into the build job also failed before runner assignment, so the workflow was restored to the standard separate deploy job. Pages concurrency now queues rather than cancelling in-flight deployments.
 - Vercel's existing branch preview is READY but stale at e080e930. A new deployment for the latest commit was not created because the Vercel deployment API returned its 100-deployments-per-day limit (retry window 24 hours). Do not present the old preview as current.
 - Remaining blockers: allow the boids3 branch to deploy through the repository's github-pages environment (the environment/runner restriction is not inspectable through the connected GitHub API), then verify the deployed /v3/ site and smoke-test on the Moto g57. Do not merge into main or v2 to bypass this restriction.
+
+
+## Tactical opponent AI and defensive reactions (2026-12-24)
+
+- Added `combat/arena-ai.js`, a renderer-free deterministic steering policy for the arena opponent. It closes distance, transitions into a bounded orbit at engagement range, periodically changes orbit direction, and creates space when critically injured with a weak defensive build.
+- Integrated the steering policy into the live field behaviour callback. The opponent remains one of the real world organisms; no duplicate arena actor or second simulation loop is created.
+- Autonomous defensive reactions now require visible threat awareness. Defence and manoeuvrability influence parry/dash selection, reactions have cooldowns, and player-controlled fighters are excluded. The defensive hash is deterministic and does not consume the ecosystem random stream.
+- Added tests for pursuit, orbit, retreat, deterministic side changes and invalid targets, plus AI parry/dash and player-input ownership.
+- Latest baseline for commit eaaa2911 passed syntax validation, all 201 Node tests (201 passed, 0 failed) and the benchmark. Node benchmark medians included 0.755 ms core, 1.788 ms for the advanced-body case and 4.666 ms for the 2,000-agent core workload; these are Node measurements, not phone-browser performance.
+- The Pages build job passed all v2, Boids 3 and fusion-preview tests, assembled the site and uploaded the artifact. The separate deploy job again failed before runner assignment with no steps/logs. No deployment or Moto g57 smoke test is claimed.
