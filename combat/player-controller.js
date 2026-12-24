@@ -105,7 +105,7 @@ export function issuePlayerCombatAction(world, actorId, action, options = {}) {
   world.combatHostState ||= createCombatHostState();
   let state = createCombatState(world.playerCombatStates[key(actor.id)] || {});
   syncFlags(state, actor);
-  const targetRange = action === "dash" || action === "vault" ? 140 :
+  const targetRange = action === "parry" ? Infinity : action === "dash" || action === "vault" ? 140 :
     action === "hook" ? 28 : action === "grapple" ? 14 : 58;
   const target = targetFor(world, actor, targetRange);
   if (actor.lockedTargetId != null && !target) return { status: "target-out-of-range", command: null };
