@@ -61,6 +61,8 @@ test("strike warning requires a ready carnivorous attacker inside warning range"
  assert.equal(cue.expiresAt,46);
  assert.ok(cue.intensity>0);
  assert.equal(arenaAttackTelegraph({...actor,attackCooldown:2},opponent,40),null);
+ assert.equal(arenaAttackTelegraph({...actor,combatRiding:{victimId:9}},opponent,40),null);
+ assert.equal(arenaAttackTelegraph({...actor,combatStun:2},opponent,40),null);
  assert.equal(arenaAttackTelegraph({...actor,traits:{carnivory:.1}},opponent,40),null);
  assert.equal(arenaAttackTelegraph(actor,target({x:40}),40),null);
 });
