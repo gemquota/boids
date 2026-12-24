@@ -101,3 +101,17 @@ test("a stunned attacker cannot resolve a contact strike", () => {
   updateCombat(world, 1, { random: () => .99 });
   assert.equal(world.agents[1].health, health);
 });
+
+
+test("a stunned pouncer cannot launch a vault or initiate a clinch", () => {
+  const world = makeWorld({ combatStun: 12, traits: { carnivory: .5, attack: 1, damage: .5, defense: .2, aggression: .9, pounce: .9 } });
+  world.agents[0].combatStun = 12;
+  world.agents[0].traits.pounce = .9;
+  world.agents[0].traits.aggression = .9;
+  world.agents[0].segments = 6;
+  world.agents[0].vaultCooldown = 0;
+  updateCombat(world, 1, { random: () => 0 });
+  assert.equal(world.agents[0].airborne, undefined);
+  assert.equal(world.agents[0].combatRiding, undefined);
+  assert.equal(world.agents[1].combatMount, undefined);
+});
