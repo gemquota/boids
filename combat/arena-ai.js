@@ -54,8 +54,11 @@ export function arenaParryPrompt(actor,target,opponentCue,tick=0){
  if(!actor||!target||actor.dead||target.dead||(actor.combatStun||0)>0||actor.burrowed)return null;
  const heading=Math.atan2((target.y||0)-(actor.y||0),(target.x||0)-(actor.x||0));
  if((target.combatStun||0)>0&&String(target.parryStunnedBy)===String(actor.id)&&(target.parryStunUntilTick??-1)>=(Number(tick)||0))return{kind:"riposte-open",heading,intensity:Math.min(1,(target.combatStun||0)/18),remainingFrames:Math.ceil(Math.min(target.combatStun,target.parryStunUntilTick-(Number(tick)||0))),expiresAt:target.parryStunUntilTick};
- const active=(actor.parryFrames||0)>0&&(actor.parryTargetId==null||String(actor.parryTargetId)===String(target.id));
- if(active)return{kind:"parry-active",heading,intensity:Math.min(1,(actor.parryFrames||0)/12),remainingFrames:Math.ceil(actor.parryFrames),expiresAt:(Number(tick)||0)+Math.ceil(actor.parryFrames)};
+ const activeFrames=Math.max(0,actor.parryFrames||0);
+ if(activeFrames>0){
+  if(actor.parryTargetId!=null&&String(actor.parryTargetId)!==String(target.id))return null;
+  return{kind:"parry-active",heading,intensity:Math.min(1,activeFrames/12),remainingFrames:Math.ceil(activeFrames),expiresAt:(Number(tick)||0)+Math.ceil(activeFrames)};
+ }
  if(opponentCue?.kind!=="windup"||(opponentCue.expiresAt??-1)<=(Number(tick)||0))return null;
  return{kind:"parry-now",heading,intensity:Math.max(.25,opponentCue.intensity||.5),remainingFrames:Math.max(0,Math.ceil(opponentCue.expiresAt-(Number(tick)||0))),expiresAt:opponentCue.expiresAt};
 }
