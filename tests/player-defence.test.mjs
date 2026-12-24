@@ -73,3 +73,31 @@ test("player-controlled fighters never receive autonomous defence input", () => 
   assert.equal(world.agents[1].dodgeSuccesses || 0, 0);
   assert.equal(world.agents[1].aiDefenceChoice, undefined);
 });
+
+
+test("a successful autonomous parry opens one empowered riposte and then consumes it", () => {
+  const world = makeWorld({ traits: { carnivory: 0, attack: 1, damage: .4, defense: 1.8, maneuverability: .2 } });
+  world.agents[1].id = 4;
+  world.agents[0].senses[0].targetId = 4;
+  world.agents[1].senses = [{ visible: true, targetId: 1 }];
+  updateCombat(world, 1, { random: () => .99 });
+  const defender = world.agents[1], attacker = world.agents[0];
+  assert.ok(defender.parryRiposteUntilTick > world.tick);
+  attacker.combatStun = 0;
+  attacker.attackCooldown = 100;
+  defender.attackCooldown = 0;
+  defender.traits.carnivory = .8;
+  defender.x = 13; defender.y = 10;
+  attacker.x = 10; attacker.y = 10;
+  updateCombat(world, 1, { random: () => .99 });
+  assert.equal(defender.parryRiposteUntilTick, 0);
+  assert.ok(world.combatEvents.some(event => event.type === "RIPOSTE"));
+});
+
+test("a stunned attacker cannot resolve a contact strike", () => {
+  const world = makeWorld({ combatStun: 10 });
+  world.agents[0].combatStun = 10;
+  const health = world.agents[1].health;
+  updateCombat(world, 1, { random: () => .99 });
+  assert.equal(world.agents[1].health, health);
+});
