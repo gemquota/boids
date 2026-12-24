@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseArenaPursuit } from "../combat/arena-ai.js";
+import { chooseArenaPursuit, arenaCombatTelegraph } from "../combat/arena-ai.js";
 
 const fighter=(overrides={})=>({id:2,x:0,y:0,radius:4,health:1,traits:{aggression:.8,defense:1,maneuverability:1},...overrides});
 const target=(overrides={})=>({id:1,x:100,y:0,radius:4,health:1,...overrides});
