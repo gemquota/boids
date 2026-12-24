@@ -35,3 +35,15 @@ export function arenaCombatTelegraph(actor,target,tick=0){
  const heading=Math.atan2((target.y||0)-(actor.y||0),(target.x||0)-(actor.x||0));
  return{kind:"recovery",heading,intensity:Math.max(.2,1-age/10),expiresAt:hitTick+9};
 }
+
+/** Predictive strike warning, gated by the same range/readiness conditions as live predation. */
+export function arenaAttackTelegraph(actor,target,tick=0){
+ if(!actor||!target||actor.dead||target.dead)return null;
+ if((actor.traits?.carnivory||0)<=.18||(actor.attackCooldown||0)>0||(actor.combatStun||0)>0)return null;
+ const dx=(target.x||0)-(actor.x||0),dy=(target.y||0)-(actor.y||0),distance=Math.hypot(dx,dy);
+ const contact=(actor.radius||3)+(target.radius||3);
+ const warningRange=contact+9;
+ if(distance>warningRange)return null;
+ const heading=Math.atan2(dy,dx);
+ return{kind:"windup",heading,intensity:Math.max(.25,1-distance/(warningRange*1.35)),expiresAt:(tick||0)+6};
+}
