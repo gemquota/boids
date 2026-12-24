@@ -57,5 +57,6 @@ export function arenaParryPrompt(actor,target,opponentCue,tick=0){
  const active=(actor.parryFrames||0)>0;
  return{kind:active?"parry-active":"parry-now",heading,
   intensity:active?Math.min(1,(actor.parryFrames||0)/12):Math.max(.25,opponentCue.intensity||.5),
+  remainingFrames:active?Math.ceil(actor.parryFrames):Math.max(0,Math.ceil(opponentCue.expiresAt-(Number(tick)||0))),
   expiresAt:opponentCue.expiresAt};
 }
