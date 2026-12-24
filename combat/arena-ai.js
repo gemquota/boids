@@ -47,3 +47,15 @@ export function arenaAttackTelegraph(actor,target,tick=0){
  const heading=Math.atan2(dy,dx);
  return{kind:"windup",heading,intensity:Math.max(.25,1-distance/(warningRange*1.35)),expiresAt:(tick||0)+6};
 }
+
+
+/** Player-facing parry prompt tied to the opponent's live strike cue. */
+export function arenaParryPrompt(actor,target,opponentCue,tick=0){
+ if(!actor||!target||actor.dead||target.dead||opponentCue?.kind!=="windup"||
+    (opponentCue.expiresAt??-1)<=(Number(tick)||0))return null;
+ const heading=Math.atan2((target.y||0)-(actor.y||0),(target.x||0)-(actor.x||0));
+ const active=(actor.parryFrames||0)>0;
+ return{kind:active?"parry-active":"parry-now",heading,
+  intensity:active?Math.min(1,(actor.parryFrames||0)/12):Math.max(.25,opponentCue.intensity||.5),
+  expiresAt:opponentCue.expiresAt};
+}
