@@ -41,7 +41,9 @@ test("dash invulnerability makes live predation miss without damage", () => {
 
 test("an autonomous centipede can parry a sensed incoming strike using defence", () => {
   const world = makeWorld({ traits: { carnivory: 0, attack: 1, damage: .4, defense: 1.8, maneuverability: .2 } });
-  updateCombat(world, 1, { random: () => 0 });
+  world.agents[1].id = 4;
+  world.agents[0].senses[0].targetId = 4;
+  updateCombat(world, 1, { random: () => .99 });
   assert.equal(world.agents[1].health, 1);
   assert.equal(world.agents[1].parrySuccesses, 1);
   assert.ok(world.agents[0].combatStun > 0);
@@ -50,8 +52,10 @@ test("an autonomous centipede can parry a sensed incoming strike using defence",
 
 test("an autonomous centipede can evade an incoming strike with manoeuvrability", () => {
   const world = makeWorld({ traits: { carnivory: 0, attack: 1, damage: .4, defense: .2, maneuverability: 2.4 } });
+  world.agents[1].id = 5;
+  world.agents[0].senses[0].targetId = 5;
   const before = world.agents[1].vx;
-  updateCombat(world, 1, { random: () => .3 });
+  updateCombat(world, 1, { random: () => .99 });
   assert.equal(world.agents[1].health, 1);
   assert.equal(world.agents[1].dodgeSuccesses, 1);
   assert.notEqual(world.agents[1].vx, before);
