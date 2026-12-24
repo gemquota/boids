@@ -15,7 +15,7 @@ import{createPlantGenome,germinatePlant,growPlant,inheritPlantGenome,classifyPla
 import{createEnvironment,sampleEnvironment,advanceEnvironment,environmentSummary,dawnClock}from"./organisms/environment.js";
 import{advanceFieldEcology}from"./organisms/field-ecology.js";
 import{advanceCentipedeRegrowth}from"./combat/autotomy.js";
-import{startArenaRound,advanceArenaRound,startNextArenaRound}from"./combat/arena.js";import{chooseArenaPursuit,arenaCombatTelegraph,arenaAttackTelegraph}from"./combat/arena-ai.js";
+import{startArenaRound,advanceArenaRound,startNextArenaRound}from"./combat/arena.js";import{chooseArenaPursuit,arenaCombatTelegraph,arenaAttackTelegraph,arenaParryPrompt}from"./combat/arena-ai.js";
 import{issuePlayerCombatAction,advancePlayerCombat,setPlayerMovementIntent,setPlayerTarget}from"./combat/player-controller.js";
 import{applyThermalStress,localHuddleTarget,coldMovementMultiplier}from"./organisms/thermal.js";
 import{PARAMETER_GROUPS,resolveSettings}from"./organisms/parameters.js";
@@ -146,7 +146,7 @@ function draw(){
  const controlled=world.agents.find(a=>a.id===playerActorId&&!a.dead),locked=controlled&&world.agents.find(a=>String(a.id)===String(controlled.lockedTargetId)&&!a.dead);if(locked){ctx.save();ctx.strokeStyle="rgba(98,220,255,.92)";ctx.fillStyle="rgba(98,220,255,.12)";ctx.lineWidth=1.7/camera.zoom;ctx.setLineDash([7/camera.zoom,4/camera.zoom]);ctx.beginPath();ctx.moveTo(controlled.x,controlled.y);ctx.lineTo(locked.x,locked.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(locked.x,locked.y,Math.max(8,(locked.radius||3)*2.2),0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore()}
  // Arena intent telegraphs: a short directional cue on the active opponent, not another permanent HUD panel.
  if(world.arena?.status==="active"){
-  const rival=world.agents.find(a=>String(a.id)===String(world.arena.opponentId)&&!a.dead),cue=rival?.arenaTelegraph;
+  const rival=world.agents.find(a=>String(a.id)===String(world.arena.opponentId)&&!a.dead),controlled=world.agents.find(a=>String(a.id)===String(world.arena.playerId)&&!a.dead),cue=rival?.arenaTelegraph;
   if(rival&&cue&&(cue.expiresAt??0)>=world.tick){
    const remaining=Math.max(0,Math.min(1,(cue.expiresAt-world.tick)/12)),angle=Number.isFinite(cue.heading)?cue.heading:Math.atan2(rival.vy||0,rival.vx||1),radius=Math.max(11,(rival.radius||4)*2.6),length=radius+13+cue.intensity*8;
    const palette={approach:{stroke:"#ffbd68",fill:"rgba(255,174,82,.16)",label:"APPROACH"},circle:{stroke:"#79d8ed",fill:"rgba(91,205,231,.14)",label:"CIRCLE"},retreat:{stroke:"#ff7888",fill:"rgba(255,92,116,.14)",label:"RETREAT"},recovery:{stroke:"#f0dc76",fill:"rgba(240,220,118,.18)",label:"RECOVER"},windup:{stroke:"#ff665f",fill:"rgba(255,75,75,.2)",label:"STRIKE"}},style=palette[cue.kind]||palette.approach;
