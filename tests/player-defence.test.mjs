@@ -61,7 +61,7 @@ test("an autonomous centipede can evade an incoming strike with manoeuvrability"
 test("player-controlled fighters never receive autonomous defence input", () => {
   const world = makeWorld({ playerControlled: true, traits: { carnivory: 0, attack: 1, damage: .4, defense: 2.5, maneuverability: 2.5 } });
   updateCombat(world, 1, { random: () => 0 });
-  assert.equal(world.agents[1].health, 1);
+  assert.ok(world.agents[1].health < 1, "the player still receives the ordinary hit");
   assert.equal(world.agents[1].parrySuccesses || 0, 0);
   assert.equal(world.agents[1].dodgeSuccesses || 0, 0);
   assert.equal(world.agents[1].aiDefenceChoice, undefined);
