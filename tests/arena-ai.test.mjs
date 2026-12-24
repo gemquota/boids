@@ -10,11 +10,14 @@ test("arena opponent closes distance with aggression-scaled pursuit",()=>{
  assert.equal(result.mode,"pursue");
  assert.ok(result.thrust>1);
  assert.equal(result.heading,0);
+ assert.equal(result.telegraph.kind,"approach");
+ assert.ok(result.telegraph.expiresAt>0);
 });
 
 test("arena opponent circles at engagement distance instead of charging through the player",()=>{
  const result=chooseArenaPursuit(fighter(),target({x:18}),10);
  assert.equal(result.mode,"circle");
+ assert.equal(result.telegraph.kind,"circle");
  assert.ok(result.thrust>0&&result.thrust<1);
  assert.ok(Math.abs(result.heading)>0.5);
 });
@@ -22,6 +25,7 @@ test("arena opponent circles at engagement distance instead of charging through 
 test("injured fragile opponent creates space instead of mindlessly charging",()=>{
  const result=chooseArenaPursuit(fighter({health:.2,traits:{aggression:.8,defense:.4,maneuverability:1}}),target({x:15}),10);
  assert.equal(result.mode,"retreat");
+ assert.equal(result.telegraph.kind,"retreat");
  assert.ok(Math.abs(result.heading)>3);
 });
 
