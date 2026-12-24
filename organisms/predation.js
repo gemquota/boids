@@ -18,7 +18,8 @@ function prepareAiDefence(defender,attacker,world){
   manoeuvrability=clamp(traits.maneuverability||0,0,2.5);
  const parryChance=clamp(.08+defence*.16,0,.42);
  const dashChance=clamp(.08+manoeuvrability*.15,0,.38);
- const hash=((Math.abs(Number(defender.id)||0)*73856093)^(Math.abs(Number(attacker.id)||0)*19349663)^(Math.floor(world.tick||0)*83492791))>>>0;\n const roll=(hash%1000)/1000;
+ const hash=((Math.abs(Number(defender.id)||0)*73856093)^(Math.abs(Number(attacker.id)||0)*19349663)^(Math.floor(world.tick||0)*83492791))>>>0;
+ const roll=(hash%1000)/1000;
  if(roll<parryChance){
   defender.parryFrames=2;
   defender.aiDefenceCooldown=48+(1-defence*.12)*18;
