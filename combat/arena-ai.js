@@ -24,3 +24,14 @@ export function chooseArenaPursuit(actor,target,tick=0){
  const heading=angle+Math.atan2(tangent,radial||.0001);
  return{heading,thrust:distance<preferred-7?.8:.48,mode:"circle",telegraph:{kind:"circle",heading,intensity:.55,expiresAt:(tick||0)+12}};
 }
+
+/** A short recovery cue sourced only from a confirmed combat hit. */
+export function arenaCombatTelegraph(actor,target,tick=0){
+ if(!actor||!target||actor.dead||target.dead||String(actor.lastAttack)!==String(target.id))return null;
+ const hitTick=Number(actor.lastAttackTick);
+ if(!Number.isFinite(hitTick))return null;
+ const age=(Number(tick)||0)-hitTick;
+ if(age<0||age>9)return null;
+ const heading=Math.atan2((target.y||0)-(actor.y||0),(target.x||0)-(actor.x||0));
+ return{kind:"recovery",heading,intensity:Math.max(.2,1-age/10),expiresAt:hitTick+9};
+}
