@@ -152,6 +152,15 @@ function draw(){
    const palette={approach:{stroke:"#ffbd68",fill:"rgba(255,174,82,.16)",label:"APPROACH"},circle:{stroke:"#79d8ed",fill:"rgba(91,205,231,.14)",label:"CIRCLE"},retreat:{stroke:"#ff7888",fill:"rgba(255,92,116,.14)",label:"RETREAT"},recovery:{stroke:"#f0dc76",fill:"rgba(240,220,118,.18)",label:"RECOVER"},windup:{stroke:"#ff665f",fill:"rgba(255,75,75,.2)",label:"STRIKE"}},style=palette[cue.kind]||palette.approach;
    ctx.save();ctx.translate(rival.x,rival.y);ctx.rotate(angle);ctx.globalAlpha=.35+.65*remaining;ctx.strokeStyle=style.stroke;ctx.fillStyle=style.fill;ctx.lineWidth=1.8/camera.zoom;ctx.setLineDash([4/camera.zoom,3/camera.zoom]);ctx.beginPath();ctx.arc(0,0,radius,-.72,.72);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(radius-2,0);ctx.lineTo(length,0);ctx.lineTo(length-7/camera.zoom,-5/camera.zoom);ctx.moveTo(length,0);ctx.lineTo(length-7/camera.zoom,5/camera.zoom);ctx.stroke();ctx.beginPath();ctx.arc(0,0,radius+4/camera.zoom,-.72,.72);ctx.stroke();ctx.font=`bold ${Math.max(7,9/camera.zoom)}px ui-monospace,monospace`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillStyle=style.stroke;ctx.fillText(style.label,0,-radius-7/camera.zoom);ctx.restore();
   }
+  const parryCue=arenaParryPrompt(controlled,rival,cue,world.tick);
+  if(controlled&&parryCue){
+   const active=parryCue.kind==="parry-active",riposte=parryCue.kind==="riposte-open",angle=parryCue.heading,radius=Math.max(12,(controlled.radius||4)*2.9);
+   ctx.save();ctx.translate(controlled.x,controlled.y);ctx.rotate(angle);ctx.globalAlpha=.45+.55*parryCue.intensity;
+   ctx.strokeStyle=active?"#72f0bd":riposte?"#ff9bd8":"#fff08a";ctx.fillStyle=active?"rgba(65,235,165,.18)":riposte?"rgba(255,110,205,.18)":"rgba(255,226,92,.12)";
+   ctx.lineWidth=2/camera.zoom;ctx.beginPath();ctx.arc(0,0,radius,-.58,.58);ctx.fill();ctx.stroke();
+   ctx.font=`bold ${Math.max(7,9/camera.zoom)}px ui-monospace,monospace`;ctx.textAlign="center";ctx.textBaseline="bottom";
+   ctx.fillStyle=ctx.strokeStyle;ctx.fillText(riposte?"RIPOSTE OPEN · "+parryCue.remainingFrames+"f":active?"PARRY ACTIVE · "+parryCue.remainingFrames+"f":"PARRY NOW · "+parryCue.remainingFrames+"f",0,-radius-7/camera.zoom);ctx.restore();
+  }
  }
  // Clinch overlays are rendered from the same reciprocal host state that combat uses.
  const grapplesDrawn=new Set();
