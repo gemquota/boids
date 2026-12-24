@@ -37,3 +37,32 @@ test("dash invulnerability makes live predation miss without damage", () => {
   assert.equal(world.agents[1].dodgeSuccesses, 1);
   assert.equal(world.combatEvents.at(-1).type, "DODGE");
 });
+
+
+test("an autonomous centipede can parry a sensed incoming strike using defence", () => {
+  const world = makeWorld({ traits: { carnivory: 0, attack: 1, damage: .4, defense: 1.8, maneuverability: .2 } });
+  updateCombat(world, 1, { random: () => 0 });
+  assert.equal(world.agents[1].health, 1);
+  assert.equal(world.agents[1].parrySuccesses, 1);
+  assert.ok(world.agents[0].combatStun > 0);
+  assert.equal(world.agents[1].aiDefenceChoice, "parry");
+});
+
+test("an autonomous centipede can evade an incoming strike with manoeuvrability", () => {
+  const world = makeWorld({ traits: { carnivory: 0, attack: 1, damage: .4, defense: .2, maneuverability: 2.4 } });
+  const before = world.agents[1].vx;
+  updateCombat(world, 1, { random: () => .3 });
+  assert.equal(world.agents[1].health, 1);
+  assert.equal(world.agents[1].dodgeSuccesses, 1);
+  assert.notEqual(world.agents[1].vx, before);
+  assert.equal(world.agents[1].aiDefenceChoice, "dash");
+});
+
+test("player-controlled fighters never receive autonomous defence input", () => {
+  const world = makeWorld({ playerControlled: true, traits: { carnivory: 0, attack: 1, damage: .4, defense: 2.5, maneuverability: 2.5 } });
+  updateCombat(world, 1, { random: () => 0 });
+  assert.equal(world.agents[1].health, 1);
+  assert.equal(world.agents[1].parrySuccesses || 0, 0);
+  assert.equal(world.agents[1].dodgeSuccesses || 0, 0);
+  assert.equal(world.agents[1].aiDefenceChoice, undefined);
+});
