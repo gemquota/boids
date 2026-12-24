@@ -11,6 +11,7 @@ const radius=a=>Math.max(2,(a.radius||a.traits?.size||3)*(a.massScale||1));
 const randOf=(rng)=>rng();
 function prepareAiDefence(defender,attacker,world){
  if(defender.playerControlled||defender.kind!=="centipede"||defender.dead||
+    !(defender.senses||[]).some(s=>s.visible&&String(s.targetId)===String(attacker.id))||
     defender.aiDefenceCooldown>0||(defender.combatStun||0)>0||
     defender.combatMount||defender.combatRiding||defender.combatRoll||defender.combatJawLatch)return null;
  const traits=defender.traits||{},defence=clamp(traits.defense||0,0,2.5),
