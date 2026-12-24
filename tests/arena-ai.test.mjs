@@ -85,3 +85,12 @@ test("player parry prompt follows a live opponent strike cue", async () => {
  assert.equal(arenaParryPrompt(player,{...rival,combatStun:17},null,21),null);
  assert.equal(arenaParryPrompt(player,rival,{...strike,kind:"circle"},10),null);
 });
+
+
+test("riposte prompt expires with the parry-caused stun window", async () => {
+ const {arenaParryPrompt}=await import("../combat/arena-ai.js");
+ const player={id:1,x:0,y:0};
+ const rival={id:2,x:5,y:0,combatStun:2,parryStunnedBy:1,parryStunUntilTick:12};
+ assert.equal(arenaParryPrompt(player,rival,null,10).kind,"riposte-open");
+ assert.equal(arenaParryPrompt(player,rival,null,13),null);
+});
