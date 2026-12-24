@@ -12,13 +12,15 @@ export function chooseArenaPursuit(actor,target,tick=0){
  const side=(Math.floor((tick||0)/72)+Math.abs(Number(actor.id)||0))%2?1:-1;
  const angle=Math.atan2(dy,dx);
  if(distance>preferred+7){
-  return{heading:angle,thrust:Math.min(1.5,1.02+aggression*.2),mode:"pursue"};
+  const heading=angle,thrust=Math.min(1.5,1.02+aggression*.2);
+  return{heading,thrust,mode:"pursue",telegraph:{kind:"approach",heading,intensity:Math.min(1,distance/Math.max(1,preferred*3)),expiresAt:(tick||0)+12}};
  }
  if(retreat&&distance<preferred+15){
-  return{heading:angle+Math.PI,thrust:.72,mode:"retreat"};
+  const heading=angle+Math.PI;
+  return{heading,thrust:.72,mode:"retreat",telegraph:{kind:"retreat",heading,intensity:.8,expiresAt:(tick||0)+12}};
  }
  const radial=distance<preferred-4?-0.42:distance>preferred+3?.3:0;
  const tangent=side*(.62+Math.min(.28,manoeuvrability*.11));
  const heading=angle+Math.atan2(tangent,radial||.0001);
- return{heading,thrust:distance<preferred-7?.8:.48,mode:"circle"};
+ return{heading,thrust:distance<preferred-7?.8:.48,mode:"circle",telegraph:{kind:"circle",heading,intensity:.55,expiresAt:(tick||0)+12}};
 }
