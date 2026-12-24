@@ -210,3 +210,14 @@ test("autonomous clinch partner works leverage while player remains in the conte
  assert.notEqual(after,before);
  assert.ok(world.agents[1].health>.8);
 });
+
+
+test("parry remains available when the explicitly locked opponent is distant", () => {
+  const world = makeWorld();
+  assert.equal(setPlayerTarget(world, 1, 2), true);
+  world.agents[1].x = 220;
+  const result = issuePlayerCombatAction(world, 1, "parry");
+  assert.equal(result.status, "fired");
+  assert.equal(world.agents[0].parryFrames, 54);
+  assert.equal(world.agents[0].parryTargetId, 2);
+});
