@@ -79,5 +79,8 @@ test("player parry prompt follows a live opponent strike cue", async () => {
  assert.equal(active.heading,0);
  assert.equal(active.remainingFrames,8);
  assert.equal(arenaParryPrompt(player,rival,strike,20),null);
+ const punish=arenaParryPrompt(player,{...rival,combatStun:17},null,21);
+ assert.equal(punish.kind,"riposte-open");
+ assert.equal(punish.remainingFrames,17);
  assert.equal(arenaParryPrompt(player,rival,{...strike,kind:"circle"},10),null);
 });
