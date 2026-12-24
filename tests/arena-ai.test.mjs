@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseArenaPursuit, arenaCombatTelegraph } from "../combat/arena-ai.js";
+import { chooseArenaPursuit, arenaCombatTelegraph, arenaAttackTelegraph } from "../combat/arena-ai.js";
 
 const fighter=(overrides={})=>({id:2,x:0,y:0,radius:4,health:1,traits:{aggression:.8,defense:1,maneuverability:1},...overrides});
 const target=(overrides={})=>({id:1,x:100,y:0,radius:4,health:1,...overrides});
@@ -51,4 +51,16 @@ test("confirmed arena hit briefly overrides movement cue with a recovery window"
  assert.ok(cue.intensity>0);
  assert.equal(arenaCombatTelegraph(actor,opponent,30),null);
  assert.equal(arenaCombatTelegraph(fighter(),opponent,24),null);
+});
+
+test("strike warning requires a ready carnivorous attacker inside warning range",()=>{
+ const actor=fighter({radius:4,attackCooldown:0,traits:{carnivory:.8,aggression:.8,defense:1,maneuverability:1}});
+ const opponent=target({x:14,radius:4});
+ const cue=arenaAttackTelegraph(actor,opponent,40);
+ assert.equal(cue.kind,"windup");
+ assert.equal(cue.expiresAt,46);
+ assert.ok(cue.intensity>0);
+ assert.equal(arenaAttackTelegraph({...actor,attackCooldown:2},opponent,40),null);
+ assert.equal(arenaAttackTelegraph({...actor,traits:{carnivory:.1}},opponent,40),null);
+ assert.equal(arenaAttackTelegraph(actor,target({x:40}),40),null);
 });
