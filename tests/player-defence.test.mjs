@@ -43,6 +43,7 @@ test("an autonomous centipede can parry a sensed incoming strike using defence",
   const world = makeWorld({ traits: { carnivory: 0, attack: 1, damage: .4, defense: 1.8, maneuverability: .2 } });
   world.agents[1].id = 4;
   world.agents[0].senses[0].targetId = 4;
+  world.agents[1].senses = [{ visible: true, targetId: 1 }];
   updateCombat(world, 1, { random: () => .99 });
   assert.equal(world.agents[1].health, 1);
   assert.equal(world.agents[1].parrySuccesses, 1);
@@ -54,6 +55,7 @@ test("an autonomous centipede can evade an incoming strike with manoeuvrability"
   const world = makeWorld({ traits: { carnivory: 0, attack: 1, damage: .4, defense: .2, maneuverability: 2.4 } });
   world.agents[1].id = 5;
   world.agents[0].senses[0].targetId = 5;
+  world.agents[1].senses = [{ visible: true, targetId: 1 }];
   const before = world.agents[1].vx;
   updateCombat(world, 1, { random: () => .99 });
   assert.equal(world.agents[1].health, 1);
@@ -64,6 +66,7 @@ test("an autonomous centipede can evade an incoming strike with manoeuvrability"
 
 test("player-controlled fighters never receive autonomous defence input", () => {
   const world = makeWorld({ playerControlled: true, traits: { carnivory: 0, attack: 1, damage: .4, defense: 2.5, maneuverability: 2.5 } });
+  world.agents[1].senses = [{ visible: true, targetId: 1 }];
   updateCombat(world, 1, { random: () => 0 });
   assert.ok(world.agents[1].health < 1, "the player still receives the ordinary hit");
   assert.equal(world.agents[1].parrySuccesses || 0, 0);
