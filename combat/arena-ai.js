@@ -53,7 +53,7 @@ export function arenaAttackTelegraph(actor,target,tick=0){
 export function arenaParryPrompt(actor,target,opponentCue,tick=0){
  if(!actor||!target||actor.dead||target.dead)return null;
  const heading=Math.atan2((target.y||0)-(actor.y||0),(target.x||0)-(actor.x||0));
- if((target.combatStun||0)>0)return{kind:"riposte-open",heading,intensity:Math.min(1,(target.combatStun||0)/18),remainingFrames:Math.ceil(target.combatStun),expiresAt:(Number(tick)||0)+Math.ceil(target.combatStun)};
+ if((target.combatStun||0)>0&&String(target.parryStunnedBy)===String(actor.id)&&(target.parryStunUntilTick??-1)>=(Number(tick)||0))return{kind:"riposte-open",heading,intensity:Math.min(1,(target.combatStun||0)/18),remainingFrames:Math.ceil(Math.min(target.combatStun,target.parryStunUntilTick-(Number(tick)||0))),expiresAt:target.parryStunUntilTick};
  if(opponentCue?.kind!=="windup"||(opponentCue.expiresAt??-1)<=(Number(tick)||0))return null;
  const active=(actor.parryFrames||0)>0;
  return{kind:active?"parry-active":"parry-now",heading,
