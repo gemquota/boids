@@ -72,10 +72,12 @@ test("player parry prompt follows a live opponent strike cue", async () => {
  const rival={id:2,x:20,y:10,radius:3};
  const strike={kind:"windup",heading:0,intensity:.8,expiresAt:20};
  assert.equal(arenaParryPrompt(player,rival,strike,10).kind,"parry-now");
+ assert.equal(arenaParryPrompt(player,rival,strike,10).remainingFrames,10);
  player.parryFrames=8;
  const active=arenaParryPrompt(player,rival,strike,10);
  assert.equal(active.kind,"parry-active");
  assert.equal(active.heading,0);
+ assert.equal(active.remainingFrames,8);
  assert.equal(arenaParryPrompt(player,rival,strike,20),null);
  assert.equal(arenaParryPrompt(player,rival,{...strike,kind:"circle"},10),null);
 });
