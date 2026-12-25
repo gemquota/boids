@@ -410,6 +410,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   }
 
   const parts = [];
+  const contactPairs = [];
   for (const body of bodies) {
     body.power = effectiveBodyPower(body.agent);
     body.speed = Math.hypot(body.agent.vx || 0, body.agent.vy || 0);
@@ -440,6 +441,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
         let distance = Math.hypot(dx, dy);
         const minimum = a.radius + b.radius;
         if (distance >= minimum) continue;
+        contactPairs.push({ a, b });
         if (distance < 1e-5) { dx = .001; dy = 0; distance = .001; }
         const nx = dx / distance, ny = dy / distance, overlap = minimum - distance;
         const sameBody = a.agent === b.agent;
@@ -532,6 +534,33 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
         rest * 0.94, rest * 1.06, 0.5, 0.5,
         clamp(0.22 / body.flexibility, 0.08, 0.35)
       );
+    }
+    // Re-project broadphase contacts after link and bend constraints.
+    // Otherwise articulation can immediately recreate the penetration that
+    // the earlier impulse solver just removed.
+    for (const pair of contactPairs) {
+      const { a, b } = pair;
+      let dx = b.point.x - a.point.x, dy = b.point.y - a.point.y;
+      let distance = Math.hypot(dx, dy);
+      const minimum = a.radius + b.radius;
+      if (distance >= minimum) continue;
+      if (distance < 1e-6) { dx = 0.001; dy = 0; distance = 0.001; }
+      const overlap = minimum - distance;
+      const nx = dx / distance, ny = dy / distance;
+      const sameBody = a.agent === b.agent;
+      const shareA = sameBody ? 0.5 : impactDisplacementShare(b.body.power.offense, a.body.power.resistance);
+      const shareB = sameBody ? 0.5 : impactDisplacementShare(a.body.power.offense, b.body.power.resistance);
+      const headA = a.index === 0 ? 0.2 : 1;
+      const headB = b.index === 0 ? 0.2 : 1;
+      const weightA = shareA * headA, weightB = shareB * headB;
+      const total = weightA + weightB || 1;
+      const correction = overlap * 0.48;
+      const moveA = correction * weightA / total;
+      const moveB = correction * weightB / total;
+      a.point.x -= nx * moveA; a.point.y -= ny * moveA;
+      b.point.x += nx * moveB; b.point.y += ny * moveB;
+      if (a.index === 0) { a.agent.x = a.point.x; a.agent.y = a.point.y; }
+      if (b.index === 0) { b.agent.x = b.point.x; b.agent.y = b.point.y; }
     }
     for (let i = 1; i < body.points.length; i++) {
       const margin = body.radius * 1.2, point = body.points[i];
