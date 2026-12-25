@@ -342,7 +342,7 @@ export function triggerCentipedeWave(agent, hitIndex, nx, ny, amplitude = 1, opt
  * Interior links split positional correction between both endpoints; the head
  * remains anchored to the organism's authoritative position.
  */
-export function solveSegmentDistanceConstraint(a, b, minimum, maximum, weightA = 0.5, weightB = 0.5) {
+export function solveSegmentDistanceConstraint(a, b, minimum, maximum, weightA = 0.5, weightB = 0.5, relaxation = 1) {
   if (!a || !b) return 0;
   const dx = b.x - a.x, dy = b.y - a.y;
   const distance = Math.hypot(dx, dy);
@@ -350,7 +350,7 @@ export function solveSegmentDistanceConstraint(a, b, minimum, maximum, weightA =
   const target = distance < minimum ? minimum : distance > maximum ? maximum : distance;
   if (target === distance) return 0;
   const totalWeight = Math.max(1e-8, weightA + weightB);
-  const correction = (distance - target) / distance;
+  const correction = (distance - target) / distance * clamp(Number(relaxation) || 0, 0, 1);
   const moveA = correction * (weightA / totalWeight);
   const moveB = correction * (weightB / totalWeight);
   a.x += dx * moveA; a.y += dy * moveA;
@@ -399,7 +399,14 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
       }
     }
     agent.bodySegments = points;
-    bodies.push({ agent, points, radius, spacing, flexibility, trail, preCollX: points[0].x, preCollY: points[0].y });
+    // Capture the chain's local curvature before contacts are solved. Bend
+    // constraints preserve this rest shape while still allowing the whole
+    // organism to turn and undulate on the next simulation tick.
+    const bendRestLengths = new Float32Array(Math.max(0, points.length - 2));
+    for (let i = 1; i < points.length - 1; i++) {
+      bendRestLengths[i - 1] = Math.hypot(points[i + 1].x - points[i - 1].x, points[i + 1].y - points[i - 1].y);
+    }
+    bodies.push({ agent, points, radius, spacing, flexibility, trail, bendRestLengths, preCollX: points[0].x, preCollY: points[0].y });
   }
 
   const parts = [];
@@ -513,6 +520,18 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
       // Keep the head fixed, but distribute correction across interior links.
       // This avoids accumulating all constraint error at the tail.
       solveSegmentDistanceConstraint(previous, point, minimum, maximum, i === 1 ? 0 : 0.5, 0.5);
+    }
+    // A softer second-neighbour constraint resists sharp kinks and buckling.
+    // It uses each tick's pre-contact curvature as its rest shape, so turns
+    // remain free instead of being pulled into a rigid straight line.
+    for (let i = 1; i < body.points.length - 1; i++) {
+      const rest = body.bendRestLengths[i - 1];
+      if (!(rest > 1e-5)) continue;
+      solveSegmentDistanceConstraint(
+        body.points[i - 1], body.points[i + 1],
+        rest * 0.94, rest * 1.06, 0.5, 0.5,
+        clamp(0.22 / body.flexibility, 0.08, 0.35)
+      );
     }
     for (let i = 1; i < body.points.length; i++) {
       const margin = body.radius * 1.2, point = body.points[i];
