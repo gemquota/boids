@@ -539,7 +539,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
       point.y = Number.isFinite(height) ? clamp(point.y, margin, Math.max(margin, height - margin)) : point.y;
       // The head has its own authoritative shoreline response. Trailing
       // segments also need ground contact or long bodies can cut across water.
-      if (terrainAt && projectToLand) {
+      if (pass === iterations - 1 && terrainAt && projectToLand) {
         const surface = terrainAt(point.x, point.y);
         if (surface?.water) {
           const land = projectToLand(point.x, point.y);
