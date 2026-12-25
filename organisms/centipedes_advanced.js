@@ -337,6 +337,27 @@ export function triggerCentipedeWave(agent, hitIndex, nx, ny, amplitude = 1, opt
   return packet;
 }
 
+/**
+ * Project one articulated link back into its permitted length interval.
+ * Interior links split positional correction between both endpoints; the head
+ * remains anchored to the organism's authoritative position.
+ */
+export function solveSegmentDistanceConstraint(a, b, minimum, maximum, weightA = 0.5, weightB = 0.5) {
+  if (!a || !b) return 0;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const distance = Math.hypot(dx, dy);
+  if (!Number.isFinite(distance) || distance < 1e-8) return 0;
+  const target = distance < minimum ? minimum : distance > maximum ? maximum : distance;
+  if (target === distance) return 0;
+  const totalWeight = Math.max(1e-8, weightA + weightB);
+  const correction = (distance - target) / distance;
+  const moveA = correction * (weightA / totalWeight);
+  const moveB = correction * (weightB / totalWeight);
+  a.x += dx * moveA; a.y += dy * moveA;
+  b.x -= dx * moveB; b.y -= dy * moveB;
+  return Math.abs(distance - target);
+}
+
 function shiftSegmentTrail(trail, dx, dy, tailShare = 0.65) {
   if (!Array.isArray(trail) || !trail.length || (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6)) return;
   const denominator = Math.max(1, trail.length - 1);
@@ -487,13 +508,11 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
   for (let pass = 0; pass < iterations; pass++) for (const body of bodies) {
     for (let i = 1; i < body.points.length; i++) {
       const previous = body.points[i - 1], point = body.points[i];
-      let dx = point.x - previous.x, dy = point.y - previous.y, distance = Math.hypot(dx, dy) || .001;
       const minimum = body.spacing * (1.25 / 1.65) * (1 + (1 - body.flexibility) * 0.08);
       const maximum = body.spacing * (1.85 / 1.65) * (1 + (body.flexibility - 1) * 0.08);
-      if (distance >= minimum && distance <= maximum) continue;
-      const target = distance < minimum ? minimum : maximum, correction = (distance - target) / distance;
-      point.x -= dx * correction;
-      point.y -= dy * correction;
+      // Keep the head fixed, but distribute correction across interior links.
+      // This avoids accumulating all constraint error at the tail.
+      solveSegmentDistanceConstraint(previous, point, minimum, maximum, i === 1 ? 0 : 0.5, 0.5);
     }
     for (let i = 1; i < body.points.length; i++) {
       const margin = body.radius * 1.2, point = body.points[i];
