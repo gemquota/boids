@@ -109,3 +109,26 @@ test("render geometry uses sampled planted feet and rejects malformed targets", 
   assert.equal(groundedLegRenderSegments(agent).length, 4);
   assert.deepEqual(groundedLegRenderSegments({ dead: true, groundedFeet: feet }), []);
 });
+
+
+test("grounded stance anchors transmit traction when the body moves over planted feet", () => {
+  const agent = {
+    id: 41, x: 0, y: 0, vx: 1, vy: 0, radius: 2, segments: 2,
+    bodySegments: [{ x: 0, y: 0 }, { x: -2, y: 0 }],
+    groundedFeet: [
+      { segmentIndex: 0, side: -1, planted: true, x: 0, y: -2, hip: { x: 0, y: 0 }, traction: 0.9 },
+      { segmentIndex: 0, side: 1, planted: true, x: 0, y: 2, hip: { x: 0, y: 0 }, traction: 0.9 }
+    ]
+  };
+  const terrain = () => ({ water: false, traction: 0.9 });
+  const touchdown = applyCentipedeFootTraction(agent, 0, 1, terrain);
+  assert.equal(touchdown.contacts, 0);
+  agent.groundedFeet = agent.groundedFeet.map(foot => ({
+    ...foot, hip: { x: 1, y: 0 }
+  }));
+  agent.bodySegments[0].x = 1;
+  const stance = applyCentipedeFootTraction(agent, 1, 1, terrain);
+  assert.equal(stance.contacts, 2);
+  assert.ok(stance.force > 0);
+  assert.ok(agent.vx < 1, "planted feet should resist body slip");
+});
