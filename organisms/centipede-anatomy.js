@@ -120,28 +120,63 @@ export function applyCentipedeFootTraction(agent, tick = 0, dt = 1, terrainAt = 
     agent.footAnchors = Object.create(null);
     return { contacts: 0, force: 0 };
   }
-  const anatomy = centipedeAppendageGeometry(agent, tick);
   let fx = 0, fy = 0, torque = 0, contacts = 0;
-  for (const leg of anatomy.legs) {
-    const key = leg.segment * 4 + (leg.pair || 0) * 2 + (leg.side > 0 ? 1 : 0);
-    if (!leg.stance) { delete anchors[key]; continue; }
-    const tip = leg.points[3], c = Math.cos(leg.angle), s = Math.sin(leg.angle);
-    const x = leg.x + tip[0] * c - tip[1] * s;
-    const y = leg.y + tip[0] * s + tip[1] * c;
-    const surface = terrainAt?.(x, y) || {};
-    if (surface.water) { delete anchors[key]; continue; }
-    let anchor = anchors[key];
-    if (!anchor) { anchors[key] = anchor = { x, y }; continue; }
-    const dx = anchor.x - x, dy = anchor.y - y;
-    const error = Math.hypot(dx, dy);
-    if (error < 0.015) continue;
-    const gain = clamp(Math.max(0, Number(dt) || 0) * 0.10 * clamp(surface.traction ?? 0.8, 0.05, 1), 0, 0.18);
-    let ix = dx * gain, iy = dy * gain;
-    const magnitude = Math.hypot(ix, iy);
-    if (magnitude > 0.42) { ix *= 0.42 / magnitude; iy *= 0.42 / magnitude; }
-    fx += ix; fy += iy;
-    torque += (x - agent.x) * iy - (y - agent.y) * ix;
-    contacts++;
+  if (Array.isArray(agent.groundedFeet) && agent.groundedFeet.length) {
+    // Grounded targets are world-space anchors. Store their offset from the
+    // segment hip at touchdown, then measure how far the body has moved away
+    // from that planted point. Comparing two world-space foot positions alone
+    // would always produce zero force because the target remains stationary.
+    for (const foot of agent.groundedFeet) {
+      const key = `ground:${foot.segmentIndex}:${foot.side}`;
+      if (!foot.planted || !foot.hip || !Number.isFinite(foot.hip.x) || !Number.isFinite(foot.hip.y)) {
+        delete anchors[key];
+        continue;
+      }
+      const surface = terrainAt?.(foot.x, foot.y) || {};
+      if (surface.water) { delete anchors[key]; continue; }
+      let anchor = anchors[key];
+      if (!anchor) {
+        anchors[key] = anchor = {
+          x: foot.x, y: foot.y, hipX: foot.hip.x, hipY: foot.hip.y
+        };
+        continue;
+      }
+      const expectedX = foot.hip.x + (anchor.x - anchor.hipX);
+      const expectedY = foot.hip.y + (anchor.y - anchor.hipY);
+      const dx = anchor.x - expectedX, dy = anchor.y - expectedY;
+      const error = Math.hypot(dx, dy);
+      if (error < 0.015) continue;
+      const gain = clamp(Math.max(0, Number(dt) || 0) * 0.10 * clamp(surface.traction ?? foot.traction ?? 0.8, 0.05, 1), 0, 0.18);
+      let ix = dx * gain, iy = dy * gain;
+      const magnitude = Math.hypot(ix, iy);
+      if (magnitude > 0.42) { ix *= 0.42 / magnitude; iy *= 0.42 / magnitude; }
+      fx += ix; fy += iy;
+      torque += (foot.hip.x - agent.x) * iy - (foot.hip.y - agent.y) * ix;
+      contacts++;
+    }
+  } else {
+    const anatomy = centipedeAppendageGeometry(agent, tick);
+    for (const leg of anatomy.legs) {
+      const key = `anatomy:${leg.segment}:${leg.pair || 0}:${leg.side}`;
+      if (!leg.stance) { delete anchors[key]; continue; }
+      const tip = leg.points[3], c = Math.cos(leg.angle), s = Math.sin(leg.angle);
+      const x = leg.x + tip[0] * c - tip[1] * s;
+      const y = leg.y + tip[0] * s + tip[1] * c;
+      const surface = terrainAt?.(x, y) || {};
+      if (surface.water) { delete anchors[key]; continue; }
+      let anchor = anchors[key];
+      if (!anchor) { anchors[key] = anchor = { x, y }; continue; }
+      const dx = anchor.x - x, dy = anchor.y - y;
+      const error = Math.hypot(dx, dy);
+      if (error < 0.015) continue;
+      const gain = clamp(Math.max(0, Number(dt) || 0) * 0.10 * clamp(surface.traction ?? 0.8, 0.05, 1), 0, 0.18);
+      let ix = dx * gain, iy = dy * gain;
+      const magnitude = Math.hypot(ix, iy);
+      if (magnitude > 0.42) { ix *= 0.42 / magnitude; iy *= 0.42 / magnitude; }
+      fx += ix; fy += iy;
+      torque += (x - agent.x) * iy - (y - agent.y) * ix;
+      contacts++;
+    }
   }
   if (contacts) {
     const scale = 1 / contacts;
