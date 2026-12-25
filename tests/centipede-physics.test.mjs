@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import * as p from '../organisms/centipede-physics.js';
-import { updateCentipedeBodies, triggerCentipedeWave } from '../organisms/centipedes.js';
+import { updateCentipedeBodies, triggerCentipedeWave } from '../organisms/centipedes_advanced.js';
 test('procedural segment profiles vary smoothly and remain bounded',()=>{const a=p.organicSegmentProfile(2,12,{bodyRadius:4},17),b=p.organicSegmentProfile(3,12,{bodyRadius:4},17);assert.ok(a.radius>0&&b.radius>0);assert.ok(Math.abs(a.radius-b.radius)<2);});
 test('body spline interpolates between articulated points',()=>{const q=p.sampleBodySpline([{x:0,y:0},{x:10,y:10},{x:20,y:0}],.5);assert.ok(q.x>0&&q.x<20);});
 test('organic surface samples the body and returns profile',()=>{assert.equal(p.organicBodySurface([{x:0,y:0},{x:10,y:0}],{},0,8).length,8);});
@@ -61,7 +61,7 @@ test('penetration bias stabilizes shallow overlap without unbounded impulse',()=
 });
 
 
-import { effectiveBodyPower, impactDisplacementShare, ensureSegmentDisplacements, coupleSegmentDisplacement } from '../organisms/centipedes.js';
+import { effectiveBodyPower, impactDisplacementShare, ensureSegmentDisplacements, coupleSegmentDisplacement } from '../organisms/centipedes_advanced.js';
 
 test('collision power reflects mass, attack, damage and defence traits',()=>{
  const light=effectiveBodyPower({mass:1,traits:{attack:.3,defense:.3,damage:.2}});
