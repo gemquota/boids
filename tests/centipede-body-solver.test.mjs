@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { updateCentipedeBodies } from "../organisms/centipedes_advanced.js";
+import { updateCentipedeBodies, solveSegmentDistanceConstraint } from "../organisms/centipedes_advanced.js";
 
 function makeAgent(id, x, y, segments = 24) {
   return {
@@ -38,4 +38,21 @@ test("centipede gait produces visible travelling lateral undulation", () => {
   const lateralExcursion = Math.max(...agent.bodySegments.slice(4).map(point => Math.abs(point.y - 100)));
   assert.ok(lateralExcursion > .2, `expected visible body wave, got ${lateralExcursion}`);
   assert.ok(agent.bodySegments.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)));
+});
+
+
+test("articulated link constraints distribute correction without moving the anchored head", () => {
+  const head = { x: 0, y: 0 };
+  const middle = { x: 18, y: 0 };
+  const tail = { x: 36, y: 0 };
+  const initialHead = { ...head };
+  const before = Math.hypot(middle.x - head.x, middle.y - head.y);
+  for (let i = 0; i < 5; i++) {
+    solveSegmentDistanceConstraint(head, middle, 9, 11, 0, 0.5);
+    solveSegmentDistanceConstraint(middle, tail, 9, 11, 0.5, 0.5);
+  }
+  assert.deepEqual(head, initialHead);
+  assert.ok(Math.hypot(middle.x - head.x, middle.y - head.y) < before);
+  assert.ok(Math.hypot(middle.x - tail.x, middle.y - tail.y) < 11);
+  assert.ok(Number.isFinite(middle.x) && Number.isFinite(tail.x));
 });
