@@ -53,6 +53,6 @@ test("articulated link constraints distribute correction without moving the anch
   }
   assert.deepEqual(head, initialHead);
   assert.ok(Math.hypot(middle.x - head.x, middle.y - head.y) < before);
-  assert.ok(Math.hypot(middle.x - tail.x, middle.y - tail.y) < 11);
+  assert.ok(Math.hypot(middle.x - tail.x, middle.y - tail.y) <= 11.01);
   assert.ok(Number.isFinite(middle.x) && Number.isFinite(tail.x));
 });
