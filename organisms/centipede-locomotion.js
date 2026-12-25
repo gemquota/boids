@@ -101,7 +101,10 @@ export function buildGroundedLegTargets({
         lateralOffset: lateralOffset * radius, liftHeight: liftHeight * radius,
         stanceRatio, footRadius: radius * 0.06
       });
-      feet[key] = { ...foot, segmentIndex: index, side, hip: { x: segment.x, y: segment.y, z: finiteOrZero(segment.z) + radius * 0.35 }, knee: { x: (segment.x + foot.x) * 0.5, y: (segment.y + foot.y) * 0.5, z: foot.z + legLength * radius * 0.35 } };
+      const bend = radius * (0.28 + clamp(legLength, 0.45, 1.8) * 0.12);
+      const outwardX = -Math.sin(heading) * side;
+      const outwardY = Math.cos(heading) * side;
+      feet[key] = { ...foot, segmentIndex: index, side, hip: { x: segment.x, y: segment.y, z: finiteOrZero(segment.z) + radius * 0.35 }, knee: { x: (segment.x + foot.x) * 0.5 + outwardX * bend, y: (segment.y + foot.y) * 0.5 + outwardY * bend, z: foot.z + legLength * radius * 0.35 } };
     }
   }
   return feet;
