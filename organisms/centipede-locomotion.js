@@ -70,9 +70,19 @@ export function advanceGroundedFoot({
   };
 }
 
+export function centipedeGaitParameters(agent) {
+  const speed = Math.hypot(Number(agent?.vx) || 0, Number(agent?.vy) || 0);
+  const legSpeed = clamp(Number(agent?.traits?.legSpeed ?? 1), 0.45, 1.8);
+  return {
+    gaitFrequency: clamp((0.012 + speed * 0.018) * legSpeed, 0.012, 0.085),
+    strideLength: clamp(0.5 + speed * 0.2, 0.5, 1.35),
+    stanceRatio: clamp(0.72 - speed * 0.055, 0.58, 0.72)
+  };
+}
+
 export function buildGroundedLegTargets({
   segments = [], tick = 0, gaitFrequency = 0.035, strideLength = 1,
-  legLength = 1, lateralOffset = 0.8, liftHeight = 0.3,
+  legLength = 1, lateralOffset = 0.8, liftHeight = 0.3, stanceRatio = 0.62,
   sampleTerrain = null, previousFeet = []
 } = {}) {
   const feet = [];
@@ -89,7 +99,7 @@ export function buildGroundedLegTargets({
         anchor: { x: segment.x, y: segment.y }, heading, side, phase, previous,
         sampleTerrain, strideLength: strideLength * radius * 1.8,
         lateralOffset: lateralOffset * radius, liftHeight: liftHeight * radius,
-        footRadius: radius * 0.06
+        stanceRatio, footRadius: radius * 0.06
       });
       feet[key] = { ...foot, segmentIndex: index, side, hip: { x: segment.x, y: segment.y, z: finiteOrZero(segment.z) + radius * 0.35 }, knee: { x: (segment.x + foot.x) * 0.5, y: (segment.y + foot.y) * 0.5, z: foot.z + legLength * radius * 0.35 } };
     }
