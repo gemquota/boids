@@ -28,3 +28,14 @@ test("advanced body solver resolves inter-organism body contact into impact stat
   assert.ok(a.lastContact || b.lastContact || a.lastImpact || b.lastImpact);
   assert.ok(Number.isFinite(a.vx) && Number.isFinite(b.vx));
 });
+
+test("centipede gait produces visible travelling lateral undulation", () => {
+  const agent = makeAgent(3, 100, 100, 64);
+  updateCentipedeBodies([agent], {
+    width: 1200, height: 800, tick: 37,
+    undulationFrequency: .12, undulationAmplitude: .32, dt: 1
+  });
+  const lateralExcursion = Math.max(...agent.bodySegments.slice(4).map(point => Math.abs(point.y - 100)));
+  assert.ok(lateralExcursion > .2, `expected visible body wave, got ${lateralExcursion}`);
+  assert.ok(agent.bodySegments.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)));
+});
