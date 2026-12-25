@@ -349,7 +349,7 @@ function shiftSegmentTrail(trail, dx, dy, tailShare = 0.65) {
 
 // Build a distance-spaced articulated body and resolve segment/body contacts.
 // Sprite overlap is intentional: smaller body plates sit close together behind the larger head.
-export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0, segmentSpacing = .56, undulationFrequency = .12, undulationAmplitude = .09, terrainAt = null, projectToLand = null, terrainProjection = .72, dt = 1 } = {}) {
+export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, width = Infinity, height = Infinity, tick = 0, segmentSpacing = .56, undulationFrequency = .12, undulationAmplitude = .32, terrainAt = null, projectToLand = null, terrainProjection = .72, dt = 1 } = {}) {
   const bodies = [];
   for (const agent of agents) {
     if (agent.dead) continue;
@@ -362,7 +362,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     const points = [{ x: agent.x, y: agent.y, angle: Math.atan2(agent.vy || 0, agent.vx || 1) }];
     for (let index = 1; index < count; index++) {
       const point = sampleTrail(index * spacing);
-      const wave = Math.sin(tick * undulationFrequency - index * .72) * undulationAmplitude * radius * (index / Math.max(1, count - 1));
+      const speed = Math.hypot(agent.vx || 0, agent.vy || 0);\n      const gaitGain = clamp(.45 + speed * .65, .45, 1.5) * flexibility;\n      const wave = Math.sin(tick * undulationFrequency - index * .72) * clamp(Number(undulationAmplitude) || .32, .18, .7) * gaitGain * radius * (index / Math.max(1, count - 1));
       points.push({ x: point.x - Math.sin(point.angle) * wave, y: point.y + Math.cos(point.angle) * wave, angle: point.angle });
     }
     // Persist impact deformation across ticks, with dt-stable exponential decay.
@@ -390,7 +390,7 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     const regional=clamp(Number(body.agent.phenotype?.regionalGrowth??1),0,2);
     const wave=1+Math.sin(index*.37+(Number(body.agent.id)||0)*.13)*(1-uniformity)*.08*regional;
     const taper=(.94-.20*(index/Math.max(1,body.points.length-1)))*wave;
-    parts.push({ body, agent: body.agent, points: body.points, trail: body.trail, point, index, partIndex: parts.length, radius: body.radius * taper * (index ? .24 : .9) });
+    parts.push({ body, agent: body.agent, points: body.points, trail: body.trail, point, index, partIndex: parts.length, radius: body.radius * taper * (index ? .32 : .9) });
   }
   const cell = Math.max(12, cellSize), grid = new Map();
   const key = (x, y) => `${Math.floor(x / cell)}:${Math.floor(y / cell)}`;
