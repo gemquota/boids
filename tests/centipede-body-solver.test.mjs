@@ -27,6 +27,11 @@ test("advanced body solver resolves inter-organism body contact into impact stat
   updateCentipedeBodies([a, b], { width: 1200, height: 800, tick: 11, dt: 1 });
   assert.ok(a.lastContact || b.lastContact || a.lastImpact || b.lastImpact);
   assert.ok(Number.isFinite(a.vx) && Number.isFinite(b.vx));
+  const headGap = Math.hypot(a.x - b.x, a.y - b.y);
+  assert.ok(headGap > 4.7, `expected post-constraint contact projection to reduce head penetration, gap=${headGap}`);
+  assert.ok([...a.bodySegments, ...b.bodySegments].every(point =>
+    Number.isFinite(point.x) && Number.isFinite(point.y)
+  ));
 });
 
 test("centipede gait produces visible travelling lateral undulation", () => {
