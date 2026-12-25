@@ -56,3 +56,13 @@ test("articulated link constraints distribute correction without moving the anch
   assert.ok(Math.hypot(middle.x - tail.x, middle.y - tail.y) <= 11.01);
   assert.ok(Number.isFinite(middle.x) && Number.isFinite(tail.x));
 });
+
+
+test("bend constraints apply bounded partial correction without collapsing a curved chain", () => {
+  const a = { x: 0, y: 0 };
+  const b = { x: 20, y: 0 };
+  const moved = solveSegmentDistanceConstraint(a, b, 9, 11, 0.5, 0.5, 0.2);
+  assert.ok(moved > 0);
+  assert.ok(Math.hypot(b.x - a.x, b.y - a.y) < 20);
+  assert.ok(Math.hypot(b.x - a.x, b.y - a.y) > 11);
+});
