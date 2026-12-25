@@ -143,3 +143,17 @@ test("gait cadence and stride respond to locomotion speed and leg-speed genes", 
   assert.ok(fastGene.gaitFrequency > moving.gaitFrequency);
   assert.ok([still, moving, fastGene].every(g => g.stanceRatio >= 0.58 && g.stanceRatio <= 0.72));
 });
+
+
+test("paired legs render with articulated outward knee bends", () => {
+  const feet = buildGroundedLegTargets({
+    segments: [{ x: 0, y: 0, angle: 0, radius: 2 }], tick: 0,
+    sampleTerrain: () => ({ height: 0, traction: 0.8 })
+  });
+  const left = feet.find(foot => foot.side === -1);
+  const right = feet.find(foot => foot.side === 1);
+  const midpoint = foot => ({ x: (foot.hip.x + foot.x) / 2, y: (foot.hip.y + foot.y) / 2 });
+  assert.ok(left.knee.y < midpoint(left).y);
+  assert.ok(right.knee.y > midpoint(right).y);
+  assert.ok(Math.abs(left.knee.y - midpoint(left).y) > 0.3);
+});
