@@ -362,7 +362,9 @@ export function updateCentipedeBodies(agents, { cellSize = 24, iterations = 3, w
     const points = [{ x: agent.x, y: agent.y, angle: Math.atan2(agent.vy || 0, agent.vx || 1) }];
     for (let index = 1; index < count; index++) {
       const point = sampleTrail(index * spacing);
-      const speed = Math.hypot(agent.vx || 0, agent.vy || 0);\n      const gaitGain = clamp(.45 + speed * .65, .45, 1.5) * flexibility;\n      const wave = Math.sin(tick * undulationFrequency - index * .72) * clamp(Number(undulationAmplitude) || .32, .18, .7) * gaitGain * radius * (index / Math.max(1, count - 1));
+      const speed = Math.hypot(agent.vx || 0, agent.vy || 0);
+      const gaitGain = clamp(.45 + speed * .65, .45, 1.5) * flexibility;
+      const wave = Math.sin(tick * undulationFrequency - index * .72) * clamp(Number(undulationAmplitude) || .32, .18, .7) * gaitGain * radius * (index / Math.max(1, count - 1));
       points.push({ x: point.x - Math.sin(point.angle) * wave, y: point.y + Math.cos(point.angle) * wave, angle: point.angle });
     }
     // Persist impact deformation across ticks, with dt-stable exponential decay.
