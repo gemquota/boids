@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { metachronalLegPose, centipedeAppendageGeometry, applyCentipedeFootTraction } from "../organisms/centipede-anatomy.js";
-import { advanceGroundedFoot, buildGroundedLegTargets, groundedLegRenderSegments } from "../organisms/centipede-locomotion.js";
+import { advanceGroundedFoot, buildGroundedLegTargets, groundedLegRenderSegments, centipedeGaitParameters } from "../organisms/centipede-locomotion.js";
 import { sampleCentipedeAntennae, centipedeAntennaReflex } from "../organisms/centipede-senses.js";
 import { neuralSenseVector } from "../organisms/senses.js";
 
@@ -131,4 +131,15 @@ test("grounded stance anchors transmit traction when the body moves over planted
   assert.equal(stance.contacts, 2);
   assert.ok(stance.force > 0);
   assert.ok(agent.vx < 1, "planted feet should resist body slip");
+});
+
+
+test("gait cadence and stride respond to locomotion speed and leg-speed genes", () => {
+  const still = centipedeGaitParameters({ vx: 0, vy: 0, traits: { legSpeed: 1 } });
+  const moving = centipedeGaitParameters({ vx: 2, vy: 0, traits: { legSpeed: 1 } });
+  const fastGene = centipedeGaitParameters({ vx: 2, vy: 0, traits: { legSpeed: 1.5 } });
+  assert.ok(moving.gaitFrequency > still.gaitFrequency);
+  assert.ok(moving.strideLength > still.strideLength);
+  assert.ok(fastGene.gaitFrequency > moving.gaitFrequency);
+  assert.ok([still, moving, fastGene].every(g => g.stanceRatio >= 0.58 && g.stanceRatio <= 0.72));
 });
