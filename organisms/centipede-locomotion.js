@@ -14,7 +14,8 @@ function sampleSurface(sampleTerrain, x, y) {
     height: Number.isFinite(sample.height) ? sample.height : 0,
     normal: { x: -sx / length, y: -sy / length, z: 1 / length },
     traction: clamp(sample.traction ?? 0.8, 0.05, 1),
-    material: sample.material ?? "soil"
+    material: sample.material ?? "soil",
+    water: sample.water === true || sample.material === "water"
   };
 }
 
@@ -62,11 +63,21 @@ export function advanceGroundedFoot({
     swing = Math.sin(Math.PI * t) * Math.max(0, liftHeight);
   }
 
-  const surface = sampleSurface(sampleTerrain, foot.x, foot.y);
+  let surface = sampleSurface(sampleTerrain, foot.x, foot.y);
+  // Water is not a stable stance surface: let the foot follow the gait target
+  // and prevent a stale land anchor from dragging the limb through water.
+  if (surface.water) {
+    foot = desired;
+    surface = sampleSurface(sampleTerrain, foot.x, foot.y);
+    planted = false;
+    swing = Math.max(swing, Math.max(0, liftHeight) * 0.2);
+    swingStart = null;
+    swingTarget = null;
+  }
   return {
     x: foot.x, y: foot.y, z: surface.height + Math.max(0, footRadius) + swing,
     planted, swing, phase: p, swingStart, swingTarget, normal: surface.normal,
-    traction: surface.traction, material: surface.material
+    traction: surface.traction, material: surface.material, water: surface.water
   };
 }
 
