@@ -157,3 +157,15 @@ test("paired legs render with articulated outward knee bends", () => {
   assert.ok(right.knee.y > midpoint(right).y);
   assert.ok(Math.abs(left.knee.y - midpoint(left).y) > 0.3);
 });
+
+
+test("feet do not remain planted or retain stale anchors while over water", () => {
+  const water = () => ({ height: 2, traction: 0.05, material: "water", water: true });
+  const first = advanceGroundedFoot({ anchor: { x: 0, y: 0 }, heading: 0, side: 1, phase: 0.1, sampleTerrain: water, strideLength: 2, lateralOffset: 1, liftHeight: 0.5 });
+  assert.equal(first.planted, false);
+  assert.equal(first.water, true);
+  const next = advanceGroundedFoot({ anchor: { x: 3, y: 0 }, heading: 0.2, side: 1, phase: 0.2, previous: first, sampleTerrain: water, strideLength: 2, lateralOffset: 1, liftHeight: 0.5 });
+  assert.equal(next.planted, false);
+  assert.ok(Math.hypot(next.x - first.x, next.y - first.y) > 1);
+  assert.equal(next.material, "water");
+});
