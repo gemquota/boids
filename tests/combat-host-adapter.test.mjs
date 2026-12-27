@@ -149,3 +149,17 @@ test("player attack respects dash invulnerability instead of applying damage", (
   assert.equal(defender.dodgeSuccesses, 1);
   assert.ok(w.combatEvents.some(event => event.type === "PLAYER_DODGE"));
 });
+
+import { updateCombat } from "../organisms/predation.js";
+
+test("lethal combat command is finalized by predation with death and carcass attribution", () => {
+  const w = world();
+  const command = createCombatCommand("grapple-damage", 1, 2, { amount: 2 });
+  applyCombatCommands(w, [command]);
+  assert.equal(w.agents[1].dead, undefined);
+  updateCombat(w, 1, { random:() => .99 });
+  assert.equal(w.agents[1].dead, true);
+  assert.equal(w.agents[1].deathTick, 42);
+  assert.equal(w.agents[1].consumedBy, 1);
+  assert.equal(w.deaths, 1);
+});
