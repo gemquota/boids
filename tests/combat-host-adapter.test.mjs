@@ -17,12 +17,14 @@ test("grapple damage applies health and injury to the validated target", () => {
   assert.equal(w.agents[1].lastAttacker, 1);
 });
 
-test("lethal grapple damage records the existing Boids death fields", () => {
+test("lethal grapple damage is handed to the host predation death lifecycle", () => {
   const w = world(), command = createCombatCommand("grapple-damage", 1, 2, { amount: 2 });
   applyCombatCommands(w, [command]);
-  assert.equal(w.agents[1].dead, true);
-  assert.equal(w.agents[1].deathTick, 42);
-  assert.equal(w.agents[1].consumedBy, 1);
+  assert.equal(w.agents[1].health, 0);
+  assert.equal(w.agents[1].pendingCombatDeath, true);
+  assert.notEqual(w.agents[1].dead, true);
+  assert.equal(w.agents[1].deathTick, undefined);
+  assert.equal(w.agents[1].lastAttacker, 1);
 });
 
 test("stable command IDs make retries idempotent", () => {
@@ -112,4 +114,38 @@ test("mutual-roll and jaw-latch commands store reciprocal links on both organism
   assert.equal(applyCombatCommands(w2, jaw.commands).results[0].status, "applied");
   assert.equal(w2.agents[0].combatJawLatch.partnerId, 2);
   assert.equal(w2.agents[1].combatJawLatch.partnerId, 1);
+});
+
+test("player attack is parried by an active, correctly targeted defence window", () => {
+  const w = world();
+  const [attacker, defender] = w.agents;
+  Object.assign(attacker, { kind:"centipede", radius:4, heading:0, traits:{attack:1,damage:.6} });
+  Object.assign(defender, { kind:"centipede", radius:4, parryFrames:8, parryTargetId:1, traits:{defense:1} });
+  const command = createCombatCommand("attack-start", 1, 2, {
+    variant:"fang-slash", duration:18, damageMultiplier:1, reachMultiplier:1, chargeLevel:0
+  });
+  const result = applyCombatCommands(w, [command]);
+  assert.equal(result.results[0].status, "applied");
+  assert.equal(result.results[0].hit.parried, true);
+  assert.equal(defender.health, 1);
+  assert.equal(defender.parryFrames, 0);
+  assert.equal(defender.parrySuccesses, 1);
+  assert.ok(attacker.combatStun >= 26);
+  assert.equal(defender.parryRiposteUntilTick, 132);
+  assert.ok(w.combatEvents.some(event => event.type === "PLAYER_PARRY"));
+});
+
+test("player attack respects dash invulnerability instead of applying damage", () => {
+  const w = world();
+  const [attacker, defender] = w.agents;
+  Object.assign(attacker, { kind:"centipede", radius:4, heading:0, traits:{attack:1,damage:.6} });
+  Object.assign(defender, { kind:"centipede", radius:4, combatInvulnerability:5 });
+  const command = createCombatCommand("attack-start", 1, 2, {
+    variant:"fang-slash", duration:18, damageMultiplier:1, reachMultiplier:1, chargeLevel:0
+  });
+  const result = applyCombatCommands(w, [command]);
+  assert.equal(result.results[0].hit.dodged, true);
+  assert.equal(defender.health, 1);
+  assert.equal(defender.dodgeSuccesses, 1);
+  assert.ok(w.combatEvents.some(event => event.type === "PLAYER_DODGE"));
 });
