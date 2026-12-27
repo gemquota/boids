@@ -176,3 +176,21 @@ test("a successful defensive parry prevents a back mount from establishing", () 
   assert.equal(attacker.combatRiding, undefined);
   assert.equal(defender.parrySuccesses, 1);
 });
+
+import { stepWorld } from "../core/simulation.js";
+
+test("pending combat deaths stop moving and are finalized by predation on the same tick", () => {
+  const w = { tick:0, width:100, height:100, deaths:0, agents:[
+    { id:1, x:10, y:10, vx:1, vy:0, energy:1, age:0, health:1, traits:{speed:1,metabolism:1} },
+    { id:2, x:20, y:10, vx:1, vy:0, energy:1, age:0, health:0, pendingCombatDeath:true, lastAttacker:1, traits:{speed:1,metabolism:1} }
+  ] };
+  stepWorld(w, 1, { reproduction:false, energyCost:() => 0, behaviour:() => ({turn:0,thrust:1}) });
+  const target = w.agents[1];
+  assert.equal(target.dead, undefined);
+  assert.equal(target.x, 20);
+  assert.equal(target.vx, 0);
+  updateCombat(w, 1, { random:() => .99 });
+  assert.equal(target.dead, true);
+  assert.equal(target.deathTick, 1);
+  assert.equal(w.deaths, 1);
+});
