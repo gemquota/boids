@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { applyCombatCommands, createCombatHostState } from "../combat/host-adapter.js";
 import { COMBAT_PORT_API, createCombatCommand } from "../combat/adapter-contract.js";
 
-const world = () => ({ tick: 42, agents: [
+const world = () => ({ tick: 42, width:100, height:100, agents: [
   { id: 1, x: 0, y: 0, vx: 0, vy: 0, health: 1, injury: 0 },
   { id: 2, x: 3, y: 4, vx: 0, vy: 0, health: 1, injury: 0 }
 ] });
