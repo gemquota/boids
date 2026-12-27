@@ -57,7 +57,10 @@ export function advanceGroundedFoot({
       planted = false;
     }
     swingStart = swingStart || { x: prior.x, y: prior.y };
-    swingTarget = swingTarget || desired;
+    // Recompute the touchdown point during recovery. The body segment can turn
+    // substantially during a swing; freezing the old target makes the foot
+    // reach behind the moving hip and creates visible skating.
+    swingTarget = desired;
     const t = clamp((p - stance) / (1 - stance), 0, 1);
     foot = { x: swingStart.x + (swingTarget.x - swingStart.x) * t, y: swingStart.y + (swingTarget.y - swingStart.y) * t };
     swing = Math.sin(Math.PI * t) * Math.max(0, liftHeight);
