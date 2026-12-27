@@ -87,3 +87,15 @@ test("dead plant biomass returns detritus, humus and nutrients to soil once", ()
   advancePlantCommunity(env, [p], [], 1, () => .5);
   assert.equal(field.detritus, detritus);
 });
+
+test("aquatic guild seeds germinate in water while terrestrial seeds require land", () => {
+  const env = environment(), aquaticGenome = createPlantGenome(() => .5, null, "tide-reed");
+  const carrier = { id: 9, x: 200, y: 150, vx: 1, vy: 0, dead: false, carriedSeeds: [{ genome: aquaticGenome, timer: 1 }] };
+  advancePlantCommunity(env, [], [carrier], 2, () => .5);
+  const seed = env.seedBank[0], index = Math.floor(seed.y / env.height * env.rows) * env.cols + Math.floor(seed.x / env.width * env.cols);
+  env.fields[index].water = true;
+  env.fields[index].moisture = .8;
+  const result = advancePlantCommunity(env, [], [], 1000, () => 0);
+  assert.equal(result.seedlings.length, 1);
+  assert.equal(result.seedlings[0].guild, "tide-reed");
+});
