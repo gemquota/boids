@@ -90,3 +90,13 @@ test("combo damage, charge, armour and guard mitigation compose predictably", ()
   assert.ok(armoured < plain);
   assert.ok(state.adrenaline > 0);
 });
+
+test("confirmed hit count scales the next attack and finisher metadata", () => {
+  const state = createCombatState({ combo:{ hits:3 } });
+  const result = requestPrimaryAttack(state, 7, 8);
+  assert.equal(result.command.data.damageMultiplier, 1.12);
+  const finisherState = createCombatState({ combo:{ step:2, hits:3 }, timers:{ combo:90 } });
+  const finisher = requestPrimaryAttack(finisherState, 7, 8);
+  assert.equal(finisher.command.data.variant, "seismic-crusher");
+  assert.equal(finisher.command.data.finisher, true);
+});
