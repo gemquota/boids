@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { advancePlantCommunity } from "../organisms/plant-community.js";
 import { createPlantGenome, germinatePlant } from "../organisms/plant_genetics.js";
+import { createEnvironment } from "../organisms/environment.js";
 
 function environment() {
   return {
@@ -111,4 +112,11 @@ test("salt mangroves require saline water for seed-bank germination", () => {
   const result = advancePlantCommunity(env, [], [], 1000, () => 0);
   assert.equal(result.seedlings.length, 1);
   assert.equal(result.seedlings[0].guild, "salt-mangrove");
+});
+
+test("procedural watershed distinguishes freshwater, saline coast and land", () => {
+  const env = createEnvironment(1200, 800, 73);
+  assert.ok(env.fields.some(f => f.water && f.salinity < .35 && f.waterType === "freshwater"));
+  assert.ok(env.fields.some(f => f.water && f.salinity >= .35 && f.waterType === "saltwater"));
+  assert.ok(env.fields.some(f => !f.water && f.waterType === "land"));
 });
