@@ -163,3 +163,16 @@ test("lethal combat command is finalized by predation with death and carcass att
   assert.equal(w.agents[1].consumedBy, 1);
   assert.equal(w.deaths, 1);
 });
+
+test("a successful defensive parry prevents a back mount from establishing", () => {
+  const w = world();
+  const [attacker, defender] = w.agents;
+  Object.assign(attacker, { kind:"centipede", segments:4 });
+  Object.assign(defender, { kind:"centipede", parryFrames:6, parryTargetId:1 });
+  const command = createCombatCommand("back-mount-start", 1, 2, { phase:"scramble", latchTimer:34 });
+  const result = applyCombatCommands(w, [command]);
+  assert.equal(result.results[0].status, "rejected");
+  assert.equal(defender.combatMount, undefined);
+  assert.equal(attacker.combatRiding, undefined);
+  assert.equal(defender.parrySuccesses, 1);
+});
