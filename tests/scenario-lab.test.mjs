@@ -78,3 +78,10 @@ test("topology changes clear reciprocal combat links and stale target locks", ()
     assert.equal(agent.attackState, undefined);
   }
 });
+
+test("topology changes cancel stale arena rounds and player action buffers", () => {
+  const world = { arena: { status: "active", playerId: 1, opponentId: 2 }, playerCombatStates: { "1": { charge: 1 } }, agents: [{ id: 1, x: 10, y: 10, radius: 3 }, { id: 2, x: 20, y: 20, radius: 3 }] };
+  applyScenarioTopology(world, { width: 200, height: 120, plants: [] }, "7C");
+  assert.equal(world.arena, null);
+  assert.deepEqual(world.playerCombatStates, {});
+});
