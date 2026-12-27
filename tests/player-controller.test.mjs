@@ -221,3 +221,20 @@ test("parry remains available when the explicitly locked opponent is distant", (
   assert.equal(world.agents[0].parryFrames, 54);
   assert.equal(world.agents[0].parryTargetId, 2);
 });
+
+test("confirmed player strikes register hit count and strengthen later combo moves", () => {
+  const world = makeWorld();
+  const first = issuePlayerCombatAction(world, 1, "primary");
+  assert.ok(first.applied.hit.damage > 0);
+  assert.equal(world.playerCombatStates["1"].combo.hits, 1);
+  const firstMultiplier = first.command.data.damageMultiplier;
+  advancePlayerCombat(world, 24);
+  const second = issuePlayerCombatAction(world, 1, "primary");
+  assert.ok(second.applied.hit.damage > 0);
+  assert.equal(world.playerCombatStates["1"].combo.hits, 2);
+  advancePlayerCombat(world, 24);
+  const third = issuePlayerCombatAction(world, 1, "primary");
+  assert.ok(third.applied.hit.damage > 0);
+  assert.equal(world.playerCombatStates["1"].combo.hits, 3);
+  assert.ok(third.command.data.damageMultiplier > firstMultiplier);
+});
