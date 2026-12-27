@@ -91,3 +91,21 @@ test("special impacts leave lethal death accounting to predation",()=>{
  assert.equal(!!target.dead,false);
  assert.equal(target.lastAttacker,actor.id);
 });
+
+test("player special attacks are intercepted by active parry and dash defence", () => {
+  const parried = pair(), [attacker, defender] = parried.agents;
+  defender.parryFrames = 6;
+  defender.parryTargetId = attacker.id;
+  const parryCommand = createSpecialAttackCommand(attacker, defender, { tick:parried.tick, random:() => 0 });
+  const parryResult = applyCombatCommands(parried, [parryCommand]);
+  assert.equal(parryResult.results[0].parried, true);
+  assert.equal(defender.health, 1);
+  assert.ok(attacker.combatStun >= 26);
+
+  const dodged = pair(), [runner, evader] = dodged.agents;
+  evader.combatInvulnerability = 5;
+  const dodgeCommand = createSpecialAttackCommand(runner, evader, { tick:dodged.tick, random:() => 0 });
+  const dodgeResult = applyCombatCommands(dodged, [dodgeCommand]);
+  assert.equal(dodgeResult.results[0].dodged, true);
+  assert.equal(evader.health, 1);
+});
