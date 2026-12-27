@@ -35,3 +35,19 @@ test("unknown topology is rejected without mutating the world", () => {
   assert.equal(world.scenario, undefined);
   assert.equal(scenarioTopology("NOPE"), null);
 });
+
+test("topology placement keeps aquatic and terrestrial plant guilds in matching habitat cells", () => {
+  const world = { tick: 0, agents: [] };
+  const habitat = {
+    width: 200, height: 100, cols: 2, rows: 1,
+    fields: [{ water: false, salinity: 0 }, { water: true, salinity: .1 }],
+    plants: [{ id: 1, guild: "tide-reed", x: 10, y: 50 }, { id: 2, guild: "oak", x: 20, y: 50 }]
+  };
+  const result = applyScenarioTopology(world, habitat, "1B");
+  assert.equal(result.ok, true);
+  const reed = habitat.plants[0], oak = habitat.plants[1];
+  const reedCell = Math.floor(reed.x / habitat.width * habitat.cols);
+  const oakCell = Math.floor(oak.x / habitat.width * habitat.cols);
+  assert.equal(habitat.fields[reedCell].water, true);
+  assert.equal(habitat.fields[oakCell].water, false);
+});
