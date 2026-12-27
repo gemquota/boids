@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startDuoMatrix, advanceDuoMatrix, configureAncientDuel } from "../combat/scenario-matrix.js";
+import { chooseArenaPursuit } from "../combat/arena-ai.js";
 
 const makeWorld=(n=32)=>({tick:10,agents:Array.from({length:n},(_,id)=>({id:id+1,kind:"centipede",dead:false,health:1,age:200,segments:12,energy:1,segmentTrail:[{x:id,y:id}]}))});
 
@@ -37,4 +38,14 @@ test("ancient duel configures exactly two combatants within the 240-480 segment 
 test("ancient duel rejects missing or identical fighters",()=>{
  const world=makeWorld(1);assert.equal(configureAncientDuel(world,1,1).status,"invalid");
  assert.equal(configureAncientDuel(world,1,2).status,"invalid");
+});
+
+test("all sixteen pairs receive a valid AI pursuit intent for their assigned rival",()=>{
+ const world=makeWorld(),result=startDuoMatrix(world);assert.equal(result.status,"started");
+ for(const match of result.tournament.matches){
+  const a=world.agents.find(x=>x.id===match.aId),b=world.agents.find(x=>x.id===a.arenaTargetId);
+  assert.equal(b.id,match.bId);
+  assert.ok(chooseArenaPursuit(a,b,world.tick));
+  assert.ok(chooseArenaPursuit(b,a,world.tick));
+ }
 });
