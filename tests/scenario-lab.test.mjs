@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SCENARIO_TOPOLOGIES, applyScenarioTopology, scenarioTopology } from "../labs/scenario-lab.js";
+
+test("Scenario Lab exposes the five canonical topology IDs", () => {
+  assert.deepEqual(SCENARIO_TOPOLOGIES.map(x => x.id), ["1A", "1B", "2C", "4C", "7C"]);
+  for (const item of SCENARIO_TOPOLOGIES) assert.ok(item.name && item.description);
+});
+
+test("each topology repositions living fauna and flora without changing identity or counts", () => {
+  for (const topology of SCENARIO_TOPOLOGIES) {
+    const world = { tick: 12, agents: Array.from({ length: 32 }, (_, id) => ({ id, x: 0, y: 0, vx: 4, vy: 3, radius: 3, activity: "feeding" })).concat([{ id: 99, dead: true, x: 7, y: 8 }]) };
+    const habitat = { width: 640, height: 360, plants: Array.from({ length: 13 }, (_, id) => ({ id, x: 0, y: 0 })) };
+    const beforeIds = world.agents.map(x => x.id), beforePlantIds = habitat.plants.map(x => x.id);
+    const result = applyScenarioTopology(world, habitat, topology.id);
+    assert.equal(result.ok, true);
+    assert.equal(result.scenario.agents, 32);
+    assert.equal(result.scenario.plants, 13);
+    assert.deepEqual(world.agents.map(x => x.id), beforeIds);
+    assert.deepEqual(habitat.plants.map(x => x.id), beforePlantIds);
+    for (const a of world.agents.filter(x => !x.dead)) {
+      assert.ok(a.x >= 0 && a.x <= 640 && a.y >= 0 && a.y <= 360);
+      assert.equal(a.vx, 0); assert.equal(a.vy, 0); assert.equal(a.activity, null);
+    }
+    assert.equal(world.agents.find(x => x.dead).x, 7);
+    assert.equal(world.scenario.id, topology.id);
+  }
+});
+
+test("unknown topology is rejected without mutating the world", () => {
+  const world = { tick: 1, agents: [{ id: 1, x: 12, y: 13 }] };
+  const result = applyScenarioTopology(world, { width: 100, height: 100, plants: [] }, "NOPE");
+  assert.equal(result.ok, false);
+  assert.equal(world.agents[0].x, 12);
+  assert.equal(world.scenario, undefined);
+  assert.equal(scenarioTopology("NOPE"), null);
+});
