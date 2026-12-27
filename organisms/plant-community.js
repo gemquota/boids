@@ -41,8 +41,23 @@ export function advancePlantCommunity(env, plants = [], agents = [], dt = 1, ran
   const maxSeedBank = 1600;
 
   for (const plant of plants) {
-    if (!plant || plant.energy <= .015) continue;
-    const traits = plant.traits || {}, canopy = Math.max(.25, traits.canopyHeight || .5);
+    if (!plant) continue;
+    const traits = plant.traits || {};
+    const expired = plant.energy <= .015 || plant.age > (traits.longevity || 1) * 26000;
+    if (expired) {
+      if (!plant.decomposed) {
+        const f = fieldAt(env, plant.x, plant.y);
+        const biomass = Math.max(.02, (plant.nodes?.length || 1) * .012 + Math.max(0, plant.energy || 0) * .08);
+        if (f && !f.water) {
+          f.detritus = (f.detritus || 0) + biomass * .72;
+          f.humus = (f.humus || 0) + biomass * .22;
+          f.nutrients = clamp((f.nutrients || 0) + biomass * .06, 0, 1);
+        }
+        plant.decomposed = true;
+      }
+      continue;
+    }
+    const canopy = Math.max(.25, traits.canopyHeight || .5);
     const radius = 12 + canopy * 17 + Math.sqrt((plant.nodes || []).length) * 2;
     const neighbours = nearby(plantGrid, plant.x, plant.y, radius + 42, cell);
     let shade = 0, competition = 0, pollinatorVisits = 0;
@@ -55,6 +70,18 @@ export function advancePlantCommunity(env, plants = [], agents = [], dt = 1, ran
       const overlap = 1 - d / reach;
       if (otherCanopy > canopy * .72) shade += overlap * Math.min(.28, otherCanopy * .085);
       competition += overlap * (.12 + Math.min(1.8, other.nodes?.length || 1) * .025);
+      const parasitism = traits.parasitism || 0;
+      if (parasitism > .45 && other.energy > .08) {
+        const transfer = Math.min(other.energy - .04, dt * .00002 * parasitism * overlap);
+        if (transfer > 0) { other.energy -= transfer; plant.energy = Math.min(1.55, plant.energy + transfer * .82); }
+      }
+      const symbiosis = Math.min(traits.symbiosis || 0, other.traits?.symbiosis || 0);
+      if (symbiosis > .35) {
+        const delta = (other.rootNutrientReserve || 0) - (plant.rootNutrientReserve || 0);
+        const exchange = Math.min(Math.abs(delta) * .012 * symbiosis, .000003 * dt * symbiosis);
+        if (delta > 0) { other.rootNutrientReserve = Math.max(0, (other.rootNutrientReserve || 0) - exchange); plant.rootNutrientReserve = (plant.rootNutrientReserve || 0) + exchange; }
+        else if (delta < 0) { plant.rootNutrientReserve = Math.max(0, (plant.rootNutrientReserve || 0) - exchange); other.rootNutrientReserve = (other.rootNutrientReserve || 0) + exchange; }
+      }
     }
     const f = fieldAt(env, plant.x, plant.y);
     if (f) {
@@ -73,13 +100,14 @@ export function advancePlantCommunity(env, plants = [], agents = [], dt = 1, ran
         f.detritusBoost = clamp((f.detritusBoost || 0) + (traits.saprotrophy || 0) * .025, 0, 1.5);
       }
     }
-    const visitors = nearby(agentGrid, plant.x, plant.y, 34 + canopy * 8, cell);
+    const attraction = clamp((traits.pollinatorAttraction || .4) + (traits.nectarProduction || .35) * .35, .1, 2);
+    const visitors = nearby(agentGrid, plant.x, plant.y, 34 + canopy * 8 + attraction * 8, cell);
     for (const visitor of visitors) {
       const d = Math.hypot(visitor.x - plant.x, visitor.y - plant.y);
-      if (d > 34 + canopy * 8) continue;
+      if (d > 34 + canopy * 8 + attraction * 8) continue;
       const frugivory = visitor.traits?.frugivory || 0;
       const pollinationTrait = visitor.traits?.pollination || visitor.traits?.nectarFeeding || 0;
-      if (frugivory + pollinationTrait > .45) pollinatorVisits += clamp((frugivory + pollinationTrait) * (1 - d / (45 + canopy * 8)), 0, 1);
+      if (frugivory + pollinationTrait > .45) pollinatorVisits += clamp((frugivory + pollinationTrait) * attraction * (1 - d / (45 + canopy * 8 + attraction * 8)), 0, 1);
     }
     if (pollinatorVisits > 0 && (traits.fruitRichness || 0) > .35) {
       const credit = Math.min(1.5, pollinatorVisits * dt * .012);
