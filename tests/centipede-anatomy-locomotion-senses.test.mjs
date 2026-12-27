@@ -169,3 +169,18 @@ test("feet do not remain planted or retain stale anchors while over water", () =
   assert.ok(Math.hypot(next.x - first.x, next.y - first.y) > 1);
   assert.equal(next.material, "water");
 });
+
+
+test("swing touchdown target follows a turning segment instead of remaining stale", () => {
+  const terrain=()=>({height:0,traction:0.8,material:"soil"});
+  const first=advanceGroundedFoot({anchor:{x:0,y:0},heading:0,side:1,phase:0.7,stanceRatio:0.6,sampleTerrain:terrain,strideLength:4,lateralOffset:1});
+  const next=advanceGroundedFoot({anchor:{x:4,y:0},heading:Math.PI/2,side:1,phase:0.82,stanceRatio:0.6,previous:first,sampleTerrain:terrain,strideLength:4,lateralOffset:1});
+  assert.ok(Math.hypot(next.swingTarget.x-first.swingTarget.x,next.swingTarget.y-first.swingTarget.y)>1);
+  assert.ok(Number.isFinite(next.x)&&Number.isFinite(next.y));
+});
+
+test("slope sampling produces a normalized foot surface normal", () => {
+  const foot=advanceGroundedFoot({anchor:{x:0,y:0},phase:0.1,sampleTerrain:()=>({height:3,slopeX:0.4,slopeY:-0.2})});
+  assert.ok(foot.normal.x<0&&foot.normal.y>0&&foot.normal.z>0);
+  assert.ok(Math.abs(Math.hypot(foot.normal.x,foot.normal.y,foot.normal.z)-1)<1e-9);
+});
