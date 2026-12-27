@@ -105,5 +105,5 @@ test("parameter hierarchy contains unique physiology, growth and locomotion cont
 
 test("settings expose a deep accordion hierarchy with more than eighty distinct controls",()=>{
  const groups=PARAMETER_GROUPS,subgroups=groups.flatMap(group=>group.subgroups),items=subgroups.flatMap(group=>group.items);
- assert.equal(groups.length,8);assert.equal(subgroups.length,17);assert.equal(items.length,97);assert.equal(new Set(items.map(item=>item.key)).size,97);
+ assert.equal(groups.length,8);assert.equal(subgroups.length,18);assert.equal(items.length,104);assert.equal(new Set(items.map(item=>item.key)).size,104);
 });
