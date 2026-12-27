@@ -7,6 +7,8 @@ export function startDuoMatrix(world,{duoCount=16,duration=1800,rosterIds=null}=
   const roster=rosterIds?rosterIds.map(id=>livingCentipede(world,id)).filter(Boolean):world.agents.filter(a=>!a.dead&&a.kind==="centipede").slice(0,wanted*2);
   if(roster.length<wanted*2)return{status:"insufficient-roster",required:wanted*2,available:roster.length};
   const selected=roster.slice(0,wanted*2),matches=[];
+  world.arena=null;world.arenaTournament=null;world.playerCombatStates={};
+  for(const organism of selected)organism.playerControlled=false;
   for(let i=0;i<wanted;i++){
     const a=selected[i*2],b=selected[i*2+1],match={id:i+1,aId:a.id,bId:b.id,status:"active",remaining:clamp(duration,60,36000),duration:clamp(duration,60,36000),outcome:null};
     a.arenaTargetId=b.id;a.arenaDuoId=match.id;b.arenaTargetId=a.id;b.arenaDuoId=match.id;matches.push(match);
@@ -42,7 +44,7 @@ export function configureAncientDuel(world,aId,bId,{segments=240}={}) {
   if(!a||!b||a===b)return{status:"invalid"};
   const count=Math.floor(clamp(segments,240,480));
   for(const organism of [a,b]){
-    organism.segments=count;organism.age=Math.max(organism.age||0,1200);organism.lifeStage="ancient";
+    organism.playerControlled=false;organism.segments=count;organism.age=Math.max(organism.age||0,1200);organism.lifeStage="ancient";
     organism.health=1;organism.injury=0;organism.dead=false;organism.energy=Math.max(organism.energy||0,2.2);
     organism.segmentTrail=[];organism.bodySegments=[];organism.segmentDamage=[];
     organism.arenaTargetId=organism===a?b.id:a.id;
