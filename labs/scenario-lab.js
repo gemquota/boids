@@ -67,6 +67,7 @@ export function applyScenarioTopology(world, habitat, topologyId, options = {}) 
     }
     if (best) { plant.x = best.x; plant.y = best.y; }
   });
+  if (world) { world.arena = null; world.playerCombatStates = {}; }
   const scenario = { id: topology.id, name: topology.name, tick: Math.floor(world?.tick || 0), agents: agents.length, plants: plants.length };
   if (world) world.scenario = scenario;
   return { ok: true, scenario };
