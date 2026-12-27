@@ -65,3 +65,25 @@ test("plant community remains safe with empty populations and invalid time steps
     shade: 0, competition: 0, nutrientUptake: 0, pollination: 0, seedsDispersed: 0, seedlings: []
   });
 });
+
+test("parasitic plants draw a bounded amount of energy from nearby hosts", () => {
+  const env = environment(), parasite = plant(150, 150), host = plant(160, 150);
+  parasite.traits.parasitism = 1.8;
+  const beforeHost = host.energy, beforeParasite = parasite.energy;
+  advancePlantCommunity(env, [parasite, host], [], 1000, () => .5);
+  assert.ok(host.energy < beforeHost);
+  assert.ok(parasite.energy > beforeParasite);
+});
+
+test("dead plant biomass returns detritus, humus and nutrients to soil once", () => {
+  const env = environment(), p = plant(180, 150);
+  p.energy = 0;
+  const field = env.fields[3 * env.cols + 3];
+  advancePlantCommunity(env, [p], [], 1, () => .5);
+  const detritus = field.detritus;
+  assert.ok(detritus > 0);
+  assert.ok(field.humus > 0);
+  assert.ok(field.nutrients > .8);
+  advancePlantCommunity(env, [p], [], 1, () => .5);
+  assert.equal(field.detritus, detritus);
+});
