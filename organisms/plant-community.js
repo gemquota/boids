@@ -111,7 +111,7 @@ export function advancePlantCommunity(env, plants = [], agents = [], dt = 1, ran
       if (seedBank.length < maxSeedBank && seed.genome) {
         const angle = Math.atan2(agent.vy || 0, agent.vx || 1) + (random() - .5) * 1.8;
         const distance = 12 + random() * 28;
-        seedBank.push({ x: clamp(agent.x + Math.cos(angle) * distance, 2, env.width - 2), y: clamp(agent.y + Math.sin(angle) * distance, 2, env.height - 2), genome: seed.genome, age: 0, sourcePlantId: seed.sourcePlantId });
+        seedBank.push({ x: clamp(agent.x + Math.cos(angle) * distance, 2, env.width - 2), y: clamp(agent.y + Math.sin(angle) * distance, 2, env.height - 2), genome: seed.genome, age: 0, ready: 30, sourcePlantId: seed.sourcePlantId });
         seedsDispersed++;
       }
     }
@@ -123,7 +123,7 @@ export function advancePlantCommunity(env, plants = [], agents = [], dt = 1, ran
   for (const seed of seedBank) {
     seed.age = (seed.age || 0) + dt;
     const f = fieldAt(env, seed.x, seed.y);
-    if (seed.age < 12000 && plants.length + seedlings.length < 700 && f && !f.water && (f.moisture || 0) > .3 && (f.light ?? .5) > .12 && random() < .000018 * dt) {
+    if (seed.age >= (seed.ready || 30) && seed.age < 12000 && plants.length + seedlings.length < 700 && f && !f.water && (f.moisture || 0) > .3 && (f.light ?? .5) > .12 && random() < .000018 * dt) {
       seedlings.push(germinatePlant(seed.x, seed.y, seed.genome, random));
     } else if (seed.age < 30000) pending.push(seed);
   }
