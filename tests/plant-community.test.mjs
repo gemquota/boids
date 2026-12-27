@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { advancePlantCommunity } from "../organisms/plant-community.js";
+import { createPlantGenome, germinatePlant } from "../organisms/plant_genetics.js";
+
+function environment() {
+  return {
+    width: 400, height: 300, cols: 8, rows: 6,
+    fields: Array.from({ length: 48 }, () => ({ water: false, moisture: .65, nutrients: .8, light: .8, canopyShade: 0, detritusBoost: 0 })),
+    seedBank: []
+  };
+}
+function plant(x, y, guild = "lantern-canopy", random = () => .5) {
+  const genome = createPlantGenome(random, null, guild);
+  const p = germinatePlant(x, y, genome, random);
+  p.energy = 1;
+  p.nodes.push({ id: 1, parent: 0, x: 2, y: 0, length: 2, angle: 0, order: 1, food: 1, fruit: null });
+  p.nextNodeId = 2;
+  return p;
+}
+
+test("plant community computes bounded canopy shade and local competition", () => {
+  const env = environment(), canopy = plant(150, 150), neighbour = plant(164, 150);
+  const result = advancePlantCommunity(env, [canopy, neighbour], [], 1, () => .5);
+  assert.ok(canopy.localShade >= 0 && canopy.localShade <= .88);
+  assert.ok(canopy.competition > 0);
+  assert.ok(result.shade >= 0 && result.competition > 0);
+  assert.ok(env.fields.some(f => f.canopyShade > 0));
+});
+
+test("plant roots withdraw nutrients from the local soil field", () => {
+  const env = environment(), p = plant(180, 150), field = env.fields[2 * env.cols + 3], before = field.nutrients;
+  const result = advancePlantCommunity(env, [p], [], 100, () => .5);
+  assert.ok(field.nutrients < before);
+  assert.ok(p.rootNutrientReserve > 0);
+  assert.ok(result.nutrientUptake > 0);
+});
+
+test("visiting frugivores pollinate fruiting plants", () => {
+  const env = environment(), p = plant(150, 150, "nectarbulb");
+  p.traits.fruitRichness = 1.8;
+  const visitor = { id: 1, x: 151, y: 150, vx: 1, vy: 0, dead: false, traits: { frugivory: 1.4 } };
+  const result = advancePlantCommunity(env, [p], [visitor], 500, () => .1);
+  assert.ok(result.pollination > 0);
+  assert.ok(p.nodes.some(n => n.fruit?.pollinated));
+});
+
+test("ingested seeds are dispersed and later germinate on viable soil", () => {
+  const env = environment(), p = plant(120, 120), genome = p.genome;
+  const agent = { id: 4, x: 200, y: 150, vx: 1, vy: 0, dead: false, carriedSeeds: [{ genome, timer: 1 }] };
+  const dispersed = advancePlantCommunity(env, [p], [agent], 2, () => .5);
+  assert.equal(dispersed.seedsDispersed, 1);
+  assert.equal(env.seedBank.length, 1);
+  const seed = env.seedBank[0];
+  const index = Math.floor(seed.y / env.height * env.rows) * env.cols + Math.floor(seed.x / env.width * env.cols);
+  env.fields[index].moisture = .8;
+  const germinated = advancePlantCommunity(env, [p], [], 100000, () => 0);
+  assert.equal(germinated.seedlings.length, 1);
+  assert.equal(germinated.seedlings[0].kind, "plant");
+});
+
+test("plant community remains safe with empty populations and invalid time steps", () => {
+  const env = environment();
+  assert.deepEqual(advancePlantCommunity(env, [], [], 0), {
+    shade: 0, competition: 0, nutrientUptake: 0, pollination: 0, seedsDispersed: 0, seedlings: []
+  });
+});
