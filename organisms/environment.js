@@ -23,11 +23,11 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
   const inLake=lakes.some(l=>Math.pow((nx*width-l.x)/l.rx,2)+Math.pow((ny*height-l.y)/l.ry,2)<1);
   const edgeNoise=.012*Math.sin(nx*18+1.2)+.008*Math.sin(ny*23+2.1);
   const land=nx>.075+edgeNoise&&nx<.925+edgeNoise&&ny>.075-.009*Math.sin(nx*16)&&ny<.925+.009*Math.sin(nx*14+1);
-  const water=!land||mainDistance<.018||(nx>.14&&tributaryDistance<.009)||inLake;
+  const water=!land||mainDistance<.018||(nx>.14&&tributaryDistance<.009)||inLake,coastalWater=water&&!land&&(nx<.13||nx>.87||ny<.13||ny>.87),salinity=water?(coastalWater?.9:inLake?.015:.055):.02,waterType=!water?"land":salinity>.35?"saltwater":"freshwater";
   const elevation=clamp(.28+latitude*.2+mainDistance*.62+(random()-.5)*.12,0,1);
   const baseTemperature=clamp(1-latitude*.62+profile.temperature+(random()-.5)*.06,0,1);
   const baseMoisture=clamp(.16+(water?.68:Math.max(0,.48-Math.min(mainDistance,tributaryDistance)*5))+profile.moisture+(random()-.5)*.08,0,1);
-  fields.push({elevation,latitude,water,baseTemperature,baseMoisture,temperature:baseTemperature,moisture:baseMoisture,nutrients:clamp(.2+(water?.2:0)+profile.nutrients+random()*.45,0,1),light:.5});
+  fields.push({elevation,latitude,water,waterType,salinity,baseTemperature,baseMoisture,temperature:baseTemperature,moisture:baseMoisture,nutrients:clamp(.2+(water?.2:0)+profile.nutrients+random()*.45,0,1),light:.5});
  }
  for(let i=0;i<cols;i++){const x=i/(cols-1);river.push({x:x*width,y:mainY(x)*height})}
  const starts=[.16,.86,.32,.72],merges=[.48,.69,.84,.58],curves=[.08,-.09,.055,-.045];
@@ -37,7 +37,7 @@ export function createEnvironment(width,height,seed=31,{cols=48,rows=30,preset="
 export function sampleEnvironment(env,x,y){
  // Agent coordinates can briefly become non-finite during recovery from an invalid
  // movement state. Keep a bad sample from taking down the entire animation loop.
- if(!env||!Array.isArray(env.fields)||!env.fields.length)return{elevation:.5,latitude:0,water:false,baseTemperature:.5,baseMoisture:.4,temperature:.5,moisture:.4,nutrients:.3,light:.5,daylight:.5,season:0,day:0,year:0};
+ if(!env||!Array.isArray(env.fields)||!env.fields.length)return{elevation:.5,latitude:0,water:false,waterType:"land",salinity:.02,baseTemperature:.5,baseMoisture:.4,temperature:.5,moisture:.4,nutrients:.3,light:.5,daylight:.5,season:0,day:0,year:0};
  const width=Number.isFinite(env.width)&&env.width>0?env.width:1,height=Number.isFinite(env.height)&&env.height>0?env.height:1;
  const cols=Math.max(1,Number.isFinite(env.cols)?Math.floor(env.cols):1),rows=Math.max(1,Number.isFinite(env.rows)?Math.floor(env.rows):1);
  const px=Number.isFinite(x)?clamp(x,0,width):width*.5,py=Number.isFinite(y)?clamp(y,0,height):height*.5;
