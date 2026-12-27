@@ -1,6 +1,6 @@
 import {
   createCombatState, advanceCombatState,
-  requestPrimaryAttack, requestParry, requestDash
+  requestPrimaryAttack, requestParry, requestDash, registerCombatHit
 } from "./engine.js";
 import { applyCombatCommands, createCombatHostState } from "./host-adapter.js";
 import { createVaultCommand } from "./vault.js";
@@ -184,6 +184,10 @@ export function issuePlayerCombatAction(world, actorId, action, options = {}) {
   if (!result.command) return { status: result.status, command: null, state: result.state };
   result.command.id = `player:${actor.id}:${Math.floor(result.state.tick)}:${action}:${(world.playerCombatSequence = (world.playerCombatSequence || 0) + 1)}`;
   const applied = applyCombatCommands(world, [result.command], world.combatHostState).results[0];
+  if (action === "primary" && applied?.hit?.damage > 0) {
+    result.state = registerCombatHit(result.state, result.state.attack?.variant || "primary", !!result.state.attack?.finisher);
+    world.playerCombatStates[key(actor.id)] = result.state;
+  }
   return { status: applied?.status === "applied" ? result.status : applied?.status || "rejected", command: result.command, applied, state: result.state };
 }
 
