@@ -29,7 +29,7 @@ test("plant community computes bounded canopy shade and local competition", () =
 });
 
 test("plant roots withdraw nutrients from the local soil field", () => {
-  const env = environment(), p = plant(180, 150), field = env.fields[2 * env.cols + 3], before = field.nutrients;
+  const env = environment(), p = plant(180, 150), field = env.fields[3 * env.cols + 3], before = field.nutrients;
   const result = advancePlantCommunity(env, [p], [], 100, () => .5);
   assert.ok(field.nutrients < before);
   assert.ok(p.rootNutrientReserve > 0);
@@ -54,7 +54,7 @@ test("ingested seeds are dispersed and later germinate on viable soil", () => {
   const seed = env.seedBank[0];
   const index = Math.floor(seed.y / env.height * env.rows) * env.cols + Math.floor(seed.x / env.width * env.cols);
   env.fields[index].moisture = .8;
-  const germinated = advancePlantCommunity(env, [p], [], 100000, () => 0);
+  const germinated = advancePlantCommunity(env, [p], [], 1000, () => 0);
   assert.equal(germinated.seedlings.length, 1);
   assert.equal(germinated.seedlings[0].kind, "plant");
 });
