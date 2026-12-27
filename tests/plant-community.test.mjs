@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { advancePlantCommunity } from "../organisms/plant-community.js";
 import { createPlantGenome, germinatePlant } from "../organisms/plant_genetics.js";
-import { createEnvironment } from "../organisms/environment.js";
+import { createEnvironment, environmentSummary } from "../organisms/environment.js";
 
 function environment() {
   return {
@@ -119,4 +119,7 @@ test("procedural watershed distinguishes freshwater, saline coast and land", () 
   assert.ok(env.fields.some(f => f.water && f.salinity < .35 && f.waterType === "freshwater"));
   assert.ok(env.fields.some(f => f.water && f.salinity >= .35 && f.waterType === "saltwater"));
   assert.ok(env.fields.some(f => !f.water && f.waterType === "land"));
+  const summary = environmentSummary(env);
+  assert.ok(summary.freshwaterCoverage > 0);
+  assert.ok(summary.saltwaterCoverage > 0);
 });
