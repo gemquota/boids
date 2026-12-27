@@ -99,3 +99,16 @@ test("aquatic guild seeds germinate in water while terrestrial seeds require lan
   assert.equal(result.seedlings.length, 1);
   assert.equal(result.seedlings[0].guild, "tide-reed");
 });
+
+test("salt mangroves require saline water for seed-bank germination", () => {
+  const env = environment(), genome = createPlantGenome(() => .5, null, "salt-mangrove");
+  const carrier = { id: 10, x: 200, y: 150, vx: 1, vy: 0, dead: false, carriedSeeds: [{ genome, timer: 1 }] };
+  advancePlantCommunity(env, [], [carrier], 2, () => .5);
+  const seed = env.seedBank[0], index = Math.floor(seed.y / env.height * env.rows) * env.cols + Math.floor(seed.x / env.width * env.cols);
+  env.fields[index].water = true;
+  env.fields[index].salinity = .9;
+  env.fields[index].moisture = .8;
+  const result = advancePlantCommunity(env, [], [], 1000, () => 0);
+  assert.equal(result.seedlings.length, 1);
+  assert.equal(result.seedlings[0].guild, "salt-mangrove");
+});
