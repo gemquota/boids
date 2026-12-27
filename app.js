@@ -114,8 +114,26 @@ function draw(){
    ctx.lineWidth=Math.max(.65,2.25-(n.order||1)*.34);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
    ctx.fillStyle="hsla("+pigment+" 52% 50% / .95)";ctx.beginPath();ctx.arc(x,y,Math.max(.9,1.7-(n.order||1)*.16),0,Math.PI*2);ctx.fill();
    if(!children.has(n.id)){
-    ctx.save();ctx.translate(x,y);ctx.rotate(n.angle??-Math.PI/2);ctx.fillStyle="hsla("+pigment+" 68% 58% / .76)";
-    for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*leaf*2.4,-leaf*.8,leaf*3.3,leaf*1.25,side*.28,0,Math.PI*2);ctx.fill()}
+    ctx.save();ctx.translate(x,y);ctx.rotate(n.angle??-Math.PI/2);
+    if(p.guild==="sporecap-fungus"||p.guild==="shelf-mycelium"){
+     ctx.strokeStyle="hsla("+pigment+" 38% 72% / .9)";ctx.lineWidth=Math.max(.8,leaf*.55);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-leaf*3.1);ctx.stroke();
+     ctx.fillStyle="hsla("+((pigment+12)%360)+" 62% 72% / .94)";ctx.beginPath();ctx.ellipse(0,-leaf*3.2,leaf*3.8,leaf*1.55,0,Math.PI,Math.PI*2);ctx.fill();
+     ctx.strokeStyle="rgba(238,245,220,.62)";ctx.lineWidth=.55;for(let g=-2;g<=2;g++){ctx.beginPath();ctx.moveTo(g*leaf*.9,-leaf*3.1);ctx.lineTo(g*leaf*.55,-leaf*2.35);ctx.stroke()}
+    }else if(p.guild==="dune-cactus"){
+     ctx.strokeStyle="hsla("+pigment+" 54% 48% / .95)";ctx.lineWidth=Math.max(1.4,leaf*1.2);ctx.beginPath();ctx.moveTo(0,leaf*1.1);ctx.lineTo(0,-leaf*3.2);ctx.stroke();
+     ctx.strokeStyle="rgba(246,229,180,.9)";ctx.lineWidth=.65;for(let spine=-2;spine<=2;spine++){ctx.beginPath();ctx.moveTo(0,-leaf*(.3+spine*.55));ctx.lineTo((spine%2?1:-1)*leaf*2,-leaf*(.55+spine*.55));ctx.stroke()}
+    }else if(p.guild==="tide-reed"||p.guild==="salt-mangrove"){
+     ctx.strokeStyle="hsla("+pigment+" 58% 58% / .9)";ctx.lineWidth=Math.max(.8,leaf*.55);
+     for(const side of [-1,0,1]){ctx.beginPath();ctx.moveTo(0,leaf);ctx.quadraticCurveTo(side*leaf*1.2,-leaf*2,side*leaf*1.8,-leaf*5);ctx.stroke()}
+     if(p.guild==="salt-mangrove"){ctx.strokeStyle="rgba(190,160,115,.85)";ctx.lineWidth=.75;for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(0,leaf*2);ctx.lineTo(side*leaf*2.8,leaf*5);ctx.stroke()}}
+    }else if(p.guild==="marsh-orchid"||p.guild==="nectarbulb"){
+     ctx.fillStyle="hsla("+((pigment+42)%360)+" 82% 70% / .88)";for(let petal=0;petal<5;petal++){ctx.rotate(Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-leaf*2.1,leaf*.9,leaf*2.1,0,0,Math.PI*2);ctx.fill()}
+     ctx.fillStyle="#ffe8a0";ctx.beginPath();ctx.arc(0,0,Math.max(1,leaf*.75),0,Math.PI*2);ctx.fill()
+    }else{
+     ctx.fillStyle="hsla("+pigment+" 68% 58% / .76)";
+     for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*leaf*2.4,-leaf*.8,leaf*3.3,leaf*1.25,side*.28,0,Math.PI*2);ctx.fill()}
+     if(p.guild==="thornbriar"){ctx.strokeStyle="#e7c0a1";ctx.lineWidth=.8;for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(side*leaf*3,-leaf*2);ctx.stroke()}}
+    }
     ctx.restore();
    }
    if(n.fruit?.food>.015){ctx.fillStyle="hsla("+((pigment+48)%360)+" 95% 70% / .95)";ctx.shadowColor="hsla("+pigment+" 95% 65% / .9)";ctx.shadowBlur=5;ctx.beginPath();ctx.arc(x,y,Math.max(1.5,leaf*1.5),0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
