@@ -8,7 +8,7 @@ export const PLANT_TRAITS = Object.freeze([
   "sporeRate", "dispersal", "longevity", "waterAffinity", "lightAffinity",
   "pigment", "leafSize",
   "toxicity", "thorns", "fruitRichness", "canopyHeight", "bioluminescence",
-  "salinityTolerance", "saprotrophy"
+  "salinityTolerance", "saprotrophy", "parasitism", "symbiosis", "nectarProduction", "pollinatorAttraction", "rootDepth"
 ]);
 
 export const PLANT_GUILDS = Object.freeze({
@@ -144,7 +144,7 @@ const defaults = {
   sporeRate: .35, dispersal: .6, longevity: 1, waterAffinity: .7, lightAffinity: .7,
   pigment: 145, leafSize: .7,
   toxicity: .25, thorns: .25, fruitRichness: .45, canopyHeight: .75, bioluminescence: .85,
-  salinityTolerance: .18, saprotrophy: .12
+  salinityTolerance: .18, saprotrophy: .12, parasitism: .04, symbiosis: .35, nectarProduction: .35, pollinatorAttraction: .4, rootDepth: .7
 };
 
 const regulatoryTargets = Object.freeze([0, 1, 2, 5, 8, 9, 12, 14]);
