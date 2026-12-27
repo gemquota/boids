@@ -120,6 +120,10 @@ function draw(){
     }else if(p.guild==="dune-cactus"){
      ctx.strokeStyle="hsla("+pigment+" 54% 48% / .95)";ctx.lineWidth=Math.max(1.4,leaf*1.2);ctx.beginPath();ctx.moveTo(0,leaf*1.1);ctx.lineTo(0,-leaf*3.2);ctx.stroke();
      ctx.strokeStyle="rgba(246,229,180,.9)";ctx.lineWidth=.65;for(let spine=-2;spine<=2;spine++){ctx.beginPath();ctx.moveTo(0,-leaf*(.3+spine*.55));ctx.lineTo((spine%2?1:-1)*leaf*2,-leaf*(.55+spine*.55));ctx.stroke()}
+    }else if(p.guild==="star-cypress"||p.guild==="frost-pine"){
+     ctx.fillStyle="hsla("+pigment+" 48% 42% / .92)";for(let tier=0;tier<4;tier++){const width=leaf*(4-tier*.75),top=-leaf*(1+tier*1.45);ctx.beginPath();ctx.moveTo(0,top-leaf*1.5);ctx.lineTo(-width,top+leaf*.65);ctx.lineTo(width,top+leaf*.65);ctx.closePath();ctx.fill()}
+    }else if(p.guild==="savanna-fan"){
+     ctx.strokeStyle="hsla("+pigment+" 62% 56% / .92)";ctx.lineWidth=Math.max(.8,leaf*.65);for(let fan=0;fan<7;fan++){const angle=-Math.PI*.92+fan*Math.PI*.84/6;ctx.beginPath();ctx.moveTo(0,leaf);ctx.quadraticCurveTo(Math.cos(angle)*leaf*2,-leaf*1.4,Math.cos(angle)*leaf*4,-leaf*3.5+Math.abs(fan-3)*leaf*.28);ctx.stroke()}
     }else if(p.guild==="tide-reed"||p.guild==="salt-mangrove"){
      ctx.strokeStyle="hsla("+pigment+" 58% 58% / .9)";ctx.lineWidth=Math.max(.8,leaf*.55);
      for(const side of [-1,0,1]){ctx.beginPath();ctx.moveTo(0,leaf);ctx.quadraticCurveTo(side*leaf*1.2,-leaf*2,side*leaf*1.8,-leaf*5);ctx.stroke()}
