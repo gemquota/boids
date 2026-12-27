@@ -85,13 +85,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         if (actor.combatJawLatch) actor.combatJawLatch.leverage = clamp(data.leverage, 0, 100);
         if (target.combatJawLatch) target.combatJawLatch.leverage = clamp(data.leverage, 0, 100);
       }
-      if (target.health <= 0) {
-        target.dead = true;
-        target.deathTick = finite(world.tick);
-        target.consumedBy = actor.id;
-        target.vx = 0;
-        target.vy = 0;
-      }
+      if (target.health <= 0) target.pendingCombatDeath = true;
       results.push({ status: "applied", type: command.type, damage });
     } else if (command.type === "grapple-throw" || command.type === "back-mount-release") {
       if (!target) {
@@ -111,11 +105,7 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         target.vy = finite(target.vy) + finite(velocity.y);
         target.vz = finite(target.vz) + finite(data.vz);
         target.combatStun = Math.max(finite(target.combatStun), clamp(data.stunFrames, 0, 600));
-        if (target.health <= 0) {
-          target.dead = true;
-          target.deathTick = finite(world.tick);
-          target.consumedBy = actor.id;
-        }
+      if (target.health <= 0) target.pendingCombatDeath = true;
       } else if (data.throwAway) {
         const dx = finite(target.x) - finite(actor.x), dy = finite(target.y) - finite(actor.y);
         const length = Math.hypot(dx, dy) || 1;
