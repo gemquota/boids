@@ -27,6 +27,11 @@ function fieldAt(env, x, y) {
   const gy = clamp(Math.floor(y / Math.max(1, env.height) * env.rows), 0, env.rows - 1);
   return env.fields[gy * env.cols + gx] || null;
 }
+function plantSiteMatches(guild, field) {
+  if (guild === "tide-reed") return !!field?.water && (field.salinity ?? .05) < .35;
+  if (guild === "salt-mangrove") return !!field?.water && (field.salinity ?? .9) >= .35;
+  return !!field && !field.water;
+}
 function terminalNodes(plant) {
   const parents = new Set((plant.nodes || []).filter(n => n.parent != null).map(n => n.parent));
   return (plant.nodes || []).filter(n => n.parent != null && !parents.has(n.id));
@@ -157,8 +162,7 @@ export function advancePlantCommunity(env, plants = [], agents = [], dt = 1, ran
   for (const seed of seedBank) {
     seed.age = (seed.age || 0) + dt;
     const f = fieldAt(env, seed.x, seed.y);
-    const aquatic = seed.genome?.guild === "tide-reed" || seed.genome?.guild === "salt-mangrove";
-    if (seed.age >= (seed.ready ?? seedDormancy) && seed.age < 12000 && plants.length + seedlings.length < 700 && f && !!f.water === aquatic && (f.moisture || 0) > .3 && (f.light ?? .5) > .12 && random() < .000018 * dt) {
+    if (seed.age >= (seed.ready ?? seedDormancy) && seed.age < 12000 && plants.length + seedlings.length < 700 && plantSiteMatches(seed.genome?.guild, f) && (f.moisture || 0) > .3 && (f.light ?? .5) > .12 && random() < .000018 * dt) {
       seedlings.push(germinatePlant(seed.x, seed.y, seed.genome, random));
     } else if (seed.age < 30000) pending.push(seed);
   }
