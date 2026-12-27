@@ -16,6 +16,33 @@ export function createCombatHostState() {
   return { appliedCommandIds: new Set(), sequence: 0 };
 }
 
+function interceptDefence(world, actor, target) {
+  if (!target) return null;
+  world.combatEvents ||= [];
+  if (finite(target.parryFrames) > 0 &&
+      (target.parryTargetId == null || idKey(target.parryTargetId) === idKey(actor.id))) {
+    target.parryFrames = 0;
+    target.parrySuccesses = (target.parrySuccesses || 0) + 1;
+    actor.combatStun = Math.max(finite(actor.combatStun), 26);
+    actor.parryStunnedBy = target.id;
+    actor.parryStunUntilTick = finite(world.tick) + 26;
+    const state = world.playerCombatStates?.[idKey(target.id)];
+    if (state) {
+      state.combo.windowTag = "parry";
+      state.timers.comboWindow = 90;
+      state.timers.combo = Math.max(finite(state.timers.combo), 90);
+    } else target.parryRiposteUntilTick = finite(world.tick) + 90;
+    world.combatEvents.push({ type:"PARRY", tick:finite(world.tick), actorId:target.id, targetId:actor.id, x:target.x, y:target.y, radius:Math.max(3,finite(target.radius,3)) });
+    return "parried";
+  }
+  if (finite(target.combatInvulnerability) > 0) {
+    target.dodgeSuccesses = (target.dodgeSuccesses || 0) + 1;
+    world.combatEvents.push({ type:"DODGE", tick:finite(world.tick), actorId:target.id, targetId:actor.id, x:target.x, y:target.y, radius:Math.max(3,finite(target.radius,3)) });
+    return "dodged";
+  }
+  return null;
+}
+
 export function applyCombatCommands(world, commands = [], hostState = createCombatHostState()) {
   if (!world || !Array.isArray(world.agents)) throw new TypeError("A Boids world with agents is required");
   const byId = new Map(world.agents.map(agent => [idKey(agent.id), agent]));
@@ -42,6 +69,8 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         results.push({ status: "invalid", command });
         continue;
       }
+      const defence = interceptDefence(world, actor, target);
+      if (defence) { results.push({ status:"rejected", reason: "grapple-"+defence, command }); continue; }
       if (actor.combatRiding || target.combatMount || actor.grappling || target.grappledBy ||
           actor.combatRoll || target.combatRoll || actor.combatJawLatch || target.combatJawLatch) {
         results.push({ status: "locked", command });
@@ -58,6 +87,8 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         results.push({ status: target ? "locked" : "invalid", command });
         continue;
       }
+      const defence = interceptDefence(world, actor, target);
+      if (defence) { results.push({ status:"rejected", reason: "clinch-"+defence, command }); continue; }
       const link = command.type === "mutual-roll-start" ? "combatRoll" : "combatJawLatch";
       const record = command.type === "mutual-roll-start"
         ? { partnerId: target.id, duration: clamp(data.duration, 1, 600), leverage: clamp(data.leverage, 0, 100), direction: data.direction || { x: 1, y: 0 } }
@@ -221,6 +252,8 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         results.push({ status: "rejected", reason: "special-hit-validation", command });
         continue;
       }
+      const defence = interceptDefence(world, actor, target);
+      if (defence) { results.push({ status:"applied", type:command.type, kind:data.kind, [defence]:true, damage:0 }); continue; }
       const damage = clamp(data.damage, 0, 0.5);
       target.health = Math.max(0, finite(target.health, 1) - damage);
       target.injury = clamp(finite(target.injury) + damage * 0.8, 0, 1);
@@ -274,6 +307,8 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
       if (length < 0.5) { dx = finite(target.x) - finite(actor.x); dy = finite(target.y) - finite(actor.y); length = Math.hypot(dx, dy) || 1; }
       const directionLength = Math.hypot(data.direction.x, data.direction.y);
       if ((actor.segmentSweepCooldown || 0) > 0 || impact.segmentIndex !== data.segmentIndex || count !== data.segmentCount || impact.distance > clamp(data.reach, 0, 40) || directionLength < 0.5 || (dx * data.direction.x + dy * data.direction.y) / (length * directionLength) < 0.55) { results.push({ status: "rejected", reason: "segment-sweep-validation", command }); continue; }
+      const defence = interceptDefence(world, actor, target);
+      if (defence) { results.push({ status:"applied", type:command.type, [defence]:true, segmentIndex:impact.segmentIndex, segmentDamage:0, severed:0 }); continue; }
       const index = impact.segmentIndex;
       target.segmentDamage ||= [];
       target.segmentDamage[index] = clamp(finite(target.segmentDamage[index]) + clamp(data.damage, 0, 0.35), 0, 1);
@@ -317,6 +352,8 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         results.push({ status: "rejected", reason: "tail-hit-validation", command });
         continue;
       }
+      const defence = interceptDefence(world, actor, target);
+      if (defence) { results.push({ status:"applied", type:command.type, [defence]:true, lost:0 }); continue; }
       const severed = severCentipedeTail(target, required, world.tick, "tail-hook");
       if (severed.status !== "severed") {
         results.push({ status: severed.status, command });
