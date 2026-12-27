@@ -51,3 +51,15 @@ test("topology placement keeps aquatic and terrestrial plant guilds in matching 
   assert.equal(habitat.fields[reedCell].water, true);
   assert.equal(habitat.fields[oakCell].water, false);
 });
+
+test("topology changes translate articulated trails instead of collapsing the body", () => {
+  const trail = [{ x: 20, y: 20 }, { x: 12, y: 20 }, { x: 4, y: 20 }];
+  const world = { agents: [{ id: 1, x: 20, y: 20, vx: 1, vy: 0, radius: 3, segments: 3, segmentTrail: trail, groundedFeet: [{ x: 1 }], footAnchors: [{ x: 2 }] }] };
+  const habitat = { width: 300, height: 200, plants: [] };
+  applyScenarioTopology(world, habitat, "4C");
+  const agent = world.agents[0];
+  assert.equal(agent.segmentTrail.length, 3);
+  assert.equal(agent.segmentTrail[0].x - agent.segmentTrail[2].x, 16);
+  assert.deepEqual(agent.groundedFeet, []);
+  assert.deepEqual(agent.footAnchors, []);
+});
