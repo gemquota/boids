@@ -63,3 +63,18 @@ test("topology changes translate articulated trails instead of collapsing the bo
   assert.deepEqual(agent.groundedFeet, []);
   assert.deepEqual(agent.footAnchors, []);
 });
+
+test("topology changes clear reciprocal combat links and stale target locks", () => {
+  const world = { agents: [
+    { id: 1, x: 10, y: 10, radius: 3, combatMount: { targetId: 2 }, lockedTargetId: 2, attackState: { active: true } },
+    { id: 2, x: 20, y: 20, radius: 3, combatRiding: { hostId: 1 }, grappledBy: 1 }
+  ] };
+  applyScenarioTopology(world, { width: 200, height: 120, plants: [] }, "2C");
+  for (const agent of world.agents) {
+    assert.equal(agent.combatMount, undefined);
+    assert.equal(agent.combatRiding, undefined);
+    assert.equal(agent.grappledBy, undefined);
+    assert.equal(agent.lockedTargetId, null);
+    assert.equal(agent.attackState, undefined);
+  }
+});
