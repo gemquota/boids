@@ -198,8 +198,22 @@ export function advancePlayerCombat(world, dt = 1) {
   for (const actor of world.agents) {
     const state = world.playerCombatStates?.[key(actor.id)];
     if (state) {
-      const next = advanceCombatState(state, dt);
+      let next = advanceCombatState(state, dt);
       syncFlags(next, actor);
+      const buffered = next.bufferedAction;
+      if (buffered && next.timers.attack <= 0 && next.cooldowns.primary <= 0 &&
+          !next.flags.dead && !next.flags.mounted && !next.flags.grappled && !next.flags.airborne && next.timers.stun <= 0) {
+        const target = buffered.targetId == null ? targetFor(world, actor) :
+          world.agents.find(item => key(item.id) === key(buffered.targetId) && !item.dead && item.kind === "centipede");
+        const fired = requestPrimaryAttack(next, actor.id, target?.id ?? buffered.targetId ?? null,
+          { chargeLevel: buffered.chargeLevel, allowQueue: false });
+        next = fired.state;
+        if (fired.command) {
+          fired.command.id = `buffered-primary:${actor.id}:${Math.floor(world.tick || 0)}`;
+          const applied = applyCombatCommands(world, [fired.command], world.combatHostState).results[0];
+          if (applied?.hit?.damage > 0) next = registerCombatHit(next, next.attack?.variant || "primary", !!next.attack?.finisher);
+        }
+      }
       world.playerCombatStates[key(actor.id)] = next;
       advanced++;
     }
