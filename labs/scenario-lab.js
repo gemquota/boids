@@ -22,7 +22,21 @@ export function applyScenarioTopology(world, habitat, topologyId, options = {}) 
   if (!topology) return { ok: false, reason: "unknown-topology", topologyId };
   const width = Math.max(1, Number(options.width || habitat?.width || world?.width || 1)), height = Math.max(1, Number(options.height || habitat?.height || world?.height || 1));
   const agents = (world?.agents || []).filter(agent => !agent.dead);
-  agents.forEach((agent, index) => { const p = pointFor(topologyId, index, agents.length, width, height), radius = agent.radius || 3; agent.x = clamp(p.x, radius + 2, width - radius - 2); agent.y = clamp(p.y, radius + 2, height - radius - 2); agent.vx = 0; agent.vy = 0; agent.ax = 0; agent.ay = 0; agent.activity = null; agent.activityTarget = null; agent.activityNodeTarget = null; agent.waterTarget = null; agent.segmentTrail = []; });
+  agents.forEach((agent, index) => {
+    const p = pointFor(topologyId, index, agents.length, width, height), radius = agent.radius || 3;
+    const oldX = agent.x || 0, oldY = agent.y || 0;
+    agent.x = clamp(p.x, radius + 2, width - radius - 2); agent.y = clamp(p.y, radius + 2, height - radius - 2);
+    const dx = agent.x - oldX, dy = agent.y - oldY;
+    if (Array.isArray(agent.segmentTrail) && agent.segmentTrail.length) {
+      for (const point of agent.segmentTrail) { point.x += dx; point.y += dy; }
+    } else {
+      const count = Math.max(1, Math.min(768, Number(agent.segments) || 1)), angle = Math.atan2(agent.vy || 0, agent.vx || 1), spacing = radius * .56;
+      agent.segmentTrail = Array.from({ length: count }, (_, i) => ({ x: agent.x - Math.cos(angle) * spacing * i, y: agent.y - Math.sin(angle) * spacing * i }));
+    }
+    agent.vx = 0; agent.vy = 0; agent.ax = 0; agent.ay = 0;
+    agent.activity = null; agent.activityTarget = null; agent.activityNodeTarget = null; agent.waterTarget = null;
+    agent.groundedFeet = []; agent.footAnchors = [];
+  });
   const plants = habitat?.plants || [];
   const fieldAt = (x, y) => {
     if (!habitat?.fields?.length || !habitat.cols || !habitat.rows) return null;
