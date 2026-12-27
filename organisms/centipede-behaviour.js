@@ -16,7 +16,7 @@ export function selectCentipedePercept(agent){
     const distance=Math.max(0,s.distance),confidence=clamp(s.confidence,0,1);
     const plant=s.kind==="plant";
     const largeThreat=!plant&&s.kind!=="water"&&s.size>radius*1.2;
-    let priority=plant?(hungry?1.5:.35):largeThreat?1.7+aggression*.35:(carnivore&&hungry?1.25:.62);
+    let priority=plant?(hungry?1.5:.35):largeThreat?2.3+aggression*.5:(carnivore&&hungry?1.25:.62);
     if(s.visible)priority*=1.12;
     const proximity=1/(1+distance/Math.max(24,radius*8));
     const score=confidence*priority*(.35+.65*proximity);
@@ -39,6 +39,6 @@ export function centipedeSteeringIntent(agent,outputs=[.5,.5,.5,.5],percept=null
   const targetTurn=bearing*drive*.18*confidence;
   const threatBrake=threat?Math.max(0,1-confidence*.4):0;
   const headingOut=heading+clamp(neuralTurn+targetTurn,-.42,.42);
-  const thrust=clamp(.28+out[1]*.88+(percept?.08*confidence||0)-threatBrake*.12,.18,1.35);
+  const thrust=clamp(.28+out[1]*.88+(percept ? .08*confidence : 0)-threatBrake*.12,.18,1.35);
   return{heading:headingOut,thrust,targetClass:!percept?"none":plant?"food":threat?"threat":"organism",confidence};
 }
