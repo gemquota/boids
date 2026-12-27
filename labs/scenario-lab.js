@@ -36,6 +36,7 @@ export function applyScenarioTopology(world, habitat, topologyId, options = {}) 
     agent.vx = 0; agent.vy = 0; agent.ax = 0; agent.ay = 0;
     agent.activity = null; agent.activityTarget = null; agent.activityNodeTarget = null; agent.waterTarget = null; agent.lockedTargetId = null;
     for (const key of ["combatMount", "combatRiding", "combatJawLatch", "combatRoll", "grappledBy", "grappling", "attachedPrey", "attackAnim", "attackState", "specialAttackState", "pounceState"]) delete agent[key];
+    delete agent.arenaTargetId; delete agent.arenaDuoId;
     agent.airborne = false; agent.z = 0; agent.groundedFeet = []; agent.footAnchors = [];
   });
   const plants = habitat?.plants || [];
@@ -67,7 +68,7 @@ export function applyScenarioTopology(world, habitat, topologyId, options = {}) 
     }
     if (best) { plant.x = best.x; plant.y = best.y; }
   });
-  if (world) { world.arena = null; world.playerCombatStates = {}; }
+  if (world) { world.arena = null; world.arenaTournament = null; world.playerCombatStates = {}; }
   const scenario = { id: topology.id, name: topology.name, tick: Math.floor(world?.tick || 0), agents: agents.length, plants: plants.length };
   if (world) world.scenario = scenario;
   return { ok: true, scenario };
