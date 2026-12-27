@@ -40,7 +40,7 @@ function prepareAiDefence(defender,attacker,world){
  return null;
 }
 function resolvePlayerDefence(attacker,defender,world){
- if((defender.parryFrames||0)>0){
+ if((defender.parryFrames||0)>0&&(defender.parryTargetId==null||String(defender.parryTargetId)===String(attacker.id))){
   defender.parryFrames=0;
   attacker.combatStun=Math.max(attacker.combatStun||0,26);attacker.parryStunnedBy=defender.id;attacker.parryStunUntilTick=(world.tick||0)+26;
   defender.parrySuccesses=(defender.parrySuccesses||0)+1;
