@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {selectCentipedePercept,centipedeSteeringIntent} from "../organisms/centipede-behaviour.js";
+import {createVisionField,castVision} from "../organisms/senses.js";
 
 test("target arbitration prioritizes a close large threat over irrelevant nearby objects",()=>{
  const agent={energy:.7,radius:4,traits:{carnivory:.5,aggression:.7},senses:[
@@ -37,4 +38,13 @@ test("percept selection ignores stale and malformed observations",()=>{
   {kind:"plant",distance:20,bearing:0,confidence:.8}
  ]};
  assert.equal(selectCentipedePercept(agent).distance,20);
+});
+
+
+test("vision does not wrap targets across opposite world boundaries",()=>{
+ const agent={id:1,x:2,y:50,vx:-1,vy:0,age:0};
+ const target={id:2,x:98,y:50,vx:0,vy:0,radius:4,kind:"centipede"};
+ const field=createVisionField([agent,target],100,100,20);
+ const senses=castVision(agent,[agent,target],{field,rays:3,range:20,fieldOfView:1.2,dt:1});
+ assert.ok(senses.every(s=>s.targetId!==target.id));
 });
