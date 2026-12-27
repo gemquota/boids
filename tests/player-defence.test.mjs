@@ -115,3 +115,10 @@ test("a stunned pouncer cannot launch a vault or initiate a clinch", () => {
   assert.equal(world.agents[0].combatRiding, undefined);
   assert.equal(world.agents[1].combatMount, undefined);
 });
+
+test("a target-specific parry does not block a different attacker", () => {
+  const world = makeWorld({ parryFrames:10, parryTargetId:99 });
+  updateCombat(world, 1, { random:() => .99 });
+  assert.ok(world.agents[1].health < 1);
+  assert.equal(world.agents[1].parrySuccesses || 0, 0);
+});
