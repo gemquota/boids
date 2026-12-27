@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlantGenome, germinatePlant, growPlant, PLANT_GUILD_IDS } from "../organisms/plant_genetics.js";
+import { createPlantGenome, germinatePlant, growPlant, applyPlantDefenseOnBite, PLANT_GUILD_IDS } from "../organisms/plant_genetics.js";
 
 test("advanced plant genomes retain all guild identities", () => {
   assert.equal(PLANT_GUILD_IDS.length, 13);
@@ -41,4 +41,18 @@ test("plant growth retains the reboot spore-release contract", () => {
   const result = growPlant(plant, { light:.5, moisture:.5, temperature:.55, nutrients:.5, season:0 }, .15, () => 0);
   assert.equal(result.spores, 1);
   assert.ok(plant.sporeCooldown > 0);
+});
+
+test("plant defenses punish grazing while ripe fruit can disperse viable seeds", () => {
+  const plant = germinatePlant(10, 10, createPlantGenome(() => .5), () => .5);
+  plant.traits.thorns = 1.8;
+  plant.traits.toxicity = 1.8;
+  const grazer = { x: 12, y: 10, vx: 0, vy: 0, health: 1, injury: 0, traits: { defense: .1, toxinResistance: 0, frugivory: 1 } };
+  const leaf = applyPlantDefenseOnBite(plant, grazer, .5, { random: () => .5 });
+  assert.ok(leaf.thornDamage > 0);
+  assert.ok(leaf.toxinAdded > 0);
+  const fruitEater = { x: 12, y: 10, vx: 1, vy: 0, health: 1, injury: 0, traits: { defense: 1, toxinResistance: 1, frugivory: 1 }, carriedSeeds: [] };
+  const fruit = applyPlantDefenseOnBite(plant, fruitEater, .5, { isFruit: true, random: () => 0 });
+  assert.equal(fruit.seedIngested, true);
+  assert.equal(fruitEater.carriedSeeds.length, 1);
 });
