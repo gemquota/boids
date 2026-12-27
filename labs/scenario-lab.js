@@ -34,8 +34,9 @@ export function applyScenarioTopology(world, habitat, topologyId, options = {}) 
       agent.segmentTrail = Array.from({ length: count }, (_, i) => ({ x: agent.x - Math.cos(angle) * spacing * i, y: agent.y - Math.sin(angle) * spacing * i }));
     }
     agent.vx = 0; agent.vy = 0; agent.ax = 0; agent.ay = 0;
-    agent.activity = null; agent.activityTarget = null; agent.activityNodeTarget = null; agent.waterTarget = null;
-    agent.groundedFeet = []; agent.footAnchors = [];
+    agent.activity = null; agent.activityTarget = null; agent.activityNodeTarget = null; agent.waterTarget = null; agent.lockedTargetId = null;
+    for (const key of ["combatMount", "combatRiding", "combatJawLatch", "combatRoll", "grappledBy", "grappling", "attachedPrey", "attackAnim", "attackState", "specialAttackState", "pounceState"]) delete agent[key];
+    agent.airborne = false; agent.z = 0; agent.groundedFeet = []; agent.footAnchors = [];
   });
   const plants = habitat?.plants || [];
   const fieldAt = (x, y) => {
