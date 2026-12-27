@@ -89,6 +89,7 @@ export function requestPrimaryAttack(state, actorId, targetId = null, { chargeLe
     return { state: next, status: "locked", command: null };
   }
   const move = previewPrimaryMove(next);
+  next.bufferedAction = null;
   const isOverdrive = chargeLevel >= 0.45;
   const duration = move.variant === "seismic-crusher" ? 23 : move.variant === "riposte" ? 20 : move.variant === "fang-slash" ? 19 : 18;
   const cooldown = move.variant === "seismic-crusher" ? 22 : move.variant === "riposte" ? 18 : move.variant === "fang-slash" ? 17 : 16;
