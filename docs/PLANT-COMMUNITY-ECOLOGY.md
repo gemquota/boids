@@ -33,7 +33,7 @@ Each plant retains a chromosome, regulatory genes, modular growth nodes, age, en
 - **Pollination:** nearby organisms with frugivory or pollination traits visit attractive, nectar-producing plants. Successful visits can set fruit on terminal growth nodes.
 - **Herbivory and defence:** feeding consumes nodal or fruit resources. Thorns can injure and repel grazers; toxins add toxin load; ripe fruit can reward frugivory and carry seeds.
 - **Animal seed dispersal:** ingested seeds are transported before being deposited into a dormant seed bank.
-- **Germination:** seeds wait through a configurable dormancy period and require suitable moisture, light and habitat. Freshwater and saltwater guilds can germinate in water; terrestrial guilds require land.
+- **Germination:** seeds wait through a configurable dormancy period and require suitable moisture, light and habitat. Tide reeds require freshwater, salt mangroves require saline coastal water, and terrestrial guilds require land.
 - **Vegetative reproduction and spores:** clonal buds and spores retain the parent genome and establish only in matching habitat niches.
 - **Decomposition:** dead or expired plant biomass returns detritus, humus and nutrients to non-aquatic soil cells.
 - **Field feedback:** canopy shade, detritus and nutrient changes feed back into plant growth and habitat fields.
