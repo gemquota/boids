@@ -238,3 +238,15 @@ test("confirmed player strikes register hit count and strengthen later combo mov
   assert.equal(world.playerCombatStates["1"].combo.hits, 3);
   assert.ok(third.command.data.damageMultiplier > firstMultiplier);
 });
+
+test("buffered primary attack automatically fires when recovery finishes", () => {
+  const world = makeWorld();
+  world.playerCombatStates = { "1": { tick:0, cooldowns:{primary:0}, timers:{attack:12,combo:0,comboWindow:0,parry:0,dashInvulnerability:0,feint:0,stun:0}, combo:{step:0,hits:0}, flags:{} } };
+  const queued = issuePlayerCombatAction(world, 1, "primary", { chargeLevel:.7 });
+  assert.equal(queued.status, "queued");
+  assert.ok(world.playerCombatStates["1"].bufferedAction);
+  advancePlayerCombat(world, 12);
+  assert.equal(world.playerCombatStates["1"].bufferedAction, null);
+  assert.equal(world.agents[0].attackAnim?.active, true);
+  assert.equal(world.agents[1].lastAttacker, 1);
+});
