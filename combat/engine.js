@@ -92,7 +92,7 @@ export function requestPrimaryAttack(state, actorId, targetId = null, { chargeLe
   const isOverdrive = chargeLevel >= 0.45;
   const duration = move.variant === "seismic-crusher" ? 23 : move.variant === "riposte" ? 20 : move.variant === "fang-slash" ? 19 : 18;
   const cooldown = move.variant === "seismic-crusher" ? 22 : move.variant === "riposte" ? 18 : move.variant === "fang-slash" ? 17 : 16;
-  next.attack = { type: "bite", variant: move.variant, duration, chargeLevel: clamp(chargeLevel, 0, 1), damageMultiplier: move.damageMultiplier, reachMultiplier: move.reachMultiplier, pierceGuard: !!move.pierceGuard, applyAcid: !!move.applyAcid, overdrive: isOverdrive };
+  next.attack = { type: "bite", variant: move.variant, duration, chargeLevel: clamp(chargeLevel, 0, 1), damageMultiplier: move.damageMultiplier * comboDamageMultiplier(next), reachMultiplier: move.reachMultiplier, pierceGuard: !!move.pierceGuard, applyAcid: !!move.applyAcid, overdrive: isOverdrive, finisher: move.variant === "seismic-crusher" || move.variant === "riposte" };
   next.timers.attack = duration;
   next.cooldowns.primary = cooldown;
   next.combo.step = move.variant === "seismic-crusher" ? 0 : move.variant === "riposte" || move.variant === "ambush" ? 2 : move.variant === "twin-rend" ? 2 : Math.min(2, next.combo.step + 1);
