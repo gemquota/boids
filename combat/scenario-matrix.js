@@ -29,7 +29,8 @@ export function advanceDuoMatrix(world,dt=1) {
       match.status="complete";match.outcome=outcome;match.completedAt=world.tick||0;
       if(outcome==="a-win")tournament.score.aWins++;else if(outcome==="b-win")tournament.score.bWins++;else tournament.score.draws++;
       tournament.history.push({matchId:match.id,aId:match.aId,bId:match.bId,outcome,tick:world.tick||0});
-      if(a){delete a.arenaTargetId;delete a.arenaDuoId;}if(b){delete b.arenaTargetId;delete b.arenaDuoId;}
+      const participantA=world.agents.find(agent=>String(agent.id)===String(match.aId)),participantB=world.agents.find(agent=>String(agent.id)===String(match.bId));
+      if(participantA){delete participantA.arenaTargetId;delete participantA.arenaDuoId;}if(participantB){delete participantB.arenaTargetId;delete participantB.arenaDuoId;}
     }
   }
   if(tournament.matches.every(m=>m.status==="complete")){tournament.status="complete";tournament.completedAt=world.tick||0;}
