@@ -32,3 +32,13 @@ The Observatory is a read-only projection. It should expose population, life-cyc
 6. Moto g57: cold start, sustained 60-second runtime, 32/64/120-agent load, combat plus plant community active, touch navigation, no page overflow, no crash, and recorded median/p95 frame time.
 
 CI cannot certify browser rendering or physical-device performance. Those gates remain open until their evidence is recorded.
+
+## Combat scenario matrix (implemented)
+- **16 duos:** requires 32 living centipedes; assigns 16 independent reciprocal opponent targets. Each match has its own clock, knockout/timeout result and score. Insufficient rosters are rejected without partial mutation.
+- **Ancient duel:** configures exactly two living centipedes at 240 segments each, sets the ancient life-stage marker and assigns reciprocal AI targets. The segment count is intentionally conservative within the documented ancient range; it is not the 480-segment maximum.
+- AI pursuit now honours per-organism arena targets, allowing each duo to pursue its own opponent rather than converging on one global arena rival.
+- Scenario topology changes clear active duo targets and cancel the tournament state.
+- Automated tests cover 16-pair allocation, all-pair AI pursuit, knockout completion, insufficient rosters, ancient segment caps and invalid fighter selection.
+
+## Final status distinction
+The latest CI run is the source acceptance gate. GitHub Pages deployment must be checked against the exact final branch head. Physical Moto g57 acceptance remains a manual device gate and must not be marked passed from Node benchmarks.
