@@ -6,12 +6,12 @@ export function createVisionField(population,width,height,cellSize=110){
 }
 export function castVision(agent,population,{rays=9,range=150,fieldOfView=Math.PI*.9,dt=1,memoryDecay=.985,noise=0,precision=1,field=null}={}){
  const count=Math.max(3,Math.floor(rays)||9),heading=Math.atan2(agent.vy,agent.vx),prior=agent.senses||[],candidates=[];
- if(field){const reach=Math.ceil(range/field.cellSize),cx=Math.floor(agent.x/field.cellSize),cy=Math.floor(agent.y/field.cellSize),seen=new Set();for(let y=cy-reach;y<=cy+reach;y++)for(let x=cx-reach;x<=cx+reach;x++){const key=(((x%field.cols)+field.cols)%field.cols)+":"+(((y%field.rows)+field.rows)%field.rows);for(const a of field.grid.get(key)||[])if(!seen.has(a.id)){seen.add(a.id);candidates.push(a)}}}
+ if(field){const reach=Math.ceil(range/field.cellSize),cx=Math.floor(agent.x/field.cellSize),cy=Math.floor(agent.y/field.cellSize),seen=new Set();for(let y=Math.max(0,cy-reach);y<=Math.min(field.rows-1,cy+reach);y++)for(let x=Math.max(0,cx-reach);x<=Math.min(field.cols-1,cx+reach);x++){const key=x+":"+y;for(const a of field.grid.get(key)||[])if(!seen.has(a.id)){seen.add(a.id);candidates.push(a)}}}
  else candidates.push(...population);
  const next=[];
  for(let i=0;i<count;i++){
   const angle=heading-fieldOfView/2+fieldOfView*i/(count-1),dx=Math.cos(angle),dy=Math.sin(angle);let hit=null,best=range,hitRadius=3;
-  for(const other of candidates){if(other.id===agent.id||other.dead)continue;let ox=other.x-agent.x,oy=other.y-agent.y;if(field){if(ox>field.width/2)ox-=field.width;if(ox< -field.width/2)ox+=field.width;if(oy>field.height/2)oy-=field.height;if(oy< -field.height/2)oy+=field.height}
+  for(const other of candidates){if(other.id===agent.id||other.dead)continue;let ox=other.x-agent.x,oy=other.y-agent.y;
    const along=ox*dx+oy*dy;if(along<=0||along>best)continue;const radius=Math.max(2,(other.radius||other.traits?.size||3))*Math.max(.35,precision),lateral=Math.abs(ox*dy-oy*dx);
    if(lateral<=radius){best=along;hit=other;hitRadius=radius}
   }
