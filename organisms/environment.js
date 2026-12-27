@@ -56,6 +56,6 @@ export function advanceEnvironment(env,dt=1){
  return{day:env.day,year:env.year,season:seasonIndex,daylight:solar,seasonProgress:phase};
 }
 export function environmentSummary(env){
- const water=env.fields.filter(f=>f.water).length,mean=k=>env.fields.reduce((n,f)=>n+f[k],0)/env.fields.length;
- return{preset:env.preset,day:env.day,year:env.year,season:Math.floor(env.season)%4,waterCoverage:water/env.fields.length,meanMoisture:mean("moisture"),meanTemperature:mean("temperature"),meanElevation:mean("elevation"),meanLight:mean("light")};
+ const water=env.fields.filter(f=>f.water).length,freshwater=env.fields.filter(f=>f.water&&(f.salinity??.05)<.35).length,saltwater=env.fields.filter(f=>f.water&&(f.salinity??.9)>=.35).length,mean=k=>env.fields.reduce((n,f)=>n+(f[k]||0),0)/env.fields.length;
+ return{preset:env.preset,day:env.day,year:env.year,season:Math.floor(env.season)%4,waterCoverage:water/env.fields.length,freshwaterCoverage:freshwater/env.fields.length,saltwaterCoverage:saltwater/env.fields.length,meanSalinity:mean("salinity"),meanMoisture:mean("moisture"),meanTemperature:mean("temperature"),meanElevation:mean("elevation"),meanLight:mean("light")};
 }
