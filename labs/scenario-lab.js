@@ -24,7 +24,34 @@ export function applyScenarioTopology(world, habitat, topologyId, options = {}) 
   const agents = (world?.agents || []).filter(agent => !agent.dead);
   agents.forEach((agent, index) => { const p = pointFor(topologyId, index, agents.length, width, height), radius = agent.radius || 3; agent.x = clamp(p.x, radius + 2, width - radius - 2); agent.y = clamp(p.y, radius + 2, height - radius - 2); agent.vx = 0; agent.vy = 0; agent.ax = 0; agent.ay = 0; agent.activity = null; agent.activityTarget = null; agent.activityNodeTarget = null; agent.waterTarget = null; agent.segmentTrail = []; });
   const plants = habitat?.plants || [];
-  plants.forEach((plant, index) => { const p = pointFor(topologyId, index, plants.length, width, height), offset = topologyId === "1B" ? 34 : 22; plant.x = clamp(p.x + Math.cos(index * 2.399) * offset, 3, width - 3); plant.y = clamp(p.y + Math.sin(index * 2.399) * offset, 3, height - 3); });
+  const fieldAt = (x, y) => {
+    if (!habitat?.fields?.length || !habitat.cols || !habitat.rows) return null;
+    const gx = clamp(Math.floor(x / width * habitat.cols), 0, habitat.cols - 1), gy = clamp(Math.floor(y / height * habitat.rows), 0, habitat.rows - 1);
+    return habitat.fields[gy * habitat.cols + gx] || null;
+  };
+  const siteMatches = (guild, field) => {
+    if (!field) return true;
+    if (guild === "tide-reed") return !!field.water && (field.salinity ?? .05) < .35;
+    if (guild === "salt-mangrove") return !!field.water && (field.salinity ?? .9) >= .35;
+    return !field.water;
+  };
+  plants.forEach((plant, index) => {
+    const p = pointFor(topologyId, index, plants.length, width, height), offset = topologyId === "1B" ? 34 : 22;
+    const target = { x: clamp(p.x + Math.cos(index * 2.399) * offset, 3, width - 3), y: clamp(p.y + Math.sin(index * 2.399) * offset, 3, height - 3) };
+    if (siteMatches(plant.guild, fieldAt(target.x, target.y))) { plant.x = target.x; plant.y = target.y; return; }
+    // Preserve each guild's land/freshwater/saltwater niche. Find the nearest
+    // matching field cell; if none exists, leave the plant where it was.
+    let best = null, bestDistance = Infinity;
+    if (habitat?.fields?.length && habitat.cols && habitat.rows) {
+      for (let cell = 0; cell < habitat.fields.length; cell++) {
+        const field = habitat.fields[cell]; if (!siteMatches(plant.guild, field)) continue;
+        const x = ((cell % habitat.cols) + .5) * width / habitat.cols, y = (Math.floor(cell / habitat.cols) + .5) * height / habitat.rows;
+        const distance = (x - target.x) ** 2 + (y - target.y) ** 2;
+        if (distance < bestDistance) { bestDistance = distance; best = { x, y }; }
+      }
+    }
+    if (best) { plant.x = best.x; plant.y = best.y; }
+  });
   const scenario = { id: topology.id, name: topology.name, tick: Math.floor(world?.tick || 0), agents: agents.length, plants: plants.length };
   if (world) world.scenario = scenario;
   return { ok: true, scenario };
