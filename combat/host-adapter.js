@@ -147,6 +147,28 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
         const heading = Number.isFinite(actor.heading) ? actor.heading : Math.atan2(finite(actor.vy), finite(actor.vx));
         const facing = distance > 1e-6 ? (dx * Math.cos(heading) + dy * Math.sin(heading)) / distance : 1;
         if (distance <= reach && facing >= -0.05) {
+        world.combatEvents ||= [];
+        const canParry = finite(target.parryFrames) > 0 &&
+          (target.parryTargetId == null || idKey(target.parryTargetId) === idKey(actor.id));
+        if (canParry) {
+          target.parryFrames = 0;
+          target.parrySuccesses = (target.parrySuccesses || 0) + 1;
+          actor.combatStun = Math.max(finite(actor.combatStun), 26);
+          actor.parryStunnedBy = target.id;
+          actor.parryStunUntilTick = finite(world.tick) + 26;
+          const playerState = world.playerCombatStates?.[idKey(target.id)];
+          if (playerState) {
+            playerState.combo.windowTag = "parry";
+            playerState.timers.comboWindow = 90;
+            playerState.timers.combo = Math.max(finite(playerState.timers.combo), 90);
+          } else target.parryRiposteUntilTick = finite(world.tick) + 90;
+          hit = { parried: true, damage: 0 };
+          world.combatEvents.push({ type: "PLAYER_PARRY", tick: finite(world.tick), actorId: target.id, targetId: actor.id, x: target.x, y: target.y, angle: Math.atan2(dy, dx), radius: Math.max(3, finite(target.radius, 3)) });
+        } else if (finite(target.combatInvulnerability) > 0) {
+          hit = { dodged: true, damage: 0 };
+          target.dodgeSuccesses = (target.dodgeSuccesses || 0) + 1;
+          world.combatEvents.push({ type: "PLAYER_DODGE", tick: finite(world.tick), actorId: target.id, targetId: actor.id, x: target.x, y: target.y, angle: Math.atan2(dy, dx), radius: Math.max(3, finite(target.radius, 3)) });
+        } else {
           const impact = locateBodyImpact(target, finite(actor.x), finite(actor.y));
           const base = Math.max(0.002, finite(actor.traits?.attack, 1) *
             finite(actor.traits?.damage, 0.4) * 0.075);
@@ -161,17 +183,10 @@ export function applyCombatCommands(world, commands = [], hostState = createComb
           target.lastHitLocation = impact;
           actor.lastCombatHitTick = finite(world.tick);
           hit = { damage, ...impact };
-          if (target.health <= 0) {
-            target.dead = true;
-            target.deathTick = finite(world.tick);
-            target.consumedBy = actor.id;
-            target.vx = 0;
-            target.vy = 0;
-          }
-          world.combatEvents ||= [];
+          if (target.health <= 0) target.pendingCombatDeath = true;
           world.combatEvents.push({ type: "PLAYER_STRIKE", tick: finite(world.tick), actorId: actor.id, targetId: target.id, x: target.x, y: target.y, angle: Math.atan2(dy, dx), radius: Math.max(3, finite(target.radius, 3)), ...hit });
-          if (world.combatEvents.length > 160) world.combatEvents.splice(0, world.combatEvents.length - 160);
         }
+        if (world.combatEvents.length > 160) world.combatEvents.splice(0, world.combatEvents.length - 160);
       }
       results.push({ status: "applied", type: command.type, hit });
     } else if (command.type === "parry-start") {
