@@ -2,7 +2,7 @@ name: Test Boids
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, boids3-rebuild]
   push:
     branches: [main]
 
